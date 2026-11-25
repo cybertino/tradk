@@ -1,10 +1,10 @@
 import { Fn, AnyModule, IModule, FnContext } from './types.js';
-import type { AnyTable } from '@tradk/db';
+import type { AnyModelClass } from '@tradk/db';
 
 export function defineModule<
-  T extends Record<string, AnyTable>,
+  M extends Record<string, AnyModelClass>,
   F extends Record<string, Fn>,
->(defn: IModule<T, F>) {
+>(defn: IModule<M, F>) {
   return defn;
 }
 

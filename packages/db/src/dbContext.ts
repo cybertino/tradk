@@ -1,38 +1,82 @@
+import type { Kysely } from 'kysely';
 import type { AnyTable } from './tableSchema.js';
-import type { SelectedFields } from './types.js';
-import { InsertBuilder } from './queryBuilders/insertQuery.js';
-import { SelectBuilder } from './queryBuilders/selectQuery.js';
+import {
+  InsertBuilder,
+  UpsertBuilder,
+} from './queryBuilders/insertQuery.js';
+import {
+  createQuery,
+  type Query,
+  type QueryTable,
+  type Source,
+} from './queryBuilders/query.js';
 import { UpdateBuilder } from './queryBuilders/updateQuery.js';
-import { RelationalQueryBuilder } from './queryBuilders/relationalQuery.js';
 import { toTable, type AnyModelClass, type TableOf } from './model.js';
 
+/**
+ * Entry point for queries. It knows nothing about tables or models: every
+ * operation takes its types from the model / table passed to it, so any
+ * function can accept a `DbContext` and pass it along.
+ *
+ * Created by a dialect package (e.g. `createPostgresDb()` in
+ * `@tradk/postgres`); the engine behind it is an implementation detail.
+ */
 export class DbContext {
-  /**
-   * Relational queries, typed by the model passed in:
-   *   db.query(Customer).findMany({ with: { orders: { with: { customer: true } } } })
-   */
-  query<C extends AnyModelClass>(model: C): RelationalQueryBuilder<C> {
-    return new RelationalQueryBuilder(model);
-  }
+  /** @internal Use a dialect package's factory to create one. */
+  constructor(private readonly executor: Kysely<any>) {}
 
-  /** `db.select()` selects all columns; `db.select({ ... })` a custom shape. */
-  select(): SelectBuilder<undefined>;
-  select<TFields extends SelectedFields>(fields: TFields): SelectBuilder<TFields>;
-  select(fields?: SelectedFields): SelectBuilder<any> {
-    return new SelectBuilder(fields);
+  /**
+   * Reads data from a table or model, as one chain:
+   *
+   *   await db.query(Customer).where((c) => eq(c.id, id)).with({ orders: true }).first()
+   *   await db.query(Order)
+   *     .join(Customer, (o, c) => eq(o.customerId, c.id))
+   *     .select((o, c) => ({ orderId: o.id, customerName: c.name }))
+   */
+  query<S extends Source>(
+    source: S,
+  ): Query<[QueryTable<TableOf<S>, false>], S extends AnyModelClass ? S : null> {
+    return createQuery(this.executor, source);
   }
 
   /** Accepts a table or a model: `db.insert(Customer)`. */
   insert<T extends AnyTable | AnyModelClass>(
     target: T,
   ): InsertBuilder<TableOf<T>> {
-    return new InsertBuilder(toTable(target));
+    return new InsertBuilder(this.executor, toTable(target));
+  }
+
+  /**
+   * Inserts rows, or updates them if they already exist (by primary key,
+   * or the columns given to `.on()`): `db.upsert(Customer).values({ id, name })`.
+   */
+  upsert<T extends AnyTable | AnyModelClass>(
+    target: T,
+  ): UpsertBuilder<TableOf<T>> {
+    return new UpsertBuilder(this.executor, toTable(target));
   }
 
   /** Accepts a table or a model: `db.update(Customer)`. */
   update<T extends AnyTable | AnyModelClass>(
     target: T,
   ): UpdateBuilder<TableOf<T>> {
-    return new UpdateBuilder(toTable(target));
+    return new UpdateBuilder(this.executor, toTable(target));
+  }
+
+  /**
+   * Runs `fn` in a transaction. `tx` is a `DbContext` too, so functions
+   * just receive it and pass it along. If this context is already a
+   * transaction, `fn` joins it.
+   */
+  async transaction<T>(fn: (tx: DbContext) => Promise<T>): Promise<T> {
+    if (this.executor.isTransaction) return fn(this);
+    return this.executor
+      .transaction()
+      .execute((trx) => fn(new DbContext(trx)));
+  }
+
+  /** Closes the connection pool. */
+  destroy(): Promise<void> {
+    return this.executor.destroy();
   }
 }

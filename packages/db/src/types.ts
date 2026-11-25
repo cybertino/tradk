@@ -1,5 +1,6 @@
 import type { AnyColumn } from './columnSchema.js';
 import type { AnyTable } from './tableSchema.js';
+import type { SqlExpression } from './sql.js';
 
 export type { AnyColumn } from './columnSchema.js';
 
@@ -17,10 +18,21 @@ export type InferColumnValue<C extends AnyColumn> = C['_'] extends {
   : C['_']['data'];
 
 /** Value type when reading: `null` is possible unless the column is `notNull()`. */
-export type InferColumnSelect<C extends AnyColumn> =
-  C['_']['notNull'] extends true
+export type InferColumnSelect<C extends AnyColumn> = C['_'] extends {
+  joinNullable: true;
+}
+  ? InferColumnValue<C> | null
+  : C['_']['notNull'] extends true
     ? InferColumnValue<C>
     : InferColumnValue<C> | null;
+
+/**
+ * Columns of a table joined with `leftJoin()`: their values can be `null`
+ * (no matching row), whatever the column's own nullability.
+ */
+export type JoinNullableColumns<TColumns> = {
+  [K in keyof TColumns]: TColumns[K] & { readonly _: { joinNullable: true } };
+};
 
 /** Value type when writing: like select, but SQL expressions are allowed too. */
 export type InferColumnWrite<C extends AnyColumn> =
@@ -90,10 +102,7 @@ export type InferSelection<S> = Simplify<{
 // SQL
 // ---------------------------------------------------------------------------
 
-/** Opaque SQL fragment (conditions, expressions). */
-export interface SqlExpression {
-  readonly __sql: true;
-}
+export type { SqlExpression } from './sql.js';
 
 export interface CompiledQuery {
   sql: string;

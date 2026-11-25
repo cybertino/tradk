@@ -1,0 +1,441 @@
+import { sql as kyselySql, type Kysely } from 'kysely';
+import type {
+  AnyColumn,
+  ColumnsOf,
+  CompiledQuery,
+  InferSelectModel,
+  InferSelection,
+  JoinNullableColumns,
+  SelectedFields,
+} from '../types.js';
+import type { SqlExpression } from '../sql.js';
+import {
+  getTableColumns,
+  getTableName,
+  type AnyTable,
+} from '../tableSchema.js';
+import {
+  isModelClass,
+  toTable,
+  type AnyModelClass,
+  type ModelRelationKeys,
+  type TableOf,
+} from '../model.js';
+import type { RelationTarget } from '../relations.js';
+import {
+  aliasedColumns,
+  buildRow,
+  checkFieldsFrom,
+  columnRef,
+  flattenFields,
+  selectionOf,
+} from '../internal/encoding.js';
+
+/**
+ * Reading data: one chain, started with `db.query(source)`. Awaiting it runs
+ * the query and gives all rows; `.first()` gives one row or `undefined`.
+ *
+ *   await db.query(Customer)
+ *   await db.query(Customer).where((c) => eq(c.id, id)).with({ orders: true }).first()
+ *   await db.query(Customer).select((c) => ({ id: c.id, name: c.name }))
+ *
+ *   await db.query(Order)
+ *     .join(Customer, (o, c) => eq(o.customerId, c.id))
+ *     .select((o, c) => ({ orderId: o.id, customerName: c.name }))
+ *     .where((o, c) => eq(o.status, 'paid'))
+ *
+ * Callbacks get one argument per table, in join order: that table's columns.
+ * `.with()` loads relations of a model as nested objects; `.join()` /
+ * `.select()` produce flat rows. The two don't mix, so `.with()` is only
+ * available before `.join()` / `.select()` and vice versa.
+ */
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export type Source = AnyTable | AnyModelClass;
+
+/** A table in the query, and whether its row may be missing (left join). */
+export interface QueryTable<
+  TTable extends AnyTable = AnyTable,
+  TNullable extends boolean = boolean,
+> {
+  table: TTable;
+  nullable: TNullable;
+}
+
+/** The callback arguments: each table's columns, in join order. */
+export type ColumnArgs<TTables extends QueryTable[]> = {
+  [I in keyof TTables]: TTables[I] extends QueryTable<infer T, infer N>
+    ? N extends true
+      ? JoinNullableColumns<ColumnsOf<T>>
+      : ColumnsOf<T>
+    : never;
+};
+
+type Instance<C extends AnyModelClass> = InstanceType<C>;
+type ModelRow<C extends AnyModelClass> = InferSelectModel<C['table']>;
+
+/**
+ * `.with()` config: which relations to load. `true` loads the related rows;
+ * `{ with: { ... } }` loads them with their own relations, to any depth.
+ *
+ *   { orders: true }
+ *   { orders: { with: { customer: true } } }
+ */
+export type WithConfig<C extends AnyModelClass> = {
+  [K in ModelRelationKeys<Instance<C>>]?:
+    | true
+    | { with?: WithConfig<RelationTarget<Instance<C>[K]>> };
+};
+
+/**
+ * Rejects keys that aren't relations, at every level (excess-property
+ * checks don't apply to inferred type parameters).
+ */
+export type ExactWith<C extends AnyModelClass, TWith> = {
+  [K in keyof TWith]: K extends ModelRelationKeys<Instance<C>>
+    ? TWith[K] extends { with: infer TNested }
+      ? { with: ExactWith<RelationTarget<Instance<C>[K]>, TNested> }
+      : TWith[K]
+    : never;
+};
+
+/** Wraps a related row as the relation loads it: row, row | null, or row[]. */
+type WrapRelation<R, TRow> = R extends { kind: 'many' }
+  ? TRow[]
+  : R extends { _: { nullable: true } }
+    ? TRow | null
+    : TRow;
+
+/**
+ * One row of model `C` with the relations in `TWith`. A single mapped type,
+ * because recursive types are only deferred inside those.
+ */
+export type InferModelResult<C extends AnyModelClass, TWith> = {
+  [K in
+    | keyof ModelRow<C>
+    | (keyof TWith & ModelRelationKeys<Instance<C>>)]: K extends ModelRelationKeys<
+    Instance<C>
+  >
+    ? WrapRelation<
+        Instance<C>[K],
+        InferModelResult<
+          RelationTarget<Instance<C>[K]>,
+          K extends keyof TWith
+            ? TWith[K] extends { with: infer TNested }
+              ? TNested
+              : {}
+            : {}
+        >
+      >
+    : K extends keyof ModelRow<C>
+      ? ModelRow<C>[K]
+      : never;
+};
+
+/** The type of one result row. */
+export type QueryRow<
+  TTables extends QueryTable[],
+  TModel extends AnyModelClass | null,
+  TSelection extends SelectedFields | undefined,
+  TWith,
+> = TSelection extends SelectedFields
+  ? InferSelection<TSelection>
+  : TModel extends AnyModelClass
+    ? InferModelResult<TModel, TWith>
+    : InferSelection<ColumnsOf<TTables[0]['table']>>;
+
+/** Combines relations from several `.with()` calls. */
+type MergeWith<TWith, TNew> = TWith extends undefined ? TNew : TWith & TNew;
+
+export type OrderDirection = 'asc' | 'desc';
+
+type JoinType = 'inner' | 'left';
+
+/** A column, or a callback picking one from the query's tables. */
+type ColumnPick<TTables extends QueryTable[]> =
+  | AnyColumn
+  | ((...columns: ColumnArgs<TTables>) => AnyColumn);
+
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+
+interface SourceConfig {
+  table: AnyTable;
+  /** SQL alias; the table name unless the table appears more than once. */
+  alias: string;
+  /** Columns passed to callbacks (aliased if `alias` isn't the table name). */
+  columns: Record<string, AnyColumn>;
+  join?: { type: JoinType; on: SqlExpression };
+}
+
+/** Collected query state that is compiled to SQL. */
+export interface QueryConfig {
+  model: AnyModelClass | null;
+  sources: SourceConfig[];
+  fields?: SelectedFields;
+  with: Record<string, unknown>;
+  where: SqlExpression[];
+  orderBy: { column: AnyColumn; direction: OrderDirection }[];
+  groupBy: AnyColumn[];
+  limit?: number;
+  offset?: number;
+}
+
+function addSource(
+  sources: SourceConfig[],
+  table: AnyTable,
+  join?: SourceConfig['join'],
+): SourceConfig[] {
+  const name = getTableName(table);
+  const repeated = sources.some((s) => s.table === table);
+  const alias = repeated ? `${name}_${sources.length}` : name;
+  return [
+    ...sources,
+    {
+      table,
+      alias,
+      columns: repeated
+        ? aliasedColumns(table, alias)
+        : (getTableColumns(table) as Record<string, AnyColumn>),
+      join,
+    },
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Query
+// ---------------------------------------------------------------------------
+
+export class Query<
+  TTables extends QueryTable[],
+  TModel extends AnyModelClass | null,
+  TSelection extends SelectedFields | undefined = undefined,
+  /** Relations to load; `undefined` until `.with()` is called. */
+  TWith = undefined,
+> implements PromiseLike<QueryRow<TTables, TModel, TSelection, TWith>[]>
+{
+  /**
+   * Type-only record of the builder's state, so e.g. a query with `.with()`
+   * isn't accepted where `.select()` requires "no relations yet".
+   */
+  declare readonly _state: { selection: TSelection; with: TWith };
+
+  /** @internal */
+  constructor(
+    protected readonly executor: Kysely<any>,
+    protected readonly config: QueryConfig,
+  ) {}
+
+  /** Inner join: only rows with a match in `target`. */
+  join<S extends Source>(
+    this: Query<TTables, TModel, undefined, undefined>,
+    target: S,
+    on: (
+      ...columns: ColumnArgs<[...TTables, QueryTable<TableOf<S>, false>]>
+    ) => SqlExpression,
+  ): Query<[...TTables, QueryTable<TableOf<S>, false>], null> {
+    return this.addJoin('inner', target, on);
+  }
+
+  /** Left join: all rows, with `target`'s columns `null` when there's no match. */
+  leftJoin<S extends Source>(
+    this: Query<TTables, TModel, undefined, undefined>,
+    target: S,
+    on: (
+      ...columns: ColumnArgs<[...TTables, QueryTable<TableOf<S>, true>]>
+    ) => SqlExpression,
+  ): Query<[...TTables, QueryTable<TableOf<S>, true>], null> {
+    return this.addJoin('left', target, on);
+  }
+
+  /** Picks the fields of each row, from any of the query's tables. */
+  select<TFields extends SelectedFields>(
+    this: Query<TTables, TModel, undefined, undefined>,
+    fields: (...columns: ColumnArgs<TTables>) => TFields,
+  ): Query<TTables, TModel, TFields> {
+    this.config.fields = fields(...(this.columnArgs() as ColumnArgs<TTables>));
+    return this as unknown as Query<TTables, TModel, TFields>;
+  }
+
+  /**
+   * Loads relations of the model as nested objects:
+   * `.with({ orders: { with: { customer: true } } })`.
+   */
+  with<
+    TModelClass extends AnyModelClass,
+    const TNewWith extends WithConfig<TModelClass>,
+  >(
+    this: Query<[QueryTable<any, false>], TModelClass, undefined, any>,
+    relations: TNewWith & ExactWith<TModelClass, TNewWith>,
+  ): Query<TTables, TModel, undefined, MergeWith<TWith, TNewWith>> {
+    Object.assign(this.config.with, relations);
+    return this as unknown as Query<
+      TTables,
+      TModel,
+      undefined,
+      MergeWith<TWith, TNewWith>
+    >;
+  }
+
+  /** Filters rows. Several `where()` calls are combined with AND. */
+  where(
+    condition:
+      | SqlExpression
+      | ((...columns: ColumnArgs<TTables>) => SqlExpression),
+  ): this {
+    this.config.where.push(
+      typeof condition === 'function'
+        ? (condition as (...c: unknown[]) => SqlExpression)(...this.columnArgs())
+        : condition,
+    );
+    return this;
+  }
+
+  /** `orderBy((o) => o.createdAt, 'desc')` or `orderBy(column)`. */
+  orderBy(column: ColumnPick<TTables>, direction: OrderDirection = 'asc'): this {
+    this.config.orderBy.push({ column: this.pick(column), direction });
+    return this;
+  }
+
+  groupBy(...columns: ColumnPick<TTables>[]): this {
+    this.config.groupBy.push(...columns.map((c) => this.pick(c)));
+    return this;
+  }
+
+  limit(limit: number): this {
+    this.config.limit = limit;
+    return this;
+  }
+
+  offset(offset: number): this {
+    this.config.offset = offset;
+    return this;
+  }
+
+  /** Runs the query for one row: the first match, or `undefined`. */
+  async first(): Promise<QueryRow<TTables, TModel, TSelection, TWith> | undefined> {
+    this.config.limit = 1;
+    return (await this.execute())[0];
+  }
+
+  toSQL(): CompiledQuery {
+    const { sql, parameters } = this.build().query.compile();
+    return { sql, params: [...parameters] };
+  }
+
+  async execute(): Promise<QueryRow<TTables, TModel, TSelection, TWith>[]> {
+    const { query, fields } = this.build();
+    const rows = (await query.execute()) as Record<string, unknown>[];
+    return rows.map(
+      (row) =>
+        buildRow(fields, row) as QueryRow<TTables, TModel, TSelection, TWith>,
+    );
+  }
+
+  then<
+    TOk = QueryRow<TTables, TModel, TSelection, TWith>[],
+    TErr = never,
+  >(
+    onFulfilled?:
+      | ((
+          value: QueryRow<TTables, TModel, TSelection, TWith>[],
+        ) => TOk | PromiseLike<TOk>)
+      | null,
+    onRejected?: ((reason: unknown) => TErr | PromiseLike<TErr>) | null,
+  ): Promise<TOk | TErr> {
+    return this.execute().then(onFulfilled, onRejected);
+  }
+
+  // -------------------------------------------------------------------------
+
+  private columnArgs(): Record<string, AnyColumn>[] {
+    return this.config.sources.map((s) => s.columns);
+  }
+
+  private pick(column: AnyColumn | ((...columns: any[]) => AnyColumn)): AnyColumn {
+    return typeof column === 'function' ? column(...this.columnArgs()) : column;
+  }
+
+  private addJoin(
+    type: JoinType,
+    target: Source,
+    on: (...columns: any[]) => SqlExpression,
+  ): any {
+    const sources = addSource(this.config.sources, toTable(target));
+    sources[sources.length - 1]!.join = {
+      type,
+      on: on(...sources.map((s) => s.columns)),
+    };
+    this.config.sources = sources;
+    this.config.model = null;
+    return this;
+  }
+
+  private build() {
+    const { sources, where, orderBy, groupBy, limit, offset } = this.config;
+    if (Object.keys(this.config.with).length > 0) {
+      throw new Error(
+        'Loading relations with .with() is not implemented yet.',
+      );
+    }
+
+    const fields = flattenFields(this.config.fields ?? sources[0]!.columns);
+    checkFieldsFrom(
+      fields,
+      sources.map((s) => s.table),
+    );
+
+    const from = (s: SourceConfig) => {
+      const name = getTableName(s.table);
+      return s.alias === name ? name : `${name} as ${s.alias}`;
+    };
+
+    let query: any = this.executor.selectFrom(from(sources[0]!));
+    for (const source of sources.slice(1)) {
+      const { type, on } = source.join!;
+      const method = type === 'left' ? 'leftJoin' : 'innerJoin';
+      query = query[method](from(source), (join: any) =>
+        join.on((eb: any) => on.build(eb)),
+      );
+    }
+    query = query.select(selectionOf(fields));
+    if (where.length > 0) {
+      query = query.where((eb: any) =>
+        where.length === 1
+          ? where[0]!.build(eb)
+          : eb.and(where.map((w) => w.build(eb))),
+      );
+    }
+    for (const item of orderBy) {
+      query = query.orderBy(kyselySql.ref(columnRef(item.column)), item.direction);
+    }
+    if (groupBy.length > 0) {
+      query = query.groupBy(groupBy.map((c) => kyselySql.ref(columnRef(c))));
+    }
+    if (limit !== undefined) query = query.limit(limit);
+    if (offset !== undefined) query = query.offset(offset);
+    return { query, fields };
+  }
+}
+
+/** Starts a query from a table or model (used by `db.query()`). */
+export function createQuery<S extends Source>(
+  executor: Kysely<any>,
+  source: S,
+): Query<
+  [QueryTable<TableOf<S>, false>],
+  S extends AnyModelClass ? S : null
+> {
+  return new Query(executor, {
+    model: isModelClass(source) ? source : null,
+    sources: addSource([], toTable(source)),
+    with: {},
+    where: [],
+    orderBy: [],
+    groupBy: [],
+  });
+}

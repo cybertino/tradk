@@ -1,18 +1,22 @@
-import { Customer } from '../entities/customer/customer.model.js';
 import { FnContext } from '../tools/types.js';
 import testModule from '../testModule.js';
 
-export function createCustomer({ db, use }: FnContext) {
-  const test = use(testModule);
+export function createCustomer({ db, useModels, useFunctions }: FnContext) {
+  const { Customer } = useModels(testModule);
+  const { test } = useFunctions(testModule);
 
-  test.test('');
+  test('');
 
   db.insert(Customer).values({
     id: crypto.randomUUID(), // has to be automatic
     name: 'Customer',
   });
 
-  db.update(test.products).set({
-    price: 100,
+  db.update(Customer).set({
+    name: 'Changed',
   });
+
+  db.query(Customer).select((c) => ({
+    customerId: c.id,
+  }));
 }

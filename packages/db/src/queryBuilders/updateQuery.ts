@@ -1,12 +1,20 @@
+import type { Kysely } from 'kysely';
 import type {
   ColumnsOf,
   CompiledQuery,
   InferSelection,
   InferUpdateModel,
   SelectedFields,
-  SqlExpression,
 } from '../types.js';
-import type { AnyTable } from '../tableSchema.js';
+import type { SqlExpression } from '../sql.js';
+import { getTableColumns, getTableName, type AnyTable } from '../tableSchema.js';
+import {
+  buildRow,
+  checkFieldsFrom,
+  encodeRow,
+  flattenFields,
+  selectionOf,
+} from '../internal/encoding.js';
 
 // ---------------------------------------------------------------------------
 // Type helpers
@@ -15,7 +23,7 @@ import type { AnyTable } from '../tableSchema.js';
 /** Values passed to `set()`: any subset of the table's columns. */
 export type UpdateSet<TTable extends AnyTable> = InferUpdateModel<TTable>;
 
-/** Collected query state that a dialect turns into SQL. */
+/** Collected query state that is compiled to SQL. */
 export interface UpdateConfig<TTable extends AnyTable = AnyTable> {
   table: TTable;
   set: UpdateSet<TTable>;
@@ -32,10 +40,14 @@ export interface UpdateConfig<TTable extends AnyTable = AnyTable> {
  * Only exposes `set()`, so an update can't be run without values.
  */
 export class UpdateBuilder<TTable extends AnyTable> {
-  constructor(protected readonly table: TTable) {}
+  /** @internal */
+  constructor(
+    protected readonly executor: Kysely<any>,
+    protected readonly table: TTable,
+  ) {}
 
   set(values: UpdateSet<TTable>): UpdateQuery<TTable> {
-    throw new Error('Not implemented');
+    return new UpdateQuery(this.executor, { table: this.table, set: values });
   }
 }
 
@@ -47,31 +59,52 @@ export class UpdateQuery<
   TTable extends AnyTable,
   TResult = void,
 > implements PromiseLike<TResult> {
-  protected config!: UpdateConfig<TTable>;
+  /** @internal */
+  constructor(
+    protected readonly executor: Kysely<any>,
+    protected readonly config: UpdateConfig<TTable>,
+  ) {}
 
   /** Without `where()`, every row in the table is updated. */
   where(
     condition: SqlExpression | ((columns: ColumnsOf<TTable>) => SqlExpression),
   ): this {
+    this.config.where =
+      typeof condition === 'function'
+        ? condition(getTableColumns(this.config.table))
+        : condition;
     return this;
   }
 
   /** Return all columns of the updated rows. */
   returning(): UpdateQuery<TTable, InferSelection<ColumnsOf<TTable>>[]>;
-  /** Return only the given fields of the updated rows. */
+  /**
+   * Return only the given fields, picked from the table's columns:
+   * `returning((t) => ({ id: t.id }))`.
+   */
   returning<TFields extends SelectedFields>(
-    fields: TFields,
+    fields: TFields | ((columns: ColumnsOf<TTable>) => TFields),
   ): UpdateQuery<TTable, InferSelection<TFields>[]>;
-  returning(fields?: SelectedFields): UpdateQuery<TTable, any> {
-    throw new Error('Not implemented');
+  returning(
+    fields?: SelectedFields | ((columns: any) => SelectedFields),
+  ): UpdateQuery<TTable, any> {
+    const columns = getTableColumns(this.config.table);
+    this.config.returning =
+      typeof fields === 'function' ? fields(columns) : (fields ?? columns);
+    return this as UpdateQuery<TTable, any>;
   }
 
   toSQL(): CompiledQuery {
-    throw new Error('Not implemented');
+    const { sql, parameters } = this.build().query.compile();
+    return { sql, params: [...parameters] };
   }
 
-  execute(): Promise<TResult> {
-    throw new Error('Not implemented');
+  async execute(): Promise<TResult> {
+    const { query, fields } = this.build();
+    const rows = (await query.execute()) as Record<string, unknown>[];
+    return (
+      fields ? rows.map((row) => buildRow(fields, row)) : undefined
+    ) as TResult;
   }
 
   then<TOk = TResult, TErr = never>(
@@ -79,5 +112,35 @@ export class UpdateQuery<
     onRejected?: ((reason: unknown) => TErr | PromiseLike<TErr>) | null,
   ): Promise<TOk | TErr> {
     return this.execute().then(onFulfilled, onRejected);
+  }
+
+  private build() {
+    const { table, set, where, returning } = this.config;
+    const columns = getTableColumns(table);
+
+    // Columns not given get their app-side update value (`$onUpdateFn`).
+    const values = encodeRow(
+      table,
+      columns,
+      set as Record<string, unknown>,
+      (column) => column.config.onUpdateFn?.(),
+    );
+    if (Object.keys(values).length === 0) {
+      throw new Error(`update(${getTableName(table)}).set() has no values.`);
+    }
+
+    let query: any = this.executor
+      .updateTable(getTableName(table) as string)
+      .set(values as any);
+    if (where) query = query.where((eb: any) => where.build(eb));
+
+    let fields;
+    if (returning) {
+      fields = flattenFields(returning);
+      checkFieldsFrom(fields, table);
+      query = query.returning(selectionOf(fields));
+    }
+
+    return { query, fields };
   }
 }

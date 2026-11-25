@@ -14,9 +14,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@tradk/db": "workspace:*"
+    "@tradk/db": "workspace:*",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "typescript": "^6.0.3"
   }
 }

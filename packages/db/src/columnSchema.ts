@@ -59,6 +59,10 @@ export interface ColumnConfig<V = unknown> {
   defaultFn?: () => V | SqlExpression;
   onUpdateFn?: () => V | SqlExpression;
   references?: ColumnReference;
+  /** Converts a value from the driver (e.g. pg returns `numeric` as a string). Set by dialect packages. */
+  fromDriver?: (value: unknown) => V;
+  /** Converts a value before it's sent to the driver. Set by dialect packages. */
+  toDriver?: (value: V) => unknown;
 }
 
 // ---------------------------------------------------------------------------

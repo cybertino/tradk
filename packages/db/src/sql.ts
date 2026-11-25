@@ -1,0 +1,156 @@
+import { sql as kyselySql } from 'kysely';
+import type { AnyColumn } from './columnSchema.js';
+import type { InferColumnValue } from './types.js';
+import { columnRef, encodeValue } from './internal/encoding.js';
+
+/**
+ * A piece of SQL: a condition (`eq(orders.status, 'paid')`), a raw fragment
+ * (sql`now()`), or a value for `insert()` / `update()`.
+ *
+ * It's built lazily when the query is compiled, by whatever engine the db
+ * uses; consumers only combine it with the helpers below.
+ */
+export class SqlExpression<T = unknown> {
+  declare readonly _type: T;
+
+  /** @internal Builds the engine expression. */
+  readonly build: (eb: any) => any;
+
+  constructor(build: (eb: any) => any) {
+    this.build = build;
+  }
+}
+
+export function isSqlExpression(value: unknown): value is SqlExpression {
+  return value instanceof SqlExpression;
+}
+
+/** A value compared with a column: a plain value, another column, or SQL. */
+type Operand<C extends AnyColumn> = InferColumnValue<C> | AnyColumn | SqlExpression;
+
+/** Builds the right side of a comparison, encoded for the left column. */
+function operand(column: AnyColumn, value: unknown, eb: any): any {
+  if (isSqlExpression(value)) return value.build(eb);
+  if (value instanceof Object && 'config' in value && 'table' in value) {
+    return eb.ref(columnRef(value as AnyColumn));
+  }
+  return eb.val(encodeValue(column, value));
+}
+
+function compare(op: string) {
+  return <C extends AnyColumn>(column: C, value: Operand<C>) =>
+    new SqlExpression<boolean>((eb) =>
+      eb(eb.ref(columnRef(column)), op, operand(column, value, eb)),
+    );
+}
+
+/** `column = value` (or another column / SQL). */
+export const eq = compare('=');
+/** `column <> value`. */
+export const ne = compare('<>');
+/** `column > value`. */
+export const gt = compare('>');
+/** `column >= value`. */
+export const gte = compare('>=');
+/** `column < value`. */
+export const lt = compare('<');
+/** `column <= value`. */
+export const lte = compare('<=');
+/** `column LIKE pattern`. */
+export const like = compare('like');
+/** `column ILIKE pattern` (case-insensitive; not supported by every database). */
+export const ilike = compare('ilike');
+
+/** `column IN (...)`. An empty list matches nothing. */
+export function inArray<C extends AnyColumn>(
+  column: C,
+  values: readonly InferColumnValue<C>[],
+): SqlExpression<boolean> {
+  return new SqlExpression((eb) =>
+    values.length === 0
+      ? eb.lit(false)
+      : eb(
+          eb.ref(columnRef(column)),
+          'in',
+          values.map((v) => eb.val(encodeValue(column, v))),
+        ),
+  );
+}
+
+/** `column NOT IN (...)`. An empty list matches everything. */
+export function notInArray<C extends AnyColumn>(
+  column: C,
+  values: readonly InferColumnValue<C>[],
+): SqlExpression<boolean> {
+  return new SqlExpression((eb) =>
+    values.length === 0
+      ? eb.lit(true)
+      : eb(
+          eb.ref(columnRef(column)),
+          'not in',
+          values.map((v) => eb.val(encodeValue(column, v))),
+        ),
+  );
+}
+
+/** `column IS NULL`. */
+export function isNull(column: AnyColumn): SqlExpression<boolean> {
+  return new SqlExpression((eb) => eb(eb.ref(columnRef(column)), 'is', null));
+}
+
+/** `column IS NOT NULL`. */
+export function isNotNull(column: AnyColumn): SqlExpression<boolean> {
+  return new SqlExpression((eb) =>
+    eb(eb.ref(columnRef(column)), 'is not', null),
+  );
+}
+
+/** All conditions must hold. `undefined` entries are skipped (handy for optional filters). */
+export function and(
+  ...conditions: (SqlExpression<boolean> | undefined)[]
+): SqlExpression<boolean> {
+  const list = conditions.filter((c): c is SqlExpression<boolean> => !!c);
+  return new SqlExpression((eb) =>
+    list.length === 0 ? eb.lit(true) : eb.and(list.map((c) => c.build(eb))),
+  );
+}
+
+/** At least one condition must hold. `undefined` entries are skipped. */
+export function or(
+  ...conditions: (SqlExpression<boolean> | undefined)[]
+): SqlExpression<boolean> {
+  const list = conditions.filter((c): c is SqlExpression<boolean> => !!c);
+  return new SqlExpression((eb) =>
+    list.length === 0 ? eb.lit(false) : eb.or(list.map((c) => c.build(eb))),
+  );
+}
+
+/** Negates a condition. */
+export function not(condition: SqlExpression<boolean>): SqlExpression<boolean> {
+  return new SqlExpression((eb) => eb.not(condition.build(eb)));
+}
+
+/**
+ * Raw SQL. Interpolated columns become column references, other
+ * `SqlExpression`s are embedded, and anything else becomes a parameter:
+ *
+ *   sql`now()`
+ *   sql<number>`${orders.total} * 1.1`
+ */
+export function sql<T = unknown>(
+  strings: TemplateStringsArray,
+  ...values: unknown[]
+): SqlExpression<T> {
+  return new SqlExpression((eb) =>
+    kyselySql(
+      strings,
+      ...values.map((v) => {
+        if (isSqlExpression(v)) return v.build(eb);
+        if (v instanceof Object && 'config' in v && 'table' in v) {
+          return kyselySql.ref(columnRef(v as AnyColumn));
+        }
+        return v;
+      }),
+    ),
+  );
+}

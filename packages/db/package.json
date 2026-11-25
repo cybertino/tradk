@@ -13,7 +13,9 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
-  "dependencies": {},
+  "dependencies": {
+    "kysely": "^0.29.9"
+  },
   "devDependencies": {
     "typescript": "^6.0.3"
   }

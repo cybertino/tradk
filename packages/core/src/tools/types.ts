@@ -1,9 +1,12 @@
-import type { AnyTable, DbContext } from '@tradk/db';
+import type { AnyModelClass, DbContext } from '@tradk/db';
 
 export interface FnContext {
   db: DbContext;
   // transaction: PgTransaction<PgQueryResultHKT>;
-  use<M extends AnyModule>(module: M): IUsedModule<M>;
+  /** The models a module provides: `const { Customer } = useModels(crm)`. */
+  useModels<M extends AnyModule>(module: M): UsedModels<M>;
+  /** A module's functions, bound to this context: `const { createCustomer } = useFunctions(crm)`. */
+  useFunctions<M extends AnyModule>(module: M): UsedFunctions<M>;
 }
 
 export interface Fn<A extends any[] = any[], R = any> {
@@ -11,15 +14,16 @@ export interface Fn<A extends any[] = any[], R = any> {
 }
 
 export interface IModule<
-  T extends Record<string, AnyTable>,
+  M extends Record<string, AnyModelClass>,
   F extends Record<string, Fn>,
 > {
-  tables?: T;
+  /** The models this module provides (exposed by `useModels(module)`). */
+  models?: M;
   functions?: F;
 }
 
 export type AnyModule = IModule<
-  Record<string, AnyTable>,
+  Record<string, AnyModelClass>,
   Record<string, Fn>
 >;
 
@@ -27,12 +31,12 @@ type OmitContext<F> = F extends (context: any, ...args: infer A) => infer R
   ? (...args: A) => R
   : never;
 
-type Flatten<T> = { [K in keyof T]: T[K] } & {};
+/** What `useModels(module)` returns: the module's models as they are. */
+export type UsedModels<M extends AnyModule> = NonNullable<M['models']>;
 
-export type IUsedModule<M extends AnyModule> = Flatten<
-  NonNullable<M['tables']> & {
-    [K in keyof NonNullable<M['functions']>]: OmitContext<
-      NonNullable<M['functions']>[K]
-    >;
-  }
->;
+/** What `useFunctions(module)` returns: its functions, without the context argument. */
+export type UsedFunctions<M extends AnyModule> = {
+  [K in keyof NonNullable<M['functions']>]: OmitContext<
+    NonNullable<M['functions']>[K]
+  >;
+};
