@@ -1,10 +1,9 @@
-import { Table, many } from '@tradk/db';
-import { uuid, varchar, timestamp } from '@tradk/postgres';
+import { Table, many, uuid, string, timestamp } from '@tradk/db';
 import Orders from './orders.js';
 
 export default class extends Table('customers') {
   id = uuid().primaryKey();
-  name = varchar();
+  name = string();
   createdAt = timestamp();
 
   // The join is taken from Orders.customer, so it's defined only once.

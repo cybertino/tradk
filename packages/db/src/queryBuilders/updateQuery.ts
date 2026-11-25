@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import type { DbRuntime } from '../dialect.js';
 import type {
   ColumnsOf,
   CompiledQuery,
@@ -42,12 +42,12 @@ export interface UpdateConfig<TTable extends AnyTable = AnyTable> {
 export class UpdateBuilder<TTable extends AnyTable> {
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly table: TTable,
   ) {}
 
   set(values: UpdateSet<TTable>): UpdateQuery<TTable> {
-    return new UpdateQuery(this.executor, { table: this.table, set: values });
+    return new UpdateQuery(this.runtime, { table: this.table, set: values });
   }
 }
 
@@ -61,7 +61,7 @@ export class UpdateQuery<
 > implements PromiseLike<TResult> {
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly config: UpdateConfig<TTable>,
   ) {}
 
@@ -103,7 +103,7 @@ export class UpdateQuery<
     const { query, fields } = this.build();
     const rows = (await query.execute()) as Record<string, unknown>[];
     return (
-      fields ? rows.map((row) => buildRow(fields, row)) : undefined
+      fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
     ) as TResult;
   }
 
@@ -124,15 +124,16 @@ export class UpdateQuery<
       columns,
       set as Record<string, unknown>,
       (column) => column.config.onUpdateFn?.(),
+      this.runtime,
     );
     if (Object.keys(values).length === 0) {
       throw new Error(`update(${getTableName(table)}).set() has no values.`);
     }
 
-    let query: any = this.executor
+    let query: any = this.runtime.executor
       .updateTable(getTableName(table) as string)
       .set(values as any);
-    if (where) query = query.where((eb: any) => where.build(eb));
+    if (where) query = query.where((eb: any) => where.build(eb, this.runtime));
 
     let fields;
     if (returning) {

@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
 import { DbContext } from '@tradk/db';
+import { postgresDialect } from './dialect.js';
 
 export type PostgresDbOptions =
   /** Connection string, e.g. `postgres://user:pass@localhost:5432/app`. */
@@ -27,5 +28,8 @@ export function createPostgresDb(options: PostgresDbOptions): DbContext {
             : { connectionString: options.connectionString, max: options.max },
         );
 
-  return new DbContext(new Kysely<any>({ dialect: new PostgresDialect({ pool }) }));
+  return new DbContext(
+    new Kysely<any>({ dialect: new PostgresDialect({ pool }) }),
+    postgresDialect,
+  );
 }

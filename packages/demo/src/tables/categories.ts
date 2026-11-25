@@ -1,5 +1,4 @@
-import { Table, many, one, uniqueIndex, columnsOf } from '@tradk/db';
-import { serial, varchar, integer } from '@tradk/postgres';
+import { Table, many, one, uniqueIndex, columnsOf, serial, string, integer } from '@tradk/db';
 import Products from './products.js';
 import ProductCategories from './productCategories.js';
 
@@ -15,8 +14,8 @@ import ProductCategories from './productCategories.js';
  */
 export default class Categories extends Table('categories') {
   id = serial().primaryKey();
-  slug = varchar().notNull();
-  name = varchar().notNull();
+  slug = string().notNull();
+  name = string().notNull();
   parentId = integer().references(() => Categories);
 
   parent = one(() => Categories, this.parentId);

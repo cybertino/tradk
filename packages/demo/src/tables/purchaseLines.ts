@@ -1,5 +1,4 @@
-import { Table, one, primaryKey, foreignKey, columnsOf } from '@tradk/db';
-import { uuid, integer, varchar, money } from '@tradk/postgres';
+import { Table, one, primaryKey, foreignKey, columnsOf, uuid, integer, string, decimal } from '@tradk/db';
 import Purchases from './purchases.js';
 import Products from './products.js';
 
@@ -19,11 +18,11 @@ export default class PurchaseLines extends Table('purchase_lines') {
   storeId = uuid().notNull();
   purchaseNumber = integer().notNull();
   lineNo = integer().notNull();
-  productSku = varchar()
+  productSku = string()
     .notNull()
     .references(() => columnsOf(Products).sku);
   quantity = integer().notNull().default(1);
-  unitPrice = money().notNull();
+  unitPrice = decimal({ precision: 12, scale: 2 }).notNull();
   correctedLineNo = integer();
 
   purchase = one(() => Purchases, [this.storeId, this.purchaseNumber]);

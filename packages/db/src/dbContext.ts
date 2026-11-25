@@ -1,4 +1,5 @@
 import type { Kysely } from 'kysely';
+import type { DbRuntime, Dialect } from './dialect.js';
 import type { AnyTable } from './tableSchema.js';
 import {
   InsertBuilder,
@@ -22,8 +23,17 @@ import { toTable, type AnyTableClass, type TableOf } from './tableClass.js';
  * `@tradk/postgres`); the engine behind it is an implementation detail.
  */
 export class DbContext {
-  /** @internal Use a dialect package's factory to create one. */
-  constructor(private readonly executor: Kysely<any>) {}
+  private readonly runtime: DbRuntime;
+
+  /** @internal Use a database package's factory to create one (e.g. `createPostgresDb()`). */
+  constructor(executor: Kysely<any>, dialect: Dialect) {
+    this.runtime = { executor, dialect };
+  }
+
+  /** The dialect of the database in use (native types, value conversion). */
+  get dialect(): Dialect {
+    return this.runtime.dialect;
+  }
 
   /**
    * Reads data from a table or model, as one chain:
@@ -36,14 +46,14 @@ export class DbContext {
   query<S extends Source>(
     source: S,
   ): Query<[QueryTable<TableOf<S>, false>], S extends AnyTableClass ? S : null> {
-    return createQuery(this.executor, source);
+    return createQuery(this.runtime, source);
   }
 
   /** Accepts a table or a model: `db.insert(Customer)`. */
   insert<T extends AnyTable | AnyTableClass>(
     target: T,
   ): InsertBuilder<TableOf<T>> {
-    return new InsertBuilder(this.executor, toTable(target));
+    return new InsertBuilder(this.runtime, toTable(target));
   }
 
   /**
@@ -53,14 +63,14 @@ export class DbContext {
   upsert<T extends AnyTable | AnyTableClass>(
     target: T,
   ): UpsertBuilder<TableOf<T>> {
-    return new UpsertBuilder(this.executor, toTable(target));
+    return new UpsertBuilder(this.runtime, toTable(target));
   }
 
   /** Accepts a table or a model: `db.update(Customer)`. */
   update<T extends AnyTable | AnyTableClass>(
     target: T,
   ): UpdateBuilder<TableOf<T>> {
-    return new UpdateBuilder(this.executor, toTable(target));
+    return new UpdateBuilder(this.runtime, toTable(target));
   }
 
   /**
@@ -69,14 +79,15 @@ export class DbContext {
    * transaction, `fn` joins it.
    */
   async transaction<T>(fn: (tx: DbContext) => Promise<T>): Promise<T> {
-    if (this.executor.isTransaction) return fn(this);
-    return this.executor
+    const { executor, dialect } = this.runtime;
+    if (executor.isTransaction) return fn(this);
+    return executor
       .transaction()
-      .execute((trx) => fn(new DbContext(trx)));
+      .execute((trx) => fn(new DbContext(trx, dialect)));
   }
 
   /** Closes the connection pool. */
   destroy(): Promise<void> {
-    return this.executor.destroy();
+    return this.runtime.executor.destroy();
   }
 }

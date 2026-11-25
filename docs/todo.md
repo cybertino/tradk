@@ -42,22 +42,27 @@ not tasks.
       table per class, subclasses sharing the parent's table, self-references,
       models in files that import each other (both load orders).
 
-## Columns and values (`@tradk/postgres`, `@tradk/db`)
+## Columns and values
 
-- [ ] **`uuid().defaultRandom()`** → `DEFAULT gen_random_uuid()` (now possible
-      with `sql`). Removes the manual `id: crypto.randomUUID()` in
-      `createCustomer` (marked "has to be automatic").
-- [ ] **Factory options**: `varchar({ length })`, `numeric({ precision, scale })`,
-      `timestamp({ withTimezone })`.
-- [ ] **Decoder caveats**:
-  - `bigint` / `numeric` / `decimal` are decoded to `number`; values above
-    2^53 lose precision. Consider a `string` or `bigint` mode.
-  - `money` is parsed from the server's locale format (e.g. `$1,234.56`).
+Tables use the abstract column types from `@tradk/db` (`columnTypes.ts`);
+each database package's dialect maps them to native types and converts
+values (`@tradk/postgres`: `dialect.ts`).
+
+- [ ] **Generated UUIDs**: an abstract "database-generated UUID" default
+      (Postgres: `DEFAULT gen_random_uuid()`), translated per dialect.
+      Removes manual `crypto.randomUUID()` / `$defaultFn` for ids.
+- [ ] **Abstract database defaults** like "current timestamp": today
+      `.default(sql\`now()\`)` is Postgres SQL inside a table definition,
+      which ties the table to one database. Needs an abstract `defaultNow()`
+      (or similar) that each dialect translates.
+- [ ] **Decoder caveats** (Postgres dialect):
+  - `bigint` / `decimal` are decoded to `number`; values above 2^53 or
+    with many decimals lose precision. Consider a `string` / `bigint` mode.
   - `date` is kept as a `'YYYY-MM-DD'` string from a local-midnight `Date`;
     check timezone behaviour.
-- [ ] **More column types**: `bytea`, `interval`, `json` / `jsonb` (with
-      `$type<T>()`), arrays, enums, and the commented-out types in
-      `columnSchemas.ts`.
+- [ ] **More abstract types**: binary data, intervals, arrays, enums.
+- [ ] **Other dialects** (MySQL, SQLite): their `Dialect` (native types,
+      value conversion) and `create...Db()`.
 - [ ] **Decide: database column names.** Without an explicit name, the DB name
       is the key (`"customerId"`). Either always pass names
       (`uuid('customer_id')`) or add an automatic camelCase → snake_case

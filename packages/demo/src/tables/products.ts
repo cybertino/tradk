@@ -1,5 +1,4 @@
-import { Table, many, uniqueIndex, columnsOf } from '@tradk/db';
-import { uuid, varchar, text, numeric, boolean } from '@tradk/postgres';
+import { Table, many, uniqueIndex, columnsOf, uuid, string, text, decimal, boolean } from '@tradk/db';
 import Categories from './categories.js';
 import ProductCategories from './productCategories.js';
 import ProductPrices from './productPrices.js';
@@ -15,10 +14,10 @@ import ProductPrices from './productPrices.js';
  */
 export default class extends Table('products') {
   id = uuid().primaryKey().$defaultFn(() => crypto.randomUUID());
-  sku = varchar('product_sku').notNull();
-  name = varchar().notNull();
+  sku = string('product_sku').notNull();
+  name = string().notNull();
   description = text();
-  weightKg = numeric();
+  weightKg = decimal();
   active = boolean().notNull().default(true);
 
   categories = many(() => Categories).through(

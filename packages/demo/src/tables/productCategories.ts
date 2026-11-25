@@ -1,5 +1,4 @@
-import { Table, primaryKey, index } from '@tradk/db';
-import { uuid, integer } from '@tradk/postgres';
+import { Table, primaryKey, index, uuid, integer } from '@tradk/db';
 import Products from './products.js';
 import Categories from './categories.js';
 

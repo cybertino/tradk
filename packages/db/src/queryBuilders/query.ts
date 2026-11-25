@@ -1,4 +1,5 @@
-import { sql as kyselySql, type Kysely } from 'kysely';
+import { sql as kyselySql } from 'kysely';
+import type { DbRuntime } from '../dialect.js';
 import type {
   AnyColumn,
   ColumnsOf,
@@ -226,7 +227,7 @@ export class Query<
 
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly config: QueryConfig,
   ) {}
 
@@ -332,7 +333,7 @@ export class Query<
     const rows = (await query.execute()) as Record<string, unknown>[];
     return rows.map(
       (row) =>
-        buildRow(fields, row) as QueryRow<TTables, TModel, TSelection, TWith>,
+        buildRow(fields, row, this.runtime) as QueryRow<TTables, TModel, TSelection, TWith>,
     );
   }
 
@@ -394,20 +395,20 @@ export class Query<
       return s.alias === name ? name : `${name} as ${s.alias}`;
     };
 
-    let query: any = this.executor.selectFrom(from(sources[0]!));
+    let query: any = this.runtime.executor.selectFrom(from(sources[0]!));
     for (const source of sources.slice(1)) {
       const { type, on } = source.join!;
       const method = type === 'left' ? 'leftJoin' : 'innerJoin';
       query = query[method](from(source), (join: any) =>
-        join.on((eb: any) => on.build(eb)),
+        join.on((eb: any) => on.build(eb, this.runtime)),
       );
     }
     query = query.select(selectionOf(fields));
     if (where.length > 0) {
       query = query.where((eb: any) =>
         where.length === 1
-          ? where[0]!.build(eb)
-          : eb.and(where.map((w) => w.build(eb))),
+          ? where[0]!.build(eb, this.runtime)
+          : eb.and(where.map((w) => w.build(eb, this.runtime))),
       );
     }
     for (const item of orderBy) {
@@ -424,13 +425,13 @@ export class Query<
 
 /** Starts a query from a table or model (used by `db.query()`). */
 export function createQuery<S extends Source>(
-  executor: Kysely<any>,
+  runtime: DbRuntime,
   source: S,
 ): Query<
   [QueryTable<TableOf<S>, false>],
   S extends AnyTableClass ? S : null
 > {
-  return new Query(executor, {
+  return new Query(runtime, {
     model: isTableClass(source) ? source : null,
     sources: addSource([], toTable(source)),
     with: {},

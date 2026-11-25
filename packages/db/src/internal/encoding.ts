@@ -3,6 +3,12 @@ import type { AnyColumn } from '../columnSchema.js';
 import { getTableColumns, getTableName, type AnyTable } from '../tableSchema.js';
 import type { SelectedFields } from '../types.js';
 import type { SqlExpression } from '../sql.js';
+import type { Dialect } from '../dialect.js';
+
+/** What encoding needs to know: the dialect of the database in use. */
+export interface EncodingContext {
+  readonly dialect: Dialect;
+}
 
 /** Internal helpers shared by the query builders. Not exported from the package. */
 
@@ -37,29 +43,41 @@ export function aliasedColumns(
 }
 
 /** A JS value → what the driver expects for this column. */
-export function encodeValue(column: AnyColumn, value: unknown): unknown {
+export function encodeValue(
+  column: AnyColumn,
+  value: unknown,
+  ctx: EncodingContext,
+): unknown {
   if (value === null || value === undefined) return value;
-  return column.config.toDriver ? column.config.toDriver(value) : value;
+  return ctx.dialect.toDriver(column.config.type, value);
 }
 
 /** A driver value → the JS value for this column. */
-export function decodeValue(column: AnyColumn, value: unknown): unknown {
+export function decodeValue(
+  column: AnyColumn,
+  value: unknown,
+  ctx: EncodingContext,
+): unknown {
   if (value === null || value === undefined) return null;
-  return column.config.fromDriver ? column.config.fromDriver(value) : value;
+  return ctx.dialect.fromDriver(column.config.type, value);
 }
 
 /**
  * A value for insert/update: SQL expressions are built, columns become
  * column references (e.g. `excluded.name` in an upsert), others are encoded.
  */
-export function writeValue(column: AnyColumn, value: unknown): unknown {
+export function writeValue(
+  column: AnyColumn,
+  value: unknown,
+  ctx: EncodingContext,
+): unknown {
   if (isColumn(value)) {
     return expressionBuilder<any, any>().ref(columnRef(value));
   }
   if (isSqlExpressionLike(value)) {
-    return value.build(expressionBuilder<any, any>());
+    return value.build(expressionBuilder<any, any>(), ctx);
   }
-  return encodeValue(column, value);
+  return encodeValue(column, value, ctx);
 }
 
 /** Whether a value is a column (including aliased columns). */
@@ -115,6 +133,7 @@ export function flattenFields(
 export function buildRow(
   fields: FlatField[],
   row: Record<string, unknown>,
+  ctx: EncodingContext,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const field of fields) {
@@ -125,6 +144,7 @@ export function buildRow(
     node[field.path[field.path.length - 1]!] = decodeValue(
       field.column,
       row[field.alias],
+      ctx,
     );
   }
   return result;
@@ -170,6 +190,7 @@ export function encodeRow(
   columns: Record<string, AnyColumn>,
   row: Record<string, unknown>,
   fill: (column: AnyColumn) => unknown,
+  ctx: EncodingContext,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(row)) {
@@ -180,7 +201,7 @@ export function encodeRow(
   for (const [key, column] of Object.entries(columns)) {
     let value = row[key];
     if (value === undefined) value = fill(column);
-    if (value !== undefined) out[column.name] = writeValue(column, value);
+    if (value !== undefined) out[column.name] = writeValue(column, value, ctx);
   }
   return out;
 }

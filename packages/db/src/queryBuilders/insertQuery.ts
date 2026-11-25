@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import type { DbRuntime } from '../dialect.js';
 import type {
   AnyColumn,
   ColumnsOf,
@@ -65,7 +65,7 @@ export interface InsertConfig<TTable extends AnyTable = AnyTable> {
 export class InsertBuilder<TTable extends AnyTable> {
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly table: TTable,
   ) {}
 
@@ -78,7 +78,7 @@ export class InsertBuilder<TTable extends AnyTable> {
         `insert(${getTableName(this.table)}).values() needs at least one row.`,
       );
     }
-    return new InsertQuery(this.executor, { table: this.table, values: rows });
+    return new InsertQuery(this.runtime, { table: this.table, values: rows });
   }
 }
 
@@ -92,7 +92,7 @@ export class InsertQuery<
 > implements PromiseLike<TResult> {
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly config: InsertConfig<TTable>,
   ) {}
 
@@ -154,7 +154,7 @@ export class InsertQuery<
     const { query, fields } = this.build();
     const rows = (await query.execute()) as Record<string, unknown>[];
     return (
-      fields ? rows.map((row) => buildRow(fields, row)) : undefined
+      fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
     ) as TResult;
   }
 
@@ -166,23 +166,27 @@ export class InsertQuery<
   }
 
   private build() {
-    return buildInsert(this.executor, this.config);
+    return buildInsert(this.runtime, this.config);
   }
 }
 
 /** Compiles an insert config (shared by `insert()` and `upsert()`). */
-function buildInsert(executor: Kysely<any>, config: InsertConfig) {
+function buildInsert(runtime: DbRuntime, config: InsertConfig) {
   const { table, values, onConflict, returning } = config;
   const columns = getTableColumns(table);
 
   // Columns not given get their app-side default (`$defaultFn`).
   const rows = values.map((row) =>
-    encodeRow(table, columns, row as Record<string, unknown>, (column) =>
-      column.config.defaultFn?.(),
+    encodeRow(
+      table,
+      columns,
+      row as Record<string, unknown>,
+      (column) => column.config.defaultFn?.(),
+      runtime,
     ),
   );
 
-  let query: any = executor.insertInto(getTableName(table)).values(rows);
+  let query: any = runtime.executor.insertInto(getTableName(table)).values(rows);
 
   if (onConflict) {
     const target = onConflict.target
@@ -198,6 +202,7 @@ function buildInsert(executor: Kysely<any>, config: InsertConfig) {
               columns,
               onConflict.set as Record<string, unknown>,
               () => undefined,
+              runtime,
             ),
           );
     });
@@ -228,7 +233,7 @@ function toColumnList(target: ConflictTarget): AnyColumn[] {
 export class UpsertBuilder<TTable extends AnyTable> {
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly table: TTable,
   ) {}
 
@@ -241,7 +246,7 @@ export class UpsertBuilder<TTable extends AnyTable> {
         `upsert(${getTableName(this.table)}).values() needs at least one row.`,
       );
     }
-    return new UpsertQuery(this.executor, this.table, rows);
+    return new UpsertQuery(this.runtime, this.table, rows);
   }
 }
 
@@ -265,7 +270,7 @@ export class UpsertQuery<
 
   /** @internal */
   constructor(
-    protected readonly executor: Kysely<any>,
+    protected readonly runtime: DbRuntime,
     protected readonly table: TTable,
     protected readonly rows: InferInsert<TTable>[],
   ) {}
@@ -306,7 +311,7 @@ export class UpsertQuery<
     const { query, fields } = this.build();
     const rows = (await query.execute()) as Record<string, unknown>[];
     return (
-      fields ? rows.map((row) => buildRow(fields, row)) : undefined
+      fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
     ) as TResult;
   }
 
@@ -360,7 +365,7 @@ export class UpsertQuery<
       }
     }
 
-    return buildInsert(this.executor, {
+    return buildInsert(this.runtime, {
       table,
       values: this.rows,
       // Nothing to update (e.g. only key columns passed): just keep the existing row.

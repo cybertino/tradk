@@ -1,7 +1,11 @@
 import { sql as kyselySql } from 'kysely';
 import type { AnyColumn } from './columnSchema.js';
 import type { InferColumnValue } from './types.js';
-import { columnRef, encodeValue } from './internal/encoding.js';
+import {
+  columnRef,
+  encodeValue,
+  type EncodingContext,
+} from './internal/encoding.js';
 
 /**
  * A piece of SQL: a condition (`eq(orders.status, 'paid')`), a raw fragment
@@ -14,9 +18,9 @@ export class SqlExpression<T = unknown> {
   declare readonly _type: T;
 
   /** @internal Builds the engine expression. */
-  readonly build: (eb: any) => any;
+  readonly build: (eb: any, ctx: EncodingContext) => any;
 
-  constructor(build: (eb: any) => any) {
+  constructor(build: (eb: any, ctx: EncodingContext) => any) {
     this.build = build;
   }
 }
@@ -29,18 +33,23 @@ export function isSqlExpression(value: unknown): value is SqlExpression {
 type Operand<C extends AnyColumn> = InferColumnValue<C> | AnyColumn | SqlExpression;
 
 /** Builds the right side of a comparison, encoded for the left column. */
-function operand(column: AnyColumn, value: unknown, eb: any): any {
-  if (isSqlExpression(value)) return value.build(eb);
+function operand(
+  column: AnyColumn,
+  value: unknown,
+  eb: any,
+  ctx: EncodingContext,
+): any {
+  if (isSqlExpression(value)) return value.build(eb, ctx);
   if (value instanceof Object && 'config' in value && 'table' in value) {
     return eb.ref(columnRef(value as AnyColumn));
   }
-  return eb.val(encodeValue(column, value));
+  return eb.val(encodeValue(column, value, ctx));
 }
 
 function compare(op: string) {
   return <C extends AnyColumn>(column: C, value: Operand<C>) =>
-    new SqlExpression<boolean>((eb) =>
-      eb(eb.ref(columnRef(column)), op, operand(column, value, eb)),
+    new SqlExpression<boolean>((eb, ctx) =>
+      eb(eb.ref(columnRef(column)), op, operand(column, value, eb, ctx)),
     );
 }
 
@@ -66,13 +75,13 @@ export function inArray<C extends AnyColumn>(
   column: C,
   values: readonly InferColumnValue<C>[],
 ): SqlExpression<boolean> {
-  return new SqlExpression((eb) =>
+  return new SqlExpression((eb, ctx) =>
     values.length === 0
       ? eb.lit(false)
       : eb(
           eb.ref(columnRef(column)),
           'in',
-          values.map((v) => eb.val(encodeValue(column, v))),
+          values.map((v) => eb.val(encodeValue(column, v, ctx))),
         ),
   );
 }
@@ -82,13 +91,13 @@ export function notInArray<C extends AnyColumn>(
   column: C,
   values: readonly InferColumnValue<C>[],
 ): SqlExpression<boolean> {
-  return new SqlExpression((eb) =>
+  return new SqlExpression((eb, ctx) =>
     values.length === 0
       ? eb.lit(true)
       : eb(
           eb.ref(columnRef(column)),
           'not in',
-          values.map((v) => eb.val(encodeValue(column, v))),
+          values.map((v) => eb.val(encodeValue(column, v, ctx))),
         ),
   );
 }
@@ -110,8 +119,8 @@ export function and(
   ...conditions: (SqlExpression<boolean> | undefined)[]
 ): SqlExpression<boolean> {
   const list = conditions.filter((c): c is SqlExpression<boolean> => !!c);
-  return new SqlExpression((eb) =>
-    list.length === 0 ? eb.lit(true) : eb.and(list.map((c) => c.build(eb))),
+  return new SqlExpression((eb, ctx) =>
+    list.length === 0 ? eb.lit(true) : eb.and(list.map((c) => c.build(eb, ctx))),
   );
 }
 
@@ -120,14 +129,14 @@ export function or(
   ...conditions: (SqlExpression<boolean> | undefined)[]
 ): SqlExpression<boolean> {
   const list = conditions.filter((c): c is SqlExpression<boolean> => !!c);
-  return new SqlExpression((eb) =>
-    list.length === 0 ? eb.lit(false) : eb.or(list.map((c) => c.build(eb))),
+  return new SqlExpression((eb, ctx) =>
+    list.length === 0 ? eb.lit(false) : eb.or(list.map((c) => c.build(eb, ctx))),
   );
 }
 
 /** Negates a condition. */
 export function not(condition: SqlExpression<boolean>): SqlExpression<boolean> {
-  return new SqlExpression((eb) => eb.not(condition.build(eb)));
+  return new SqlExpression((eb, ctx) => eb.not(condition.build(eb, ctx)));
 }
 
 /**
@@ -141,11 +150,11 @@ export function sql<T = unknown>(
   strings: TemplateStringsArray,
   ...values: unknown[]
 ): SqlExpression<T> {
-  return new SqlExpression((eb) =>
+  return new SqlExpression((eb, ctx) =>
     kyselySql(
       strings,
       ...values.map((v) => {
-        if (isSqlExpression(v)) return v.build(eb);
+        if (isSqlExpression(v)) return v.build(eb, ctx);
         if (v instanceof Object && 'config' in v && 'table' in v) {
           return kyselySql.ref(columnRef(v as AnyColumn));
         }

@@ -1,5 +1,7 @@
 export * from './types.js';
 export * from './columnSchema.js';
+export * from './columnTypes.js';
+export * from './dialect.js';
 export * from './tableSchema.js';
 export * from './constraints.js';
 export * from './dbContext.js';

@@ -1,5 +1,4 @@
-import { Table, many, one, primaryKey, index, unique } from '@tradk/db';
-import { uuid, integer, varchar, money, timestamptz } from '@tradk/postgres';
+import { Table, many, one, primaryKey, index, unique, uuid, integer, string, decimal, timestamp } from '@tradk/db';
 import Customers from './customers.js';
 import Stores from './stores.js';
 import PurchaseLines from './purchaseLines.js';
@@ -18,9 +17,9 @@ export default class extends Table('purchases') {
   number = integer().notNull();
   customerId = uuid().notNull().references(() => Customers);
   referrerId = uuid().references(() => Customers);
-  status = varchar().notNull().default('new');
-  total = money().notNull().default(0);
-  placedAt = timestamptz().notNull();
+  status = string().notNull().default('new');
+  total = decimal({ precision: 12, scale: 2 }).notNull().default(0);
+  placedAt = timestamp({ withTimezone: true }).notNull();
 
   store = one(() => Stores, this.storeId);
   customer = one(() => Customers, this.customerId);

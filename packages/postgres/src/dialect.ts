@@ -1,0 +1,76 @@
+import type { ColumnType, Dialect } from '@tradk/db';
+import { PgDataType } from './dataTypes.js';
+
+/** `numeric` / `bigint` arrive from node-postgres as strings. */
+const toNumber = (value: unknown) =>
+  typeof value === 'string' ? Number(value) : value;
+
+/** `date` arrives as a local-midnight Date; keep it as 'YYYY-MM-DD'. */
+const dateToString = (value: unknown) => {
+  if (!(value instanceof Date)) return value;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+};
+
+/**
+ * PostgreSQL: native types for the generic column types, and value
+ * conversion for node-postgres.
+ */
+export const postgresDialect: Dialect = {
+  name: 'postgres',
+
+  nativeType(type: ColumnType): string {
+    switch (type.kind) {
+      case 'uuid':
+        return PgDataType.UUID;
+      case 'string':
+        return type.length !== undefined
+          ? `${PgDataType.VARCHAR}(${type.length})`
+          : PgDataType.VARCHAR;
+      case 'text':
+        return PgDataType.TEXT;
+      case 'integer':
+        return type.autoIncrement ? PgDataType.SERIAL : PgDataType.INTEGER;
+      case 'bigint':
+        return type.autoIncrement ? PgDataType.BIGSERIAL : PgDataType.BIGINT;
+      case 'decimal':
+        if (type.precision === undefined) return PgDataType.NUMERIC;
+        return type.scale === undefined
+          ? `${PgDataType.NUMERIC}(${type.precision})`
+          : `${PgDataType.NUMERIC}(${type.precision}, ${type.scale})`;
+      case 'float':
+        return PgDataType.REAL;
+      case 'double':
+        return PgDataType.DOUBLE_PRECISION;
+      case 'boolean':
+        return PgDataType.BOOLEAN;
+      case 'date':
+        return PgDataType.DATE;
+      case 'time':
+        return PgDataType.TIME;
+      case 'timestamp':
+        return type.withTimezone ? PgDataType.TIMESTAMPTZ : PgDataType.TIMESTAMP;
+      case 'json':
+        return PgDataType.JSONB;
+    }
+  },
+
+  fromDriver(type: ColumnType, value: unknown): unknown {
+    switch (type.kind) {
+      case 'bigint':
+      case 'decimal':
+        return toNumber(value);
+      case 'date':
+        return dateToString(value);
+      default:
+        // json / jsonb are already parsed by node-postgres.
+        return value;
+    }
+  },
+
+  toDriver(type: ColumnType, value: unknown): unknown {
+    // node-postgres would send a JS array as a Postgres array, not JSON.
+    if (type.kind === 'json') return JSON.stringify(value);
+    return value;
+  },
+};

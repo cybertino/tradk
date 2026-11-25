@@ -1,5 +1,6 @@
 import type { SqlExpression } from './types.js';
 import type { AnyTable } from './tableSchema.js';
+import type { ColumnType } from './columnTypes.js';
 import type { AnyTableClass } from './tableClass.js';
 
 // ---------------------------------------------------------------------------
@@ -51,7 +52,8 @@ export interface ColumnReference {
 export interface ColumnConfig<V = unknown> {
   /** Database column name. Defaults to the key in `defineTable()`. */
   name?: string;
-  nativeType: string;
+  /** The generic column type; the dialect maps it to a native type. */
+  type: ColumnType;
   notNull: boolean;
   primaryKey: boolean;
   unique: boolean;
@@ -61,10 +63,6 @@ export interface ColumnConfig<V = unknown> {
   defaultFn?: () => V | SqlExpression;
   onUpdateFn?: () => V | SqlExpression;
   references?: ColumnReference;
-  /** Converts a value from the driver (e.g. pg returns `numeric` as a string). Set by dialect packages. */
-  fromDriver?: (value: unknown) => V;
-  /** Converts a value before it's sent to the driver. Set by dialect packages. */
-  toDriver?: (value: V) => unknown;
 }
 
 // ---------------------------------------------------------------------------
@@ -79,10 +77,10 @@ export class ColumnSchema<V = unknown> {
   /** The table this column belongs to. Set by `defineTable()`. */
   table?: AnyTable;
 
-  constructor(nativeType: string, name?: string) {
+  constructor(type: ColumnType, name?: string) {
     this.config = {
       name,
-      nativeType,
+      type,
       notNull: false,
       primaryKey: false,
       unique: false,
@@ -165,12 +163,3 @@ export class ColumnSchema<V = unknown> {
 }
 
 export type AnyColumn = ColumnSchema<any>;
-
-export class VarcharColumnSchema extends ColumnSchema<string> {
-  constructor(
-    public readonly length?: number,
-    name?: string,
-  ) {
-    super('varchar', name);
-  }
-}

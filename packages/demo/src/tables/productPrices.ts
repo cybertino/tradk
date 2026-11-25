@@ -1,5 +1,4 @@
-import { Table, index } from '@tradk/db';
-import { uuid, varchar, money, date } from '@tradk/postgres';
+import { Table, index, uuid, string, decimal, date } from '@tradk/db';
 
 /**
  * Cases:
@@ -10,8 +9,8 @@ import { uuid, varchar, money, date } from '@tradk/postgres';
  */
 export default class extends Table('product_prices') {
   id = uuid().primaryKey().$defaultFn(() => crypto.randomUUID());
-  sku = varchar().notNull();
-  amount = money().notNull();
+  sku = string().notNull();
+  amount = decimal({ precision: 12, scale: 2 }).notNull();
   validFrom = date().notNull();
 
   protected constraints() {

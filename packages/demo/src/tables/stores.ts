@@ -1,5 +1,4 @@
-import { Table, many, sql } from '@tradk/db';
-import { uuid, varchar, timestamptz } from '@tradk/postgres';
+import { Table, many, sql, uuid, string, timestamp } from '@tradk/db';
 import Purchases from './purchases.js';
 
 /**
@@ -13,11 +12,11 @@ export default class extends Table('stores') {
   id = uuid()
     .primaryKey()
     .$defaultFn(() => crypto.randomUUID());
-  name = varchar().notNull();
-  createdAt = timestamptz()
+  name = string().notNull();
+  createdAt = timestamp({ withTimezone: true })
     .notNull()
     .default(sql`now()`);
-  updatedAt = timestamptz().$onUpdateFn(() => sql`now()`);
+  updatedAt = timestamp({ withTimezone: true }).$onUpdateFn(() => sql`now()`);
 
   purchases = many(() => Purchases).inverseOf('store');
 }
