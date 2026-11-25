@@ -1,5 +1,6 @@
 import type { SqlExpression } from './types.js';
 import type { AnyTable } from './tableSchema.js';
+import type { AnyTableClass } from './tableClass.js';
 
 // ---------------------------------------------------------------------------
 // Type-level column state
@@ -41,7 +42,8 @@ export type ReferenceAction =
   | 'set default';
 
 export interface ColumnReference {
-  ref: () => AnyColumn;
+  /** The referenced column, or a model (its primary key). */
+  ref: () => AnyColumn | AnyTableClass;
   onDelete?: ReferenceAction;
   onUpdate?: ReferenceAction;
 }
@@ -133,12 +135,17 @@ export class ColumnSchema<V = unknown> {
   }
 
   /**
-   * Foreign key to another column. The callback is lazy so tables can
-   * reference each other, and its return type is deliberately loose so it
-   * doesn't create a type cycle between the two tables.
+   * Foreign key to another model's primary key, or to a specific column:
+   *
+   *   customerId = uuid().references(() => Customer)
+   *   customerEmail = varchar().references(() => columnsOf(Customer).email)
+   *
+   * The callback is lazy so models can reference each other (and
+   * themselves), and its return type is deliberately loose so it doesn't
+   * create a type cycle between them.
    */
   references(
-    ref: () => AnyColumn,
+    ref: () => AnyColumn | AnyTableClass,
     actions: Omit<ColumnReference, 'ref'> = {},
   ): this {
     this.config.references = { ref, ...actions };

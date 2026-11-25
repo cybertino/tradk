@@ -15,12 +15,12 @@ import {
   type AnyTable,
 } from '../tableSchema.js';
 import {
-  isModelClass,
+  isTableClass,
   toTable,
-  type AnyModelClass,
-  type ModelRelationKeys,
+  type AnyTableClass,
+  type RelationKeys,
   type TableOf,
-} from '../model.js';
+} from '../tableClass.js';
 import type { RelationTarget } from '../relations.js';
 import {
   aliasedColumns,
@@ -54,7 +54,7 @@ import {
 // Types
 // ---------------------------------------------------------------------------
 
-export type Source = AnyTable | AnyModelClass;
+export type Source = AnyTable | AnyTableClass;
 
 /** A table in the query, and whether its row may be missing (left join). */
 export interface QueryTable<
@@ -74,8 +74,8 @@ export type ColumnArgs<TTables extends QueryTable[]> = {
     : never;
 };
 
-type Instance<C extends AnyModelClass> = InstanceType<C>;
-type ModelRow<C extends AnyModelClass> = InferSelectModel<C['table']>;
+type Instance<C extends AnyTableClass> = InstanceType<C>;
+type ModelRow<C extends AnyTableClass> = InferSelectModel<TableOf<C>>;
 
 /**
  * `.with()` config: which relations to load. `true` loads the related rows;
@@ -84,8 +84,8 @@ type ModelRow<C extends AnyModelClass> = InferSelectModel<C['table']>;
  *   { orders: true }
  *   { orders: { with: { customer: true } } }
  */
-export type WithConfig<C extends AnyModelClass> = {
-  [K in ModelRelationKeys<Instance<C>>]?:
+export type WithConfig<C extends AnyTableClass> = {
+  [K in RelationKeys<Instance<C>>]?:
     | true
     | { with?: WithConfig<RelationTarget<Instance<C>[K]>> };
 };
@@ -94,8 +94,8 @@ export type WithConfig<C extends AnyModelClass> = {
  * Rejects keys that aren't relations, at every level (excess-property
  * checks don't apply to inferred type parameters).
  */
-export type ExactWith<C extends AnyModelClass, TWith> = {
-  [K in keyof TWith]: K extends ModelRelationKeys<Instance<C>>
+export type ExactWith<C extends AnyTableClass, TWith> = {
+  [K in keyof TWith]: K extends RelationKeys<Instance<C>>
     ? TWith[K] extends { with: infer TNested }
       ? { with: ExactWith<RelationTarget<Instance<C>[K]>, TNested> }
       : TWith[K]
@@ -113,10 +113,10 @@ type WrapRelation<R, TRow> = R extends { kind: 'many' }
  * One row of model `C` with the relations in `TWith`. A single mapped type,
  * because recursive types are only deferred inside those.
  */
-export type InferModelResult<C extends AnyModelClass, TWith> = {
+export type InferModelResult<C extends AnyTableClass, TWith> = {
   [K in
     | keyof ModelRow<C>
-    | (keyof TWith & ModelRelationKeys<Instance<C>>)]: K extends ModelRelationKeys<
+    | (keyof TWith & RelationKeys<Instance<C>>)]: K extends RelationKeys<
     Instance<C>
   >
     ? WrapRelation<
@@ -138,12 +138,12 @@ export type InferModelResult<C extends AnyModelClass, TWith> = {
 /** The type of one result row. */
 export type QueryRow<
   TTables extends QueryTable[],
-  TModel extends AnyModelClass | null,
+  TModel extends AnyTableClass | null,
   TSelection extends SelectedFields | undefined,
   TWith,
 > = TSelection extends SelectedFields
   ? InferSelection<TSelection>
-  : TModel extends AnyModelClass
+  : TModel extends AnyTableClass
     ? InferModelResult<TModel, TWith>
     : InferSelection<ColumnsOf<TTables[0]['table']>>;
 
@@ -174,7 +174,7 @@ interface SourceConfig {
 
 /** Collected query state that is compiled to SQL. */
 export interface QueryConfig {
-  model: AnyModelClass | null;
+  model: AnyTableClass | null;
   sources: SourceConfig[];
   fields?: SelectedFields;
   with: Record<string, unknown>;
@@ -212,7 +212,7 @@ function addSource(
 
 export class Query<
   TTables extends QueryTable[],
-  TModel extends AnyModelClass | null,
+  TModel extends AnyTableClass | null,
   TSelection extends SelectedFields | undefined = undefined,
   /** Relations to load; `undefined` until `.with()` is called. */
   TWith = undefined,
@@ -266,7 +266,7 @@ export class Query<
    * `.with({ orders: { with: { customer: true } } })`.
    */
   with<
-    TModelClass extends AnyModelClass,
+    TModelClass extends AnyTableClass,
     const TNewWith extends WithConfig<TModelClass>,
   >(
     this: Query<[QueryTable<any, false>], TModelClass, undefined, any>,
@@ -428,10 +428,10 @@ export function createQuery<S extends Source>(
   source: S,
 ): Query<
   [QueryTable<TableOf<S>, false>],
-  S extends AnyModelClass ? S : null
+  S extends AnyTableClass ? S : null
 > {
   return new Query(executor, {
-    model: isModelClass(source) ? source : null,
+    model: isTableClass(source) ? source : null,
     sources: addSource([], toTable(source)),
     with: {},
     where: [],

@@ -7,5 +7,5 @@ export * from './queryBuilders/query.js';
 export * from './queryBuilders/insertQuery.js';
 export * from './queryBuilders/updateQuery.js';
 export * from './relations.js';
-export * from './model.js';
+export * from './tableClass.js';
 export * from './sql.js';

@@ -8,7 +8,7 @@ not tasks.
 
 - [ ] **Load relations in `.with()`.** Fully typed, but running a query with
       `.with()` throws "not implemented yet". Build it from
-      `getModelRelations()` and Kysely's `jsonArrayFrom` / `jsonObjectFrom`
+      `getRelations()` and Kysely's `jsonArrayFrom` / `jsonObjectFrom`
       (one query, nested subqueries). These helpers are dialect-specific
       (`kysely/helpers/postgres`, `/mysql`, `/sqlite`), so the dialect
       package has to provide them. Must cover `one`, `many`, `inverseOf` and
@@ -38,7 +38,9 @@ not tasks.
       decoders are untested. `docker-compose.yml` already has a Postgres 16
       service (`docker compose up postgres`).
 - [ ] **Automated tests** for the builders (SQL output and types), instead of
-      the throwaway scripts used so far.
+      the throwaway scripts used so far. Include the model internals: one
+      table per class, subclasses sharing the parent's table, self-references,
+      models in files that import each other (both load orders).
 
 ## Columns and values (`@tradk/postgres`, `@tradk/db`)
 
@@ -61,23 +63,31 @@ not tasks.
       (`uuid('customer_id')`) or add an automatic camelCase → snake_case
       option.
 
-## Tables and constraints
+## Models, tables and constraints
 
-- [ ] **Decide: index / constraint names.** Currently optional and last:
-      `index([cols], name?)`. If names should always be given (stable names
-      across migrations), make them required and put them first.
-- [ ] **Decide: single column without array** for `primaryKey` / `index` /
-      `uniqueIndex` / `unique`: `orders.index(orders.customerId)`.
-- [ ] Self-referencing `.references()` needs an explicit return type:
-      `.references((): AnyColumn => nodes.id)`. Document it.
+- [ ] **Decide: index / constraint names.** In models, a constraint field
+      without a name is named `<table>_<field>` (`orders_byCustomer`), which
+      changes if the field is renamed. Decide whether that's acceptable for
+      migrations or names should be required.
+- [ ] **`defineTable()` + table methods** (`table.index([...])`) still exist as
+      the lower-level API next to models. Decide whether to keep them public.
+      There, a self-referencing `.references()` needs an explicit return type
+      (`.references((): AnyColumn => nodes.id)`); in models it doesn't.
+- [ ] Table class field checks that only happen when the class is first read
+      (not at compile time): a constraint using another model's column, a
+      relation declared before its column, a subclass adding columns.
+- [ ] A subclass's column fields are separate objects bound to the parent's
+      table. A composite foreign key declared only in a subclass would not
+      match by identity; subclasses are meant to add relations only.
 
 ## Relations and models
 
-- [ ] **Many-to-many example in `core`**: add a `product` entity and an
-      `order_items` join table, with `many(() => Product).through(...)`.
+- [ ] **Many-to-many example in `core`**: add `Product` and an `OrderItem`
+      join model, with
+      `many(() => Product).through(columnsOf(OrderItem).orderId, columnsOf(OrderItem).productId)`.
       (Parked; `.through()` itself is implemented.)
 - [ ] Some relation checks only happen at startup / when relations resolve
-      (`getModelRelations()`), not at compile time: `one(() => X, column)`
+      (`getRelations()`), not at compile time: `one(() => X, column)`
       with a column of another table, a column with no foreign key and no
       matching primary key, and relation keys that clash with column names.
       Make sure they run early (e.g. when the app starts), not on first query.
@@ -92,7 +102,7 @@ not tasks.
 ## Modules (`@tradk/core`)
 
 - [ ] **Runtime for the module system.** Only types exist: nothing creates an
-      `FnContext`, and `useModels` / `useFunctions` / `addHookTo` have no
+      `FnContext`, and `use` / `addHookTo` have no
       implementation (hooks are no-ops).
 - [ ] **Decide: what `packages/module` is for** (currently empty) and whether
       the module tools in `core/src/tools` move there.

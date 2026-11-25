@@ -1,0 +1,441 @@
+import { ColumnSchema, type AnyColumn } from './columnSchema.js';
+import { isRelation, One, type AnyRelation } from './relations.js';
+import {
+  ForeignKey,
+  Index,
+  PrimaryKey,
+  UniqueConstraint,
+  type TableConstraint,
+} from './constraints.js';
+import {
+  defineTable,
+  getForeignKeyTarget,
+  getTableColumns,
+  getTableName,
+  TableConstraintsKey,
+  type AnyTable,
+  type BoundColumns,
+  type DefinedTable,
+} from './tableSchema.js';
+import type { ColumnsOf, InferSelectModel } from './types.js';
+
+/**
+ * A table is defined as a class: its fields are the columns, the relations
+ * and the indexes / constraints.
+ *
+ *   export class Order extends Table('orders') {
+ *     id = uuid().primaryKey();
+ *     customerId = uuid().notNull().references(() => Customer);
+ *     status = varchar().notNull();
+ *
+ *     customer = one(() => Customer, this.customerId);
+ *
+ *     byCustomer = index(this.customerId);
+ *   }
+ *
+ * These classes are what queries are built from (`db.query(Order)`,
+ * `db.insert(Order)`, ...). Classes are used because their types are named
+ * and resolved lazily, so tables can reference each other (even
+ * themselves) and relations can be nested to any depth.
+ *
+ * Declare relations and constraints after the columns they use (class
+ * fields are initialised in order).
+ *
+ * To add relations to a table from another package, extend its class. A
+ * subclass shares its parent's table, so it may add relations but not
+ * columns:
+ *
+ *   export class CustomerWithOrders extends Customer {
+ *     orders = many(() => Order).inverseOf('customer');
+ *   }
+ */
+export function Table<TName extends string>(name: TName) {
+  abstract class BaseTable {
+    /** The table name. */
+    static readonly tableName: TName = name;
+    /** The model's table, built from its column fields on first use. */
+    static get table(): AnyTable {
+      return describeTableClass(this as unknown as AnyTableClass).table;
+    }
+  }
+  // Runtime-only marker (kept out of the class type, so consumers' .d.ts
+  // files don't need to reference it).
+  Object.defineProperty(BaseTable, TableBaseKey, { value: true });
+  return BaseTable;
+}
+
+/** Marks the base classes created by `Table()`. */
+export const TableBaseKey = Symbol.for('tradk:ModelBase');
+
+/** Any model class (what `db.query()` etc. accept). */
+export type AnyTableClass = (abstract new () => object) & {
+  readonly tableName: string;
+  readonly table: AnyTable;
+};
+
+/** The column fields of a model instance. */
+export type TableClassColumns<I> = {
+  // `& ColumnSchema<unknown>` (not `<any>`) satisfies the column constraint
+  // without merging the value type with `any`.
+  [K in keyof I as I[K] extends AnyColumn ? K : never]: I[K] &
+    ColumnSchema<unknown>;
+};
+
+/** The relation field names of a model instance. */
+export type RelationKeys<I> = {
+  [K in keyof I]: I[K] extends AnyRelation ? K : never;
+}[keyof I];
+
+/** The table type of a model, derived from its column fields. */
+export type TableClassTable<C extends AnyTableClass> = DefinedTable<
+  C['tableName'],
+  BoundColumns<TableClassColumns<InstanceType<C>>, C['tableName']>
+>;
+
+/** A table, or a model's table. */
+export type TableOf<T extends AnyTable | AnyTableClass> =
+  T extends AnyTableClass ? TableClassTable<T> : T;
+
+/** One row of a model or table: `type Customer = RowOf<typeof Customers>`. */
+export type RowOf<T extends AnyTable | AnyTableClass> = InferSelectModel<
+  TableOf<T>
+>;
+
+export function isTableClass(value: unknown): value is AnyTableClass {
+  return typeof value === 'function' && TableBaseKey in value;
+}
+
+/** The table of a model, or the table itself. */
+export function toTable<T extends AnyTable | AnyTableClass>(
+  value: T,
+): TableOf<T> {
+  return (isTableClass(value) ? value.table : value) as TableOf<T>;
+}
+
+/**
+ * The columns of a model (or table), e.g. for references outside the
+ * class: `columnsOf(Customer).email`.
+ */
+export function columnsOf<T extends AnyTable | AnyTableClass>(
+  source: T,
+): ColumnsOf<TableOf<T>> {
+  return getTableColumns(toTable(source)) as ColumnsOf<TableOf<T>>;
+}
+
+// ---------------------------------------------------------------------------
+// Runtime: build a model's table from its fields
+// ---------------------------------------------------------------------------
+
+interface TableClassDescription {
+  table: AnyTable;
+  relations: Record<string, AnyRelation>;
+}
+
+const descriptions = new WeakMap<AnyTableClass, TableClassDescription>();
+
+/** The class that directly extends `Table()` (the one that owns the table). */
+function rootTableClass(model: AnyTableClass): AnyTableClass {
+  let current = model;
+  for (;;) {
+    const parent = Object.getPrototypeOf(current);
+    if (Object.prototype.hasOwnProperty.call(parent, TableBaseKey)) {
+      return current;
+    }
+    current = parent;
+  }
+}
+
+function isConstraint(value: unknown): value is TableConstraint {
+  return (
+    value instanceof PrimaryKey ||
+    value instanceof Index ||
+    value instanceof UniqueConstraint ||
+    value instanceof ForeignKey
+  );
+}
+
+/**
+ * Reads a model's fields (by creating one instance) and builds its table.
+ * Cached per class; a subclass reuses its root model's table.
+ */
+function describeTableClass(model: AnyTableClass): TableClassDescription {
+  const cached = descriptions.get(model);
+  if (cached) return cached;
+
+  const instance = new (model as unknown as new () => object)();
+  const columns: Record<string, AnyColumn> = {};
+  const relations: Record<string, AnyRelation> = {};
+  const constraints: [string, TableConstraint][] = [];
+  for (const [key, value] of Object.entries(instance)) {
+    if (value instanceof ColumnSchema) columns[key] = value;
+    else if (isRelation(value)) relations[key] = value;
+    else if (isConstraint(value)) constraints.push([key, value]);
+  }
+
+  const root = rootTableClass(model);
+  let table: AnyTable;
+
+  if (root === model) {
+    table = defineTable(model.tableName, columns);
+    for (const [key, constraint] of constraints) {
+      table[TableConstraintsKey].push(
+        namedConstraint(constraint, table, `${model.tableName}_${key}`, model, key),
+      );
+    }
+  } else {
+    // A subclass shares the root's table; its column fields are fresh
+    // objects with the same definitions, so bind them to that table.
+    table = describeTableClass(root).table;
+    const rootColumns = getTableColumns(table) as Record<string, AnyColumn>;
+    for (const [key, column] of Object.entries(columns)) {
+      if (!(key in rootColumns)) {
+        throw new Error(
+          `Table "${model.name}" adds column "${key}". A model that extends "${root.name}" ` +
+            `shares its table, so it can only add relations.`,
+        );
+      }
+      column.bind(table, key);
+    }
+  }
+
+  const description = { table, relations };
+  descriptions.set(model, description);
+  return description;
+}
+
+/** Copies a constraint field with a default name, checking its columns. */
+function namedConstraint(
+  constraint: TableConstraint,
+  table: AnyTable,
+  defaultName: string,
+  model: AnyTableClass,
+  key: string,
+): TableConstraint {
+  for (const column of constraint.columns) {
+    if (column?.table !== table) {
+      throw new Error(
+        `Table "${model.name}": "${key}" uses a column that isn't a field of this model ` +
+          `(or is declared after it).`,
+      );
+    }
+  }
+  if (constraint instanceof PrimaryKey) {
+    return new PrimaryKey(constraint.columns, constraint.name ?? defaultName);
+  }
+  if (constraint instanceof Index) {
+    return new Index(constraint.columns, constraint.isUnique, constraint.name ?? defaultName);
+  }
+  if (constraint instanceof UniqueConstraint) {
+    return new UniqueConstraint(constraint.columns, constraint.name ?? defaultName);
+  }
+  return new ForeignKey(
+    constraint.columns,
+    constraint.references,
+    { ...constraint.options, name: constraint.options.name ?? defaultName },
+    constraint.pick,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Runtime: resolve a model's relations
+// ---------------------------------------------------------------------------
+
+export interface ResolvedRelation {
+  kind: 'one' | 'many';
+  target: AnyTableClass;
+  /** Columns of this model's table used in the join. */
+  from: AnyColumn[];
+  /** Matching columns of the target model's table. */
+  to: AnyColumn[];
+  nullable: boolean;
+  /**
+   * Many-to-many only: the join table in between. Rows are joined as
+   * `this.from = through.from` and `through.to = target.to`.
+   */
+  through?: {
+    table: AnyTable;
+    /** Join table columns matching `from` (pointing to this model). */
+    from: AnyColumn[];
+    /** Join table columns matching `to` (pointing to the target). */
+    to: AnyColumn[];
+  };
+}
+
+const resolvedCache = new WeakMap<AnyTableClass, Record<string, ResolvedRelation>>();
+
+/** The relation fields of a model. */
+function relationFields(model: AnyTableClass): Record<string, AnyRelation> {
+  return describeTableClass(model).relations;
+}
+
+/**
+ * The resolved relations of a model: target, join columns and kind. Calls
+ * the target thunks and checks columns, so call it once all models loaded
+ * (queries do this when they run).
+ */
+export function getRelations(
+  model: AnyTableClass,
+): Record<string, ResolvedRelation> {
+  const cached = resolvedCache.get(model);
+  if (cached) return cached;
+
+  const table = model.table;
+  const name = getTableName(table);
+  const out: Record<string, ResolvedRelation> = {};
+
+  for (const [key, rel] of Object.entries(relationFields(model))) {
+    const where = `${model.name || name}.${key}`;
+    if (Object.prototype.hasOwnProperty.call(table, key)) {
+      throw new Error(`Relation "${where}" has the same name as a column.`);
+    }
+    const target = rel.target();
+    if (!isTableClass(target)) {
+      throw new Error(`Relation "${where}" doesn't point to a model.`);
+    }
+
+    if (rel instanceof One) {
+      if (typeof rel.join === 'object' && 'foreignKey' in rel.join) {
+        checkColumns(rel.join.foreignKey, table, where, 'foreign key');
+      }
+      const { from, to } = checkedJoin(
+        withContext(where, () => rel.resolveJoin()),
+        table,
+        target,
+        where,
+      );
+      out[key] = {
+        kind: 'one',
+        target,
+        from,
+        to,
+        nullable: from.some((c) => !c.config.notNull),
+      };
+      continue;
+    }
+
+    if (!rel.join) {
+      throw new Error(
+        `Relation "${where}": give { from, to } or call .inverseOf('relationOnTarget').`,
+      );
+    }
+
+    if ('inverseOf' in rel.join) {
+      const inverse = relationFields(target)[rel.join.inverseOf];
+      if (!(inverse instanceof One)) {
+        throw new Error(
+          `Relation "${where}": "${target.name}.${rel.join.inverseOf}" is not a one() relation.`,
+        );
+      }
+      if (inverse.target().table !== table) {
+        throw new Error(
+          `Relation "${where}": "${target.name}.${rel.join.inverseOf}" doesn't point back to "${name}".`,
+        );
+      }
+      const join = withContext(`${target.name}.${rel.join.inverseOf}`, () =>
+        inverse.resolveJoin(),
+      );
+      out[key] = {
+        kind: 'many',
+        target,
+        from: join.to,
+        to: join.from,
+        nullable: false,
+      };
+      continue;
+    }
+
+    if ('through' in rel.join) {
+      const { from, to } = rel.join.through;
+      const joinTable = from[0].table;
+      if (!joinTable || [...from, ...to].some((c) => c.table !== joinTable)) {
+        throw new Error(
+          `Relation "${where}": through() columns must all belong to one join table.`,
+        );
+      }
+      const joinName = getTableName(joinTable);
+      const sourceColumns = getForeignKeyTarget(joinTable, from);
+      const targetColumns = getForeignKeyTarget(joinTable, to);
+      const describe = (cols: AnyColumn[]) =>
+        cols.map((c) => `${joinName}.${c.name}`).join(', ');
+      if (!sourceColumns) {
+        throw new Error(
+          `Relation "${where}": "${describe(from)}" has no foreign key.`,
+        );
+      }
+      if (!targetColumns) {
+        throw new Error(`Relation "${where}": "${describe(to)}" has no foreign key.`);
+      }
+      if (sourceColumns.some((c) => c.table !== table)) {
+        throw new Error(
+          `Relation "${where}": "${describe(from)}" must reference "${name}".`,
+        );
+      }
+      if (targetColumns.some((c) => c.table !== target.table)) {
+        throw new Error(
+          `Relation "${where}": "${describe(to)}" must reference "${getTableName(target.table)}".`,
+        );
+      }
+      out[key] = {
+        kind: 'many',
+        target,
+        from: sourceColumns,
+        to: targetColumns,
+        nullable: false,
+        through: { table: joinTable, from, to },
+      };
+      continue;
+    }
+
+    const { from, to } = checkedJoin(
+      rel.resolveExplicitJoin()!,
+      table,
+      target,
+      where,
+    );
+    out[key] = { kind: 'many', target, from, to, nullable: false };
+  }
+
+  resolvedCache.set(model, out);
+  return out;
+}
+
+/** Prefixes errors from join resolution with the relation they belong to. */
+function withContext<T>(where: string, fn: () => T): T {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof Error && !e.message.startsWith('Relation "')) {
+      e.message = `Relation "${where}": ${e.message}`;
+    }
+    throw e;
+  }
+}
+
+function checkedJoin(
+  join: { from: AnyColumn[]; to: AnyColumn[] },
+  table: AnyTable,
+  target: AnyTableClass,
+  where: string,
+) {
+  checkColumns(join.from, table, where, 'from');
+  checkColumns(join.to, target.table, where, 'to');
+  if (join.from.length !== join.to.length) {
+    throw new Error(`Relation "${where}": "from" and "to" must have the same length.`);
+  }
+  return join;
+}
+
+function checkColumns(
+  columns: AnyColumn[],
+  table: AnyTable,
+  where: string,
+  what: string,
+): void {
+  for (const col of columns) {
+    if (col.table !== table) {
+      throw new Error(
+        `Relation "${where}": "${what}" must be columns of "${getTableName(table)}".`,
+      );
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { ColumnSchema, type AnyColumn } from './columnSchema.js';
-import type { AnyModelClass, ModelRelationKeys } from './model.js';
+import type { AnyTableClass, RelationKeys, TableOf } from './tableClass.js';
 import {
   getForeignKeyTarget,
   getPrimaryKey,
@@ -12,11 +12,11 @@ import {
  * through a thunk, so models can reference each other (across files too)
  * and queries can nest `with` to any depth:
  *
- *   class Order extends Model(orders) {
+ *   class Order extends Table(orders) {
  *     customer = one(() => Customer, orders.customerId); // join via its FK, or the target's primary key
  *   }
  *
- *   class Customer extends Model(customers) {
+ *   class Customer extends Table(customers) {
  *     orders = many(() => Order).inverseOf('customer'); // join taken from Order.customer
  *   }
  *
@@ -31,8 +31,8 @@ type IsNullable<TColumns extends Columns> =
   TColumns[number]['_']['notNull'] extends true ? false : true;
 
 /** Columns of the table of model class `C`. */
-type ColumnsOfModel<C extends AnyModelClass> = NonEmpty<
-  ColumnOfTable<C['table']['_']['name']>
+type ColumnsOfModel<C extends AnyTableClass> = NonEmpty<
+  ColumnOfTable<C['tableName']>
 >;
 
 /** A join: columns of this model's table, and matching columns of the target's. */
@@ -45,13 +45,13 @@ export interface Join {
  * A join, or a callback that builds it from the target model's table (so
  * that table doesn't need to be imported). Called when relations resolve.
  */
-export type JoinConfig<TTarget extends AnyModelClass = AnyModelClass> =
+export type JoinConfig<TTarget extends AnyTableClass = AnyTableClass> =
   | Join
-  | ((target: TTarget['table']) => Join);
+  | ((target: TableOf<TTarget>) => Join);
 
 /** Loads a single row of the target model (`TNullable`: may be missing). */
 export class One<
-  TTarget extends AnyModelClass = AnyModelClass,
+  TTarget extends AnyTableClass = AnyTableClass,
   TNullable extends boolean = boolean,
 > {
   readonly kind = 'one';
@@ -104,7 +104,7 @@ export class One<
   }
 }
 
-function resolveJoin(join: JoinConfig<any>, target: AnyModelClass): Join {
+function resolveJoin(join: JoinConfig<any>, target: AnyTableClass): Join {
   return typeof join === 'function' ? join(target.table) : join;
 }
 
@@ -119,7 +119,7 @@ type ColumnOrColumns<TName extends string> =
  * - `.inverseOf(key)`: taken from a `one()` on the target;
  * - `.through(fromColumn, toColumn)`: many-to-many via a join table.
  */
-export class Many<TTarget extends AnyModelClass = AnyModelClass> {
+export class Many<TTarget extends AnyTableClass = AnyTableClass> {
   readonly kind = 'many';
   declare readonly _: { target: TTarget };
 
@@ -143,7 +143,7 @@ export class Many<TTarget extends AnyModelClass = AnyModelClass> {
    * Uses the target's `one()` relation `key` (pointing back to this model)
    * for the join, so it's only written once.
    */
-  inverseOf(key: ModelRelationKeys<InstanceType<TTarget>> & string): Many<TTarget> {
+  inverseOf(key: RelationKeys<InstanceType<TTarget>> & string): Many<TTarget> {
     return new Many(this.target, { inverseOf: key });
   }
 
@@ -179,7 +179,7 @@ export type RelationTarget<R> =
   R extends One<infer C, any> ? C : R extends Many<infer C> ? C : never;
 
 /** The join, typed: `to` must be columns of the target model's table. */
-type TypedJoin<TTarget extends AnyModelClass, TFrom extends Columns> = {
+type TypedJoin<TTarget extends AnyTableClass, TFrom extends Columns> = {
   from: TFrom;
   to: ColumnsOfModel<TTarget>;
 };
@@ -199,30 +199,35 @@ type TypedJoin<TTarget extends AnyModelClass, TFrom extends Columns> = {
  *
  *   one(() => Price, (prices) => ({ from: [products.sku], to: [prices.sku] }))
  */
-export function one<TTarget extends AnyModelClass, TColumn extends AnyColumn>(
+export function one<TTarget extends AnyTableClass, TColumn extends AnyColumn>(
   target: () => TTarget,
   foreignKey: TColumn,
 ): One<TTarget, IsNullable<[TColumn]>>;
 export function one<
-  TTarget extends AnyModelClass,
+  TTarget extends AnyTableClass,
   const TColumns extends Columns,
 >(
   target: () => TTarget,
   foreignKey: TColumns,
 ): One<TTarget, IsNullable<TColumns>>;
 export function one<
-  TTarget extends AnyModelClass,
+  TTarget extends AnyTableClass,
   const TFrom extends Columns,
 >(
   target: () => TTarget,
   join:
     | TypedJoin<TTarget, TFrom>
-    | ((target: TTarget['table']) => TypedJoin<TTarget, TFrom>),
+    | ((target: TableOf<TTarget>) => TypedJoin<TTarget, TFrom>),
 ): One<TTarget, IsNullable<TFrom>>;
 export function one(
-  target: () => AnyModelClass,
+  target: () => AnyTableClass,
   join: AnyColumn | Columns | JoinConfig<any>,
 ): One<any, boolean> {
+  if (join === undefined || (Array.isArray(join) && join.some((c) => !c))) {
+    throw new Error(
+      'one(): the join column is undefined. Declare relations after the columns they use.',
+    );
+  }
   if (join instanceof ColumnSchema) {
     return new One(target, { foreignKey: [join] });
   }
@@ -237,11 +242,11 @@ export function one(
  * or callback, as in `one()`), or call `.inverseOf('relationOnTarget')` /
  * `.through(...)` instead.
  */
-export function many<TTarget extends AnyModelClass>(
+export function many<TTarget extends AnyTableClass>(
   target: () => TTarget,
   join?:
     | TypedJoin<TTarget, Columns>
-    | ((target: TTarget['table']) => TypedJoin<TTarget, Columns>),
+    | ((target: TableOf<TTarget>) => TypedJoin<TTarget, Columns>),
 ): Many<TTarget> {
   return new Many(target, join ? { explicit: join } : undefined);
 }

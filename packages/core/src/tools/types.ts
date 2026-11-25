@@ -1,12 +1,16 @@
-import type { AnyModelClass, DbContext } from '@tradk/db';
+import type { AnyTableClass, DbContext } from '@tradk/db';
 
 export interface FnContext {
   db: DbContext;
   // transaction: PgTransaction<PgQueryResultHKT>;
-  /** The models a module provides: `const { Customer } = useModels(crm)`. */
-  useModels<M extends AnyModule>(module: M): UsedModels<M>;
-  /** A module's functions, bound to this context: `const { createCustomer } = useFunctions(crm)`. */
-  useFunctions<M extends AnyModule>(module: M): UsedFunctions<M>;
+  /**
+   * A module's tables (camelCase) and functions (bound to this context):
+   *
+   *   const { customers, createCustomer } = use(crm);
+   *   await db.query(customers);
+   *   await createCustomer(data);
+   */
+  use<M extends AnyModule>(module: M): UsedModule<M>;
 }
 
 export interface Fn<A extends any[] = any[], R = any> {
@@ -14,29 +18,41 @@ export interface Fn<A extends any[] = any[], R = any> {
 }
 
 export interface IModule<
-  M extends Record<string, AnyModelClass>,
+  T extends Record<string, AnyTableClass>,
   F extends Record<string, Fn>,
 > {
-  /** The models this module provides (exposed by `useModels(module)`). */
-  models?: M;
+  /**
+   * The tables this module provides. `defineModule()` exposes them under
+   * camelCase keys: `{ Customers }` → `customers`.
+   */
+  tables?: T;
   functions?: F;
 }
 
 export type AnyModule = IModule<
-  Record<string, AnyModelClass>,
+  Record<string, AnyTableClass>,
   Record<string, Fn>
 >;
+
+/** `{ Customers: X, OrderItems: Y }` → `{ customers: X, orderItems: Y }`. */
+export type CamelCaseKeys<T> = {
+  [K in keyof T as K extends string ? Uncapitalize<K> : K]: T[K];
+};
 
 type OmitContext<F> = F extends (context: any, ...args: infer A) => infer R
   ? (...args: A) => R
   : never;
 
-/** What `useModels(module)` returns: the module's models as they are. */
-export type UsedModels<M extends AnyModule> = NonNullable<M['models']>;
+type Flatten<T> = { [K in keyof T]: T[K] } & {};
 
-/** What `useFunctions(module)` returns: its functions, without the context argument. */
-export type UsedFunctions<M extends AnyModule> = {
-  [K in keyof NonNullable<M['functions']>]: OmitContext<
-    NonNullable<M['functions']>[K]
-  >;
-};
+/**
+ * What `use(module)` returns: the module's tables (already camelCase) and
+ * its functions without the context argument, in one object.
+ */
+export type UsedModule<M extends AnyModule> = Flatten<
+  NonNullable<M['tables']> & {
+    [K in keyof NonNullable<M['functions']>]: OmitContext<
+      NonNullable<M['functions']>[K]
+    >;
+  }
+>;

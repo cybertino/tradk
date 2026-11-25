@@ -129,7 +129,7 @@ export class TableSchema<
 export type AnyTable = TableSchema<string, any>;
 
 /** A table with its columns available as properties: `orders.id`. */
-export type Table<
+export type DefinedTable<
   TName extends string = string,
   TColumns extends TableColumns = TableColumns,
 > = TableSchema<TName, TColumns> & TColumns;
@@ -140,7 +140,7 @@ export function defineTable<
 >(
   name: TName,
   columns: TColumns & { [K in ReservedColumnKey]?: never },
-): Table<TName, BoundColumns<TColumns, TName>> {
+): DefinedTable<TName, BoundColumns<TColumns, TName>> {
   const table = new TableSchema(
     name,
     columns as unknown as BoundColumns<TColumns, TName>,
@@ -154,7 +154,7 @@ export function defineTable<
     }
     column.bind(table, key);
   }
-  return Object.assign(table, columns) as Table<
+  return Object.assign(table, columns) as DefinedTable<
     TName,
     BoundColumns<TColumns, TName>
   >;
@@ -180,6 +180,25 @@ export function isTable(value: unknown): value is AnyTable {
   return typeof value === 'object' && value !== null && TableName in value;
 }
 
+/** The columns a table-level foreign key points to. */
+function resolveForeignColumns(fk: ForeignKey, table: AnyTable): AnyColumn[] {
+  const target = fk.references();
+  if (typeof target !== 'function') return target;
+  // A model: the picked columns, or its primary key.
+  if (fk.pick) {
+    const picked = fk.pick(getTableColumns(target.table));
+    return Array.isArray(picked) ? picked : [picked];
+  }
+  const pk = getPrimaryKey(target.table);
+  if (pk.length === 0) {
+    throw new Error(
+      `Table "${table[TableName]}": foreign key to "${getTableName(target.table)}", ` +
+        `which has no primary key. Pick the referenced columns.`,
+    );
+  }
+  return pk;
+}
+
 /**
  * The table's columns, constraints and indexes (for dialects, migrations,
  * ...). Foreign key targets are resolved here, so call it once all tables
@@ -200,7 +219,7 @@ export function getTableConfig(table: AnyTable) {
     foreignKeys: constraints
       .filter((c): c is ForeignKey => c.kind === 'foreignKey')
       .map((fk) => {
-        const foreignColumns = fk.references();
+        const foreignColumns = resolveForeignColumns(fk, table);
         if (foreignColumns.length !== fk.columns.length) {
           throw new Error(
             `Table "${table[TableName]}": foreign key has ${fk.columns.length} columns ` +
@@ -223,7 +242,21 @@ export function getForeignKeyTarget(
 ): AnyColumn[] | undefined {
   if (columns.length === 1) {
     const ref = columns[0]!.config.references;
-    if (ref) return [ref.ref()];
+    if (ref) {
+      const target = ref.ref();
+      // A model (class) means its primary key.
+      if (typeof target === 'function') {
+        const pk = getPrimaryKey(target.table);
+        if (pk.length !== 1) {
+          throw new Error(
+            `"${getTableName(table)}.${columns[0]!.name}" references "${getTableName(target.table)}", ` +
+              `which has ${pk.length === 0 ? 'no' : 'a composite'} primary key. Reference a column instead.`,
+          );
+        }
+        return pk;
+      }
+      return [target];
+    }
   }
   const fk = getTableConfig(table).foreignKeys.find(
     (f) =>
@@ -238,7 +271,11 @@ export function getForeignKeyTarget(
  * set, otherwise the columns marked `.primaryKey()`. Empty if none.
  */
 export function getPrimaryKey(table: AnyTable): AnyColumn[] {
-  const composite = getTableConfig(table).primaryKeys[0];
+  // Read the constraints directly: getTableConfig() also resolves foreign
+  // keys, which may themselves need a primary key (e.g. a self-reference).
+  const composite = table[TableConstraintsKey].find(
+    (c): c is PrimaryKey => c.kind === 'primaryKey',
+  );
   if (composite) return composite.columns;
   return Object.values(table[TableColumnsKey] as TableColumns).filter(
     (c) => c.config.primaryKey,

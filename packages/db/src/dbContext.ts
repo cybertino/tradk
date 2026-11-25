@@ -11,7 +11,7 @@ import {
   type Source,
 } from './queryBuilders/query.js';
 import { UpdateBuilder } from './queryBuilders/updateQuery.js';
-import { toTable, type AnyModelClass, type TableOf } from './model.js';
+import { toTable, type AnyTableClass, type TableOf } from './tableClass.js';
 
 /**
  * Entry point for queries. It knows nothing about tables or models: every
@@ -35,12 +35,12 @@ export class DbContext {
    */
   query<S extends Source>(
     source: S,
-  ): Query<[QueryTable<TableOf<S>, false>], S extends AnyModelClass ? S : null> {
+  ): Query<[QueryTable<TableOf<S>, false>], S extends AnyTableClass ? S : null> {
     return createQuery(this.executor, source);
   }
 
   /** Accepts a table or a model: `db.insert(Customer)`. */
-  insert<T extends AnyTable | AnyModelClass>(
+  insert<T extends AnyTable | AnyTableClass>(
     target: T,
   ): InsertBuilder<TableOf<T>> {
     return new InsertBuilder(this.executor, toTable(target));
@@ -50,14 +50,14 @@ export class DbContext {
    * Inserts rows, or updates them if they already exist (by primary key,
    * or the columns given to `.on()`): `db.upsert(Customer).values({ id, name })`.
    */
-  upsert<T extends AnyTable | AnyModelClass>(
+  upsert<T extends AnyTable | AnyTableClass>(
     target: T,
   ): UpsertBuilder<TableOf<T>> {
     return new UpsertBuilder(this.executor, toTable(target));
   }
 
   /** Accepts a table or a model: `db.update(Customer)`. */
-  update<T extends AnyTable | AnyModelClass>(
+  update<T extends AnyTable | AnyTableClass>(
     target: T,
   ): UpdateBuilder<TableOf<T>> {
     return new UpdateBuilder(this.executor, toTable(target));
