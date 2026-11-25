@@ -63,68 +63,75 @@ export class ForeignKey {
 export type TableConstraint = PrimaryKey | Index | UniqueConstraint | ForeignKey;
 
 // ---------------------------------------------------------------------------
-// Field helpers for models: `byCustomer = index(this.customerId)`
+// Helpers for a table class's `constraints()` method
 // ---------------------------------------------------------------------------
+//
+//   protected constraints() {
+//     return [
+//       primaryKey([this.storeId, this.number]),
+//       index([this.customerId, this.placedAt]),
+//       foreignKey([this.storeId, this.orderNumber], () => Orders),
+//     ];
+//   }
+//
+// Constraints have no names here: names only matter for migrations, which
+// generate them by convention so they're consistent across all tables.
 
 type ColumnOrColumns = AnyColumn | Columns;
 
 const toColumns = (value: ColumnOrColumns): Columns =>
   Array.isArray(value) ? value : [value];
 
-/**
- * Composite primary key, as a model field:
- * `pk = primaryKey([this.orderId, this.productId])`.
- * (For one column, use `.primaryKey()` on the column.)
- */
-export function primaryKey(columns: ColumnOrColumns, name?: string): PrimaryKey {
-  return new PrimaryKey(toColumns(columns), name);
+/** Composite primary key. (For one column, use `.primaryKey()` on the column.) */
+export function primaryKey(columns: ColumnOrColumns): PrimaryKey {
+  return new PrimaryKey(toColumns(columns));
 }
+
+/** Index on one or more columns. */
+export function index(columns: ColumnOrColumns): Index {
+  return new Index(toColumns(columns), false);
+}
+
+/** Unique index on one or more columns. */
+export function uniqueIndex(columns: ColumnOrColumns): Index {
+  return new Index(toColumns(columns), true);
+}
+
+/** Unique constraint on one or more columns. */
+export function unique(columns: ColumnOrColumns): UniqueConstraint {
+  return new UniqueConstraint(toColumns(columns));
+}
+
+/** `onDelete` / `onUpdate` for `foreignKey()` (the name is generated). */
+export type ForeignKeyActions = Omit<ForeignKeyOptions, 'name'>;
 
 /**
- * Index, as a model field: `byCustomer = index(this.customerId)`.
- * Without a name, it's named after the table and field (`orders_byCustomer`).
- */
-export function index(columns: ColumnOrColumns, name?: string): Index {
-  return new Index(toColumns(columns), false, name);
-}
-
-/** Unique index, as a model field: `byNumber = uniqueIndex(this.number)`. */
-export function uniqueIndex(columns: ColumnOrColumns, name?: string): Index {
-  return new Index(toColumns(columns), true, name);
-}
-
-/** Unique constraint, as a model field: `uniqueNumber = unique([this.storeId, this.number])`. */
-export function unique(columns: ColumnOrColumns, name?: string): UniqueConstraint {
-  return new UniqueConstraint(toColumns(columns), name);
-}
-
-/**
- * Composite (or named) foreign key, as a model field. Points to the target
- * model's primary key, or to the columns you pick:
+ * Composite foreign key. Points to the target table's primary key, or to
+ * the columns you pick:
  *
- *   fkOrder = foreignKey([this.storeId, this.orderNumber], () => Order);
- *   fkOrder = foreignKey([this.storeId, this.orderNumber], () => Order, (o) => [o.storeId, o.number]);
+ *   foreignKey([this.storeId, this.orderNumber], () => Orders)
+ *   foreignKey([this.storeId, this.orderNumber], () => Orders, (o) => [o.storeId, o.number])
  *
- * The target is a thunk so it can be a model defined later or in a file
- * that imports this one. (For one column, `.references(() => Customer)` on the
- * column is shorter.)
+ * The target is a thunk so it can be a table defined later or in a file
+ * that imports this one. (For one column, `.references(() => Customers)` on
+ * the column is shorter.)
  */
 export function foreignKey<TTarget extends AnyTableClass>(
   columns: ColumnOrColumns,
   target: () => TTarget,
-  options?: ForeignKeyOptions,
+  options?: ForeignKeyActions,
 ): ForeignKey;
 export function foreignKey<TTarget extends AnyTableClass>(
   columns: ColumnOrColumns,
   target: () => TTarget,
   pick: (target: ColumnsOf<TableOf<TTarget>>) => ColumnOrColumns,
-  options?: ForeignKeyOptions,
+  options?: ForeignKeyActions,
 ): ForeignKey;
 export function foreignKey(
   columns: ColumnOrColumns,
   target: () => AnyTableClass,
-  pickOrOptions?: ((target: any) => ColumnOrColumns) | ForeignKeyOptions,
-  options?: ForeignKeyOptions,
+  pickOrOptions?: ((target: any) => ColumnOrColumns) | ForeignKeyActions,
+  options?: ForeignKeyActions,
 ): ForeignKey {
   return typeof pickOrOptions === 'function'
     ? new ForeignKey(toColumns(columns), target, options, pickOrOptions)

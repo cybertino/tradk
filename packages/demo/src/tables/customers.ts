@@ -1,8 +1,8 @@
 import { Table, many } from '@tradk/db';
 import { uuid, varchar, timestamp } from '@tradk/postgres';
-import { Orders } from './orders.js';
+import Orders from './orders.js';
 
-export class Customers extends Table('customers') {
+export default class extends Table('customers') {
   id = uuid().primaryKey();
   name = varchar();
   createdAt = timestamp();

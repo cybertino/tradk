@@ -1,8 +1,8 @@
 import { Table, index, one } from '@tradk/db';
 import { uuid, varchar, money, timestamp } from '@tradk/postgres';
-import { Customers } from './customers.js';
+import Customers from './customers.js';
 
-export class Orders extends Table('orders') {
+export default class extends Table('orders') {
   id = uuid().primaryKey();
   customerId = uuid()
     .notNull()
@@ -13,5 +13,7 @@ export class Orders extends Table('orders') {
 
   customer = one(() => Customers, this.customerId);
 
-  byCustomer = index(this.customerId);
+  protected constraints() {
+    return [index(this.customerId)];
+  }
 }

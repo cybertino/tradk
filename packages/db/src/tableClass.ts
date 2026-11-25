@@ -20,8 +20,9 @@ import {
 import type { ColumnsOf, InferSelectModel } from './types.js';
 
 /**
- * A table is defined as a class: its fields are the columns, the relations
- * and the indexes / constraints.
+ * A table is defined as a class: its fields are the columns and the
+ * relations; indexes and table-level constraints come from a
+ * `protected constraints()` method.
  *
  *   export class Order extends Table('orders') {
  *     id = uuid().primaryKey();
@@ -30,7 +31,9 @@ import type { ColumnsOf, InferSelectModel } from './types.js';
  *
  *     customer = one(() => Customer, this.customerId);
  *
- *     byCustomer = index(this.customerId);
+ *     protected constraints() {
+ *       return [index(this.customerId)];
+ *     }
  *   }
  *
  * These classes are what queries are built from (`db.query(Order)`,
@@ -38,8 +41,10 @@ import type { ColumnsOf, InferSelectModel } from './types.js';
  * and resolved lazily, so tables can reference each other (even
  * themselves) and relations can be nested to any depth.
  *
- * Declare relations and constraints after the columns they use (class
- * fields are initialised in order).
+ * Declare relations after the columns they use (class fields are
+ * initialised in order). Indexes and table-level constraints are returned
+ * from a `protected constraints()` method; their names are only needed for
+ * migrations, which generate them by convention.
  *
  * To add relations to a table from another package, extend its class. A
  * subclass shares its parent's table, so it may add relations but not
@@ -165,11 +170,15 @@ function describeTableClass(model: AnyTableClass): TableClassDescription {
   const instance = new (model as unknown as new () => object)();
   const columns: Record<string, AnyColumn> = {};
   const relations: Record<string, AnyRelation> = {};
-  const constraints: [string, TableConstraint][] = [];
   for (const [key, value] of Object.entries(instance)) {
     if (value instanceof ColumnSchema) columns[key] = value;
     else if (isRelation(value)) relations[key] = value;
-    else if (isConstraint(value)) constraints.push([key, value]);
+    else if (isConstraint(value)) {
+      throw new Error(
+        `Table "${displayName(model)}": "${key}" is a constraint field. ` +
+          `Return constraints from a \`protected constraints()\` method instead.`,
+      );
+    }
   }
 
   const root = rootTableClass(model);
@@ -177,10 +186,10 @@ function describeTableClass(model: AnyTableClass): TableClassDescription {
 
   if (root === model) {
     table = defineTable(model.tableName, columns);
-    for (const [key, constraint] of constraints) {
-      table[TableConstraintsKey].push(
-        namedConstraint(constraint, table, `${model.tableName}_${key}`, model, key),
-      );
+    // Columns are bound to the table now, so constraints can be checked.
+    for (const constraint of constraintsOf(instance)) {
+      checkConstraintColumns(constraint, table, model);
+      table[TableConstraintsKey].push(constraint);
     }
   } else {
     // A subclass shares the root's table; its column fields are fresh
@@ -190,7 +199,7 @@ function describeTableClass(model: AnyTableClass): TableClassDescription {
     for (const [key, column] of Object.entries(columns)) {
       if (!(key in rootColumns)) {
         throw new Error(
-          `Table "${model.name}" adds column "${key}". A model that extends "${root.name}" ` +
+          `Table "${displayName(model)}" adds column "${key}". A class that extends "${displayName(root)}" ` +
             `shares its table, so it can only add relations.`,
         );
       }
@@ -203,37 +212,39 @@ function describeTableClass(model: AnyTableClass): TableClassDescription {
   return description;
 }
 
-/** Copies a constraint field with a default name, checking its columns. */
-function namedConstraint(
+/**
+ * The constraints a table class returns from its `constraints()` method
+ * (declared `protected` in the class; called here by the library).
+ */
+function constraintsOf(instance: object): TableConstraint[] {
+  const method = (instance as { constraints?: unknown }).constraints;
+  if (method === undefined) return [];
+  if (typeof method !== 'function') {
+    throw new Error('`constraints` must be a method returning a list of constraints.');
+  }
+  const result: unknown = method.call(instance);
+  if (!Array.isArray(result) || !result.every(isConstraint)) {
+    throw new Error(
+      '`constraints()` must return a list of primaryKey() / index() / uniqueIndex() / unique() / foreignKey().',
+    );
+  }
+  return result;
+}
+
+/** Checks that a constraint only uses columns of this table. */
+function checkConstraintColumns(
   constraint: TableConstraint,
   table: AnyTable,
-  defaultName: string,
   model: AnyTableClass,
-  key: string,
-): TableConstraint {
+): void {
   for (const column of constraint.columns) {
     if (column?.table !== table) {
       throw new Error(
-        `Table "${model.name}": "${key}" uses a column that isn't a field of this model ` +
-          `(or is declared after it).`,
+        `Table "${displayName(model)}": ${constraint.kind === 'index' ? 'an' : 'a'} ${constraint.kind} in constraints() uses a column ` +
+          `that isn't a column of this table.`,
       );
     }
   }
-  if (constraint instanceof PrimaryKey) {
-    return new PrimaryKey(constraint.columns, constraint.name ?? defaultName);
-  }
-  if (constraint instanceof Index) {
-    return new Index(constraint.columns, constraint.isUnique, constraint.name ?? defaultName);
-  }
-  if (constraint instanceof UniqueConstraint) {
-    return new UniqueConstraint(constraint.columns, constraint.name ?? defaultName);
-  }
-  return new ForeignKey(
-    constraint.columns,
-    constraint.references,
-    { ...constraint.options, name: constraint.options.name ?? defaultName },
-    constraint.pick,
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -284,7 +295,7 @@ export function getRelations(
   const out: Record<string, ResolvedRelation> = {};
 
   for (const [key, rel] of Object.entries(relationFields(model))) {
-    const where = `${model.name || name}.${key}`;
+    const where = `${displayName(model)}.${key}`;
     if (Object.prototype.hasOwnProperty.call(table, key)) {
       throw new Error(`Relation "${where}" has the same name as a column.`);
     }
@@ -323,15 +334,15 @@ export function getRelations(
       const inverse = relationFields(target)[rel.join.inverseOf];
       if (!(inverse instanceof One)) {
         throw new Error(
-          `Relation "${where}": "${target.name}.${rel.join.inverseOf}" is not a one() relation.`,
+          `Relation "${where}": "${displayName(target)}.${rel.join.inverseOf}" is not a one() relation.`,
         );
       }
       if (inverse.target().table !== table) {
         throw new Error(
-          `Relation "${where}": "${target.name}.${rel.join.inverseOf}" doesn't point back to "${name}".`,
+          `Relation "${where}": "${displayName(target)}.${rel.join.inverseOf}" doesn't point back to "${name}".`,
         );
       }
-      const join = withContext(`${target.name}.${rel.join.inverseOf}`, () =>
+      const join = withContext(`${displayName(target)}.${rel.join.inverseOf}`, () =>
         inverse.resolveJoin(),
       );
       out[key] = {
@@ -397,6 +408,15 @@ export function getRelations(
 
   resolvedCache.set(model, out);
   return out;
+}
+
+/**
+ * A table class's name for messages. Anonymous classes
+ * (`export default class extends Table('x')`) are named "default" at
+ * runtime, so fall back to the table name.
+ */
+function displayName(model: AnyTableClass): string {
+  return model.name && model.name !== 'default' ? model.name : model.tableName;
 }
 
 /** Prefixes errors from join resolution with the relation they belong to. */
