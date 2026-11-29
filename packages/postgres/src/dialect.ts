@@ -55,7 +55,7 @@ export const postgresDialect: Dialect = {
     }
   },
 
-  fromDriver(type: ColumnType, value: unknown): unknown {
+  fromNative(type: ColumnType, value: unknown): unknown {
     switch (type.kind) {
       case 'bigint':
       case 'decimal':
@@ -68,7 +68,7 @@ export const postgresDialect: Dialect = {
     }
   },
 
-  toDriver(type: ColumnType, value: unknown): unknown {
+  toNative(type: ColumnType, value: unknown): unknown {
     // node-postgres would send a JS array as a Postgres array, not JSON.
     if (type.kind === 'json') return JSON.stringify(value);
     return value;

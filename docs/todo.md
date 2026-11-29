@@ -134,22 +134,31 @@ the installed versions), not to their internal migration ids.
       expression (e.g. `sql\`now()\``) isn't written into the migration yet;
       `generate` prints a note. Needs the abstract defaults (see "Columns and
       values").
-- [ ] **Migration operations at runtime**: `MigrationContext`
-      (`createTable`, `createIndex`, `addForeignKey`, and their reverse) only
-      has types. Implement it with the dialect (native types from
-      `nativeType()`) and Kysely's schema builder.
-- [ ] **Runner**: collect migrations of all installed modules, order them
-      (each module in sequence; a migration after the dependency migrations
-      shipped up to its `requires` versions, preferably right after them),
-      record applied ones in a tracking table (module, id, module version).
-      Refuse unreleased migrations of installed dependencies (published
-      without `version bump`, e.g. with `--ignore-scripts`).
+- [ ] **Run migrations against a real database.** `DbDriver`
+      (`applyMigrations` / `revertMigrations` / `dropMigrations` /
+      `planMigrations`) and
+      `PostgresDriver` are implemented: sequence across modules, native SQL
+      via Kysely's schema builder, one transaction per migration, tracking
+      table `tradk_migrations` (each run is one `batch`, which
+      `revertMigrations()` undoes). Only ordering, checks and SQL generation have
+      been tested (without a connection).
+- [ ] **Finding the installed modules' migrations**: `applyMigrations()`
+      takes `ModuleMigrations[]` (name, version, migrations, `local`).
+      Something has to build that list from the app's modules, e.g. a
+      `tradk migrate` command or the app's module setup.
+- [ ] **Breaking-migration check**: refuse a dependency's breaking
+      migration (new major) while an installed module's `peerDependencies`
+      don't allow that major. (The other runner checks are done: required
+      version too new, dependency missing, unreleased dependency migrations,
+      cycles.)
+- [ ] **`tradk migration revert`**: CLI command calling
+      `revertMigrations()` (reverts the last batch); needs the CLI
+      to connect to the app's database.
+- [ ] **`dropMigrations()` options**: it reverts all applied migrations of
+      the given modules. Add "back to version" / single module.
 - [ ] **`version bump --commit`** (optional): commit package.json and the
       stamped migrations, like `npm version` does. Pre-release versions
       (`1.0.0-beta.1`) aren't supported by `bump` yet.
-- [ ] **Checks in the runner**: a `requires` version newer than the installed
-      dependency; a dependency's breaking migration (new major) while an
-      installed module's `peerDependencies` don't allow that major.
 - [ ] **Module marker**: `requires` only includes dependencies whose
       package.json has `"tradk": { "module": true }`. Add it to module
       packages (the demo doesn't have it yet), or detect modules differently.
@@ -169,6 +178,5 @@ the installed versions), not to their internal migration ids.
 
 ## Cleanup
 
-- [ ] `DbEngine` in `packages/db/src/dbEngine.ts` is an empty, unused class.
 - [ ] The `"./schema"` export in the `db` / `postgres` / `module`
       `package.json` files points to `dist/schema.js`, which doesn't exist.

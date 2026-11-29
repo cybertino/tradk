@@ -15,6 +15,35 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  apps/sandbox:
+    dependencies:
+      '@tradk/app':
+        specifier: workspace:*
+        version: link:../../packages/app
+      '@tradk/demo-module':
+        specifier: workspace:*
+        version: link:../../packages/demo
+      '@tradk/postgres':
+        specifier: workspace:*
+        version: link:../../packages/postgres
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/app:
+    dependencies:
+      '@tradk/db':
+        specifier: workspace:*
+        version: link:../db
+      '@tradk/module':
+        specifier: workspace:*
+        version: link:../module
+    devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
   packages/cli:
     devDependencies:
       '@tradk/db':

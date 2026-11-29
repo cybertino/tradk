@@ -1,6 +1,6 @@
 import testModule from '../externalModule.js';
 import { addHookTo } from '../tools/module.js';
 
-addHookTo(testModule).before('test', (context) => {
+addHookTo(testModule).before('createProduct', (context) => {
   // context.db.insert()
 });

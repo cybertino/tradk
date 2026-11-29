@@ -49,7 +49,7 @@ export function encodeValue(
   ctx: EncodingContext,
 ): unknown {
   if (value === null || value === undefined) return value;
-  return ctx.dialect.toDriver(column.config.type, value);
+  return ctx.dialect.toNative(column.config.type, value);
 }
 
 /** A driver value → the JS value for this column. */
@@ -59,7 +59,7 @@ export function decodeValue(
   ctx: EncodingContext,
 ): unknown {
   if (value === null || value === undefined) return null;
-  return ctx.dialect.fromDriver(column.config.type, value);
+  return ctx.dialect.fromNative(column.config.type, value);
 }
 
 /**

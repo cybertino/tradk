@@ -9,10 +9,10 @@ export interface Dialect {
   readonly name: string;
   /** The native type for DDL, e.g. `{ kind: 'string', length: 64 }` → `varchar(64)`. */
   nativeType(type: ColumnType): string;
-  /** A value from the driver → the JS value for the column type. Not called for `null`. */
-  fromDriver(type: ColumnType, value: unknown): unknown;
-  /** A JS value → what the driver expects for the column type. Not called for `null`. */
-  toDriver(type: ColumnType, value: unknown): unknown;
+  /** A native value (as read from the database) → the JS value for the column type. Not called for `null`. */
+  fromNative(type: ColumnType, value: unknown): unknown;
+  /** A JS value → the native value the database client expects. Not called for `null`. */
+  toNative(type: ColumnType, value: unknown): unknown;
 }
 
 /** @internal What the query builders run with: the engine and the dialect. */

@@ -19,13 +19,13 @@ import { toTable, type AnyTableClass, type TableOf } from './tableClass.js';
  * operation takes its types from the model / table passed to it, so any
  * function can accept a `DbContext` and pass it along.
  *
- * Created by a dialect package (e.g. `createPostgresDb()` in
+ * Created by a database driver (e.g. `usePostgres(...).createContext()` in
  * `@tradk/postgres`); the engine behind it is an implementation detail.
  */
 export class DbContext {
   private readonly runtime: DbRuntime;
 
-  /** @internal Use a database package's factory to create one (e.g. `createPostgresDb()`). */
+  /** @internal Use a database package's factory to create one (e.g. `usePostgres(...).createContext()`). */
   constructor(executor: Kysely<any>, dialect: Dialect) {
     this.runtime = { executor, dialect };
   }
