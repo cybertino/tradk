@@ -11,3 +11,4 @@ export * from './queryBuilders/updateQuery.js';
 export * from './relations.js';
 export * from './tableClass.js';
 export * from './sql.js';
+export * from './migration.js';

@@ -86,7 +86,9 @@ values (`@tradk/postgres`: `dialect.ts`).
 - [ ] **`getTableConfig().foreignKeys` misses column-level foreign keys.**
       Only table-level `foreignKey(...)` fields / `table.foreignKey()` are
       listed; single-column `.references(...)` aren't (they still work for
-      relations). DDL generation / migrations need both.
+      relations). The migration generator collects them itself
+      (`createTablesChanges()` in the CLI); `getTableConfig()` should
+      include them too.
 - [ ] **Self-referencing `foreignKey()` with a column picker** isn't typed:
       in `foreignKey(cols, () => PurchaseLines, (line) => [...])` inside
       `PurchaseLines`, `line` falls back to `any` (the class is still being
@@ -113,10 +115,49 @@ values (`@tradk/postgres`: `dialect.ts`).
 
 ## Migrations
 
-- [ ] **Generate DDL** (`CREATE TABLE`, indexes, foreign keys) from
-      `getTableConfig()`, e.g. with Kysely's schema builder.
-- [ ] **Decide: schema diffing.** Kysely only runs migrations; generating them
-      from changes needs our own diffing or a separate tool.
+Each module owns the migrations for its own tables. `tradk module migration
+generate` (`@tradk/cli`) writes `src/migrations/<timestamp>_<name>.ts` (with
+`id` and `version: null`) and an index; `defineMigration()` /
+`defineMigrations()` are in `@tradk/db`. `tradk module version bump
+<major|minor|patch>` bumps the module version and stamps it on unreleased
+migrations (breaking ones need `major`); `tradk module migration check` runs
+in `prepack` and blocks publishing unreleased migrations. A migration's
+`requires` binds it to the versions of the modules it depends on (stamped from
+the installed versions), not to their internal migration ids.
+
+- [ ] **Schema comparison**: `generate` loads the module's tables (from its
+      build output) and writes the operations that create all of them, as
+      if the database had none (`createTablesChanges()` in the CLI). Compare
+      with the module's last schema snapshot instead, and generate only the
+      differences. Renames need a prompt (a drop + add could be a rename).
+- [ ] **SQL defaults in migrations**: a column default that's an SQL
+      expression (e.g. `sql\`now()\``) isn't written into the migration yet;
+      `generate` prints a note. Needs the abstract defaults (see "Columns and
+      values").
+- [ ] **Migration operations at runtime**: `MigrationContext`
+      (`createTable`, `createIndex`, `addForeignKey`, and their reverse) only
+      has types. Implement it with the dialect (native types from
+      `nativeType()`) and Kysely's schema builder.
+- [ ] **Runner**: collect migrations of all installed modules, order them
+      (each module in sequence; a migration after the dependency migrations
+      shipped up to its `requires` versions, preferably right after them),
+      record applied ones in a tracking table (module, id, module version).
+      Refuse unreleased migrations of installed dependencies (published
+      without `version bump`, e.g. with `--ignore-scripts`).
+- [ ] **`version bump --commit`** (optional): commit package.json and the
+      stamped migrations, like `npm version` does. Pre-release versions
+      (`1.0.0-beta.1`) aren't supported by `bump` yet.
+- [ ] **Checks in the runner**: a `requires` version newer than the installed
+      dependency; a dependency's breaking migration (new major) while an
+      installed module's `peerDependencies` don't allow that major.
+- [ ] **Module marker**: `requires` only includes dependencies whose
+      package.json has `"tradk": { "module": true }`. Add it to module
+      packages (the demo doesn't have it yet), or detect modules differently.
+- [ ] **Expose a module's migrations** from its definition (e.g.
+      `defineModule({ tables, functions, migrations })`) so the runner finds
+      them.
+- [ ] **Baselines**: a migration that `replaces` older ones, for fresh
+      installs of modules with a long history.
 
 ## Modules (`@tradk/core`)
 

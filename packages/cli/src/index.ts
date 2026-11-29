@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util';
+import { generateMigration } from './commands/module/migration/generate.js';
+import { checkMigrations } from './commands/module/migration/check.js';
+import { bumpVersion, showVersion } from './commands/module/version.js';
+
+type Options = Record<string, string | boolean | undefined>;
+
+interface Command {
+  description: string;
+  usage: string;
+  /** `args`: positional arguments after the command words (e.g. `minor`). */
+  run(options: Options, args: string[]): Promise<void>;
+}
+
+const cwd = (options: Options) => (options.cwd as string | undefined) ?? process.cwd();
+const dir = (options: Options) => (options.dir as string | undefined) ?? 'src/migrations';
+
+const COMMON_OPTIONS =
+  '  --dir       Migrations directory, relative to the module (default: src/migrations)\n' +
+  '  --cwd       Module directory (default: the current directory)';
+
+/** Commands by their words, e.g. `module migration generate`. */
+const commands: Record<string, Command> = {
+  'module migration generate': {
+    description: 'Generates a new (unreleased) migration for the module.',
+    usage:
+      'tradk module migration generate [--name <name>] [--dir <dir>] [--cwd <path>]\n\n' +
+      '  --name, -n  Name of the migration, e.g. add_customer_email (default: migration)\n' +
+      COMMON_OPTIONS,
+    run: (options) =>
+      generateMigration({
+        cwd: cwd(options),
+        dir: dir(options),
+        name: options.name as string | undefined,
+      }),
+  },
+  'module migration check': {
+    description: 'Fails if any migration is unreleased (runs before publishing).',
+    usage: `tradk module migration check [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+    run: (options) => checkMigrations({ cwd: cwd(options), dir: dir(options) }),
+  },
+  'module version': {
+    description: "Shows the module's version and its unreleased migrations.",
+    usage: `tradk module version [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+    run: (options) => showVersion({ cwd: cwd(options), dir: dir(options) }),
+  },
+  'module version bump': {
+    description: 'Bumps the version and releases the unreleased migrations in it.',
+    usage:
+      'tradk module version bump <major|minor|patch> [--dir <dir>] [--cwd <path>]\n\n' +
+      '  A breaking migration can only be released with `major`.\n\n' +
+      COMMON_OPTIONS,
+    run: (options, args) => bumpVersion(args[0], { cwd: cwd(options), dir: dir(options) }),
+  },
+};
+
+/** `migrations` works as well as `migration`. */
+const aliases: Record<string, string> = { migrations: 'migration' };
+
+function printHelp(): void {
+  console.log('Usage: tradk <command> [options]\n\nCommands:');
+  for (const [name, command] of Object.entries(commands)) {
+    console.log(`  ${name.padEnd(28)} ${command.description}`);
+  }
+  console.log("\nRun `tradk <command> --help` for a command's options.");
+}
+
+/** The longest list of leading words that names a command; the rest are its args. */
+function findCommand(words: string[]): { command?: Command; args: string[] } {
+  for (let length = words.length; length > 0; length--) {
+    const command = commands[words.slice(0, length).join(' ')];
+    if (command) return { command, args: words.slice(length) };
+  }
+  return { args: words };
+}
+
+async function main(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      name: { type: 'string', short: 'n' },
+      dir: { type: 'string' },
+      cwd: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+
+  const words = positionals.map((word) => aliases[word] ?? word);
+  const { command, args } = findCommand(words);
+
+  if (!command) {
+    if (words.length > 0) console.error(`Unknown command: tradk ${positionals.join(' ')}\n`);
+    printHelp();
+    return words.length > 0 ? 1 : 0;
+  }
+  if (values.help) {
+    console.log(`${command.description}\n\nUsage: ${command.usage}`);
+    return 0;
+  }
+
+  await command.run(values, args);
+  return 0;
+}
+
+main(process.argv.slice(2)).then(
+  (code) => process.exit(code),
+  (error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  },
+);
