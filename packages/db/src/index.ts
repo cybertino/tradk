@@ -13,3 +13,5 @@ export * from './sql.js';
 export * from './tableClass.js';
 export * from './tableSchema.js';
 export * from './types.js';
+export type { MigrationOperation } from './migrations/operations.js';
+export { applyOperation, replayMigrations, type Schema, type SchemaTable } from './migrations/schema.js';

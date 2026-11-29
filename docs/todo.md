@@ -120,16 +120,22 @@ generate` (`@tradk/cli`) writes `src/migrations/<timestamp>_<name>.ts` (with
 `id` and `version: null`) and an index; `defineMigration()` /
 `defineMigrations()` are in `@tradk/db`. `tradk module version bump
 <major|minor|patch>` bumps the module version and stamps it on unreleased
-migrations (breaking ones need `major`); `tradk module migration check` runs
-in `prepack` and blocks publishing unreleased migrations. A migration's
+migrations (breaking ones need `major`). The module's `prepack` script runs
+`tradk module migration diff && tradk module migration unreleased`, which
+blocks publishing tables without a migration, or unreleased migrations.
+`generate` and `diff` replay the module's migrations (no database) and
+compare the result with its table classes. A migration's
 `requires` binds it to the versions of the modules it depends on (stamped from
 the installed versions), not to their internal migration ids.
 
-- [ ] **Schema comparison**: `generate` loads the module's tables (from its
-      build output) and writes the operations that create all of them, as
-      if the database had none (`createTablesChanges()` in the CLI). Compare
-      with the module's last schema snapshot instead, and generate only the
-      differences. Renames need a prompt (a drop + add could be a rename).
+- [ ] **Drift check against a database** (e.g. `tradk migration status`):
+      compare a live database (a `tradk.cli.yaml` profile) with what its
+      applied migrations should have built, and report differences.
+- [ ] **Diff ordering edge case**: changing a primary key that an
+      unchanged foreign key of another table references fails in Postgres
+      (the foreign key has to be dropped and added around it).
+- [ ] **Migration checksums**: record a checksum of each applied migration's
+      operations and warn when an applied (unreleased) migration was edited.
 - [ ] **SQL defaults in migrations**: a column default that's an SQL
       expression (e.g. `sql\`now()\``) isn't written into the migration yet;
       `generate` prints a note. Needs the abstract defaults (see "Columns and

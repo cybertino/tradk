@@ -13,15 +13,12 @@
  * `version` is the module version the migration ships in. New migrations
  * have `null` (not released yet); `tradk module version bump` sets it to the
  * new version
- * (and `tradk module migration check`, run before publishing, refuses to
- * publish unreleased migrations).
+ * (and `tradk module migration unreleased`, run before publishing, refuses
+ * to publish unreleased migrations).
  *
  * `requires` binds the migration to the versions of the modules it depends
  * on (the versions installed when it was generated), so the runner can order
  * it after their migrations without knowing their internal migration ids.
- *
- * Not implemented yet: the operations available on the context, and the
- * runner that applies migrations and records them.
  */
 
 import type { ColumnType } from './columnTypes.js';
@@ -63,15 +60,41 @@ export interface MigrationForeignKey extends MigrationConstraint {
   onUpdate?: ReferenceAction;
 }
 
+/** What `alterColumn()` changes; keys that are left out stay as they are. */
+export interface MigrationColumnChanges {
+  type?: ColumnType;
+  notNull?: boolean;
+  /** New database default (a literal value). */
+  default?: MigrationColumn['default'];
+  /** Removes the default. */
+  dropDefault?: true;
+}
+
 /**
- * What a migration's `up` / `down` receive. The operations are generic;
- * the runner (not implemented yet) applies them through the dialect.
+ * What a migration's `up` / `down` receive. The operations are generic:
+ * `DbDriver` turns them into the database's SQL, and `tradk module migration
+ * generate` replays them to know the schema the migrations build.
  */
 export interface MigrationContext {
   createTable(name: string, table: MigrationTable): Promise<void>;
   dropTable(name: string): Promise<void>;
+  renameTable(from: string, to: string): Promise<void>;
+
+  addColumn(table: string, column: MigrationColumn): Promise<void>;
+  dropColumn(table: string, name: string): Promise<void>;
+  alterColumn(table: string, name: string, changes: MigrationColumnChanges): Promise<void>;
+  renameColumn(table: string, from: string, to: string): Promise<void>;
+
+  addPrimaryKey(table: string, primaryKey: MigrationConstraint): Promise<void>;
+  dropPrimaryKey(table: string, name: string): Promise<void>;
+  addUnique(table: string, unique: MigrationConstraint): Promise<void>;
+  dropUnique(table: string, name: string): Promise<void>;
+  /** Renames a primary key, unique constraint or foreign key. */
+  renameConstraint(table: string, from: string, to: string): Promise<void>;
+
   createIndex(table: string, index: MigrationIndex): Promise<void>;
   dropIndex(table: string, name: string): Promise<void>;
+  renameIndex(table: string, from: string, to: string): Promise<void>;
   addForeignKey(table: string, foreignKey: MigrationForeignKey): Promise<void>;
   dropForeignKey(table: string, name: string): Promise<void>;
 }
@@ -103,7 +126,6 @@ export function defineMigration(definition: MigrationDefinition): Migration {
   return { kind: 'migration', ...definition };
 }
 
-/** A module's migrations, in the order they were generated. */
 /** A module's migrations, with the module they belong to. */
 export interface MigrationList extends ModulePackage {
   readonly kind: 'migrations';

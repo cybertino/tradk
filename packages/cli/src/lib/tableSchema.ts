@@ -5,19 +5,15 @@ import type {
   MigrationColumn,
   MigrationConstraint,
   MigrationForeignKey,
+  MigrationIndex,
   ReferenceAction,
+  Schema,
+  SchemaTable,
 } from '@tradk/db';
-import { tsLiteral } from './tsLiteral.js';
 
 type DbLibrary = typeof import('@tradk/db');
 
 type TableConfig = ReturnType<DbLibrary['getTableConfig']>;
-
-/** One step of a migration: code for `up`, and the code that undoes it in `down`. */
-export interface SchemaChange {
-  up: string;
-  down: string;
-}
 
 /** Postgres's limit; longer names are shortened with a hash. */
 const MAX_NAME = 63;
@@ -30,34 +26,27 @@ const LITERAL_TYPES = ['string', 'number', 'boolean'];
 // ---------------------------------------------------------------------------
 
 /**
- * The changes that create the given tables from scratch: tables first,
- * then indexes, then foreign keys (so tables can reference each other in
- * any order). `down` undoes them in reverse.
- *
- * Schema comparison isn't implemented yet, so this is always "create
- * everything", as if the database had none of the module's tables.
+ * The schema the module's table classes describe, in the same shape the
+ * migrations build (so the two can be compared). Constraint names follow
+ * the convention in `constraintName()`.
  */
-export function createTablesChanges(
+export function tablesSchema(
   db: DbLibrary,
   tableClasses: unknown[],
-): { changes: SchemaChange[]; notes: string[] } {
-  const creates: SchemaChange[] = [];
-  const indexes: SchemaChange[] = [];
-  const foreignKeys: SchemaChange[] = [];
+): { schema: Schema; notes: string[] } {
+  const schema: Schema = new Map();
   const notes: string[] = [];
 
   for (const table of uniqueTables(db, tableClasses)) {
     const context = describeTable(db, table);
 
-    creates.push(createTableChange(context, notes));
-    indexes.push(...createIndexChanges(context));
-    foreignKeys.push(...addForeignKeyChanges(db, context));
+    schema.set(context.name, schemaTable(db, context, notes));
   }
 
-  return { changes: [...creates, ...indexes, ...foreignKeys], notes };
+  return { schema, notes };
 }
 
-/** What the change builders need to know about one table. */
+/** What the builders below need to know about one table. */
 interface TableContext {
   table: AnyTable;
   name: string;
@@ -76,24 +65,20 @@ function describeTable(db: DbLibrary, table: AnyTable): TableContext {
   };
 }
 
-// ---------------------------------------------------------------------------
-// createTable
-// ---------------------------------------------------------------------------
-
-function createTableChange(context: TableContext, notes: string[]): SchemaChange {
-  const unique = uniqueConstraints(context);
-
-  const definition = {
+function schemaTable(db: DbLibrary, context: TableContext, notes: string[]): SchemaTable {
+  return {
+    name: context.name,
     columns: context.columns.map((column) => migrationColumn(context, column, notes)),
     primaryKey: primaryKey(context),
-    unique: unique.length > 0 ? unique : undefined,
-  };
-
-  return {
-    up: `await ctx.createTable(${tsLiteral(context.name)}, ${tsLiteral(definition)});`,
-    down: `await ctx.dropTable(${tsLiteral(context.name)});`,
+    unique: uniqueConstraints(context),
+    indexes: indexes(context),
+    foreignKeys: foreignKeys(db, context),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Columns
+// ---------------------------------------------------------------------------
 
 function migrationColumn(
   context: TableContext,
@@ -119,6 +104,10 @@ function migrationColumn(
   return definition;
 }
 
+// ---------------------------------------------------------------------------
+// Constraints and indexes
+// ---------------------------------------------------------------------------
+
 /** Table-level `primaryKey([...])`, or the columns marked `.primaryKey()`. */
 function primaryKey(context: TableContext): MigrationConstraint | undefined {
   const columns =
@@ -143,29 +132,16 @@ function uniqueConstraints(context: TableContext): MigrationConstraint[] {
   }));
 }
 
-// ---------------------------------------------------------------------------
-// createIndex
-// ---------------------------------------------------------------------------
-
-function createIndexChanges(context: TableContext): SchemaChange[] {
+function indexes(context: TableContext): MigrationIndex[] {
   return context.config.indexes.map((index) => {
     const columns = names(index.columns);
     const name = constraintName(context.name, columns, index.isUnique ? 'key' : 'idx');
 
-    const definition = { name, columns, unique: index.isUnique || undefined };
-
-    return {
-      up: `await ctx.createIndex(${tsLiteral(context.name)}, ${tsLiteral(definition)});`,
-      down: `await ctx.dropIndex(${tsLiteral(context.name)}, ${tsLiteral(name)});`,
-    };
+    return { name, columns, unique: index.isUnique || undefined };
   });
 }
 
-// ---------------------------------------------------------------------------
-// addForeignKey
-// ---------------------------------------------------------------------------
-
-/** A foreign key from either source, before it's named and printed. */
+/** A foreign key from either source, before it's named. */
 interface ForeignKeySource {
   columns: AnyColumn[];
   target: AnyColumn[];
@@ -173,21 +149,16 @@ interface ForeignKeySource {
   onUpdate?: ReferenceAction;
 }
 
-function addForeignKeyChanges(db: DbLibrary, context: TableContext): SchemaChange[] {
-  const changes: SchemaChange[] = [];
+function foreignKeys(db: DbLibrary, context: TableContext): MigrationForeignKey[] {
+  const definitions: MigrationForeignKey[] = [];
 
   for (const source of foreignKeySources(db, context)) {
     const definition = foreignKeyDefinition(db, context, source);
 
-    if (!definition) continue;
-
-    changes.push({
-      up: `await ctx.addForeignKey(${tsLiteral(context.name)}, ${tsLiteral(definition)});`,
-      down: `await ctx.dropForeignKey(${tsLiteral(context.name)}, ${tsLiteral(definition.name)});`,
-    });
+    if (definition) definitions.push(definition);
   }
 
-  return changes;
+  return definitions;
 }
 
 /** Table-level `foreignKey(...)`, and single-column `.references()`. */

@@ -2,7 +2,14 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { MigrationList } from '@tradk/db';
 import type { PackageJson } from './packageJson.js';
+
+/** What the CLI reads from a module definition. */
+export interface LoadedModule {
+  tables?: Record<string, unknown>;
+  migrations?: MigrationList;
+}
 
 /**
  * The module's built entry point (`exports["."]`, or `main`). The CLI loads
@@ -24,7 +31,7 @@ function entryPoint(moduleDir: string, pkg: PackageJson): string {
 export async function loadModule(
   moduleDir: string,
   pkg: PackageJson,
-): Promise<{ tables?: Record<string, unknown> }> {
+): Promise<LoadedModule> {
   const entry = entryPoint(moduleDir, pkg);
   if (!existsSync(entry)) {
     throw new Error(
@@ -32,7 +39,7 @@ export async function loadModule(
     );
   }
   const loaded = (await import(pathToFileURL(entry).href)) as {
-    default?: { tables?: Record<string, unknown> };
+    default?: LoadedModule;
   };
   if (!loaded.default || typeof loaded.default !== 'object') {
     throw new Error(`${entry} has no default export (the module's defineModule(...)).`);

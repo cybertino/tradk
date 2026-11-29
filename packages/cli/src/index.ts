@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { generateMigration } from './commands/module/migration/generate.js';
-import { checkMigrations } from './commands/module/migration/check.js';
+import { diffMigrations } from './commands/module/migration/diff.js';
+import { unreleasedMigrations } from './commands/module/migration/unreleased.js';
 import { bumpVersion, showVersion } from './commands/module/version.js';
 import { applyMigrations } from './commands/migration/apply.js';
 
@@ -10,8 +11,11 @@ type Options = Record<string, string | string[] | boolean | undefined>;
 interface Command {
   description: string;
   usage: string;
-  /** `args`: positional arguments after the command words (e.g. `minor`). */
-  run(options: Options, args: string[]): Promise<void>;
+  /**
+   * `args`: positional arguments after the command words (e.g. `minor`).
+   * Returns the exit code (0 when nothing is returned).
+   */
+  run(options: Options, args: string[]): Promise<number | void>;
 }
 
 const cwd = (options: Options) => (options.cwd as string | undefined) ?? process.cwd();
@@ -55,10 +59,15 @@ const commands: Record<string, Command> = {
         name: options.name as string | undefined,
       }),
   },
-  'module migration check': {
-    description: 'Fails if any migration is unreleased (runs before publishing).',
-    usage: `tradk module migration check [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
-    run: (options) => checkMigrations({ cwd: cwd(options), dir: dir(options) }),
+  'module migration diff': {
+    description: 'Shows table changes that have no migration yet (exit code 1 if any).',
+    usage: `tradk module migration diff [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+    run: (options) => diffMigrations({ cwd: cwd(options), dir: dir(options) }),
+  },
+  'module migration unreleased': {
+    description: 'Shows migrations not released in a version yet (exit code 1 if any).',
+    usage: `tradk module migration unreleased [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+    run: (options) => unreleasedMigrations({ cwd: cwd(options), dir: dir(options) }),
   },
   'module version': {
     description: "Shows the module's version and its unreleased migrations.",
@@ -122,8 +131,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
 
-  await command.run(values, args);
-  return 0;
+  return (await command.run(values, args)) ?? 0;
 }
 
 main(process.argv.slice(2)).then(

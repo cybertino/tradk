@@ -12,7 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepack": "tradk module migration check"
+    "prepack": "tradk module migration diff && tradk module migration unreleased"
   },
   "dependencies": {
     "@tradk/db": "workspace:*",

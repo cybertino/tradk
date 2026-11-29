@@ -7,8 +7,10 @@ import {
   type PackageJson,
 } from '../../../lib/packageJson.js';
 import { listMigrations } from '../../../lib/migrationFiles.js';
-import { loadDbLibrary, loadModule } from '../../../lib/loadModule.js';
-import { createTablesChanges, type SchemaChange } from '../../../lib/schemaChanges.js';
+import { describeChanges, moduleSchemaChanges } from '../../../lib/moduleChanges.js';
+import { terminalChoose } from '../../../lib/prompt.js';
+import { askRenames } from '../../../lib/renames.js';
+import type { SchemaChange } from '../../../lib/schemaDiff.js';
 
 export interface GenerateMigrationOptions {
   /** The module's directory (contains its package.json). */
@@ -19,8 +21,14 @@ export interface GenerateMigrationOptions {
   dir: string;
 }
 
-/** Runs before `npm publish` / `npm pack`; refuses to publish unreleased migrations. */
-const CHECK_SCRIPT = 'tradk module migration check';
+/**
+ * Runs before `npm publish` / `npm pack`: blocks publishing tables without
+ * a migration, and migrations without a version.
+ */
+const PREPACK_SCRIPT = 'tradk module migration diff && tradk module migration unreleased';
+
+/** What `prepack` ran before; replaced when found. */
+const OLD_PREPACK_SCRIPTS = ['tradk module prepack', 'tradk module migration check'];
 
 /** Indentation of code inside `up` / `down`. */
 const BODY_INDENT = '    ';
@@ -30,16 +38,25 @@ const BODY_INDENT = '    ';
 // ---------------------------------------------------------------------------
 
 /**
- * `tradk module migration generate`: writes a new (unreleased) migration for
- * the module and updates its migrations index.
+ * `tradk module migration generate`: writes a new (unreleased) migration with
+ * the changes to the module's tables since its last migration, and updates
+ * its migrations index. Writes nothing if there are no changes. When a
+ * table or column was dropped and another added, asks if it's a rename.
  */
 export async function generateMigration(options: GenerateMigrationOptions): Promise<void> {
   const moduleDir = resolve(options.cwd);
   const pkg = readModulePackage(moduleDir);
   const migrationsDir = resolve(moduleDir, options.dir);
 
-  const earlierCount = listMigrations(migrationsDir).length;
-  const { changes, notes } = await detectSchemaChanges(moduleDir, pkg);
+  const { changes, notes } = await moduleSchemaChanges(moduleDir, pkg, migrationsDir, (current, desired) =>
+    askRenames(current, desired, terminalChoose()),
+  );
+
+  if (changes.length === 0) {
+    console.log('No changes: the migrations already match the tables.');
+    return;
+  }
+
   const requires = dependencyModuleVersions(moduleDir, pkg);
 
   const { file, index } = writeMigration(migrationsDir, {
@@ -51,14 +68,14 @@ export async function generateMigration(options: GenerateMigrationOptions): Prom
   console.log(`Created ${relative(process.cwd(), file)}`);
   console.log(`Updated ${relative(process.cwd(), index)}`);
 
-  if (ensurePrepackCheck(moduleDir, pkg)) {
+  if (ensurePrepackScript(moduleDir, pkg)) {
     console.log(
-      `Added "prepack": "${CHECK_SCRIPT}" to package.json, so unreleased migrations can't be published.`,
+      `Added "${PREPACK_SCRIPT}" to the "prepack" script in package.json, so tables without a migration and unreleased migrations can't be published.`,
     );
   }
 
   warnIfCliMissing(pkg);
-  reportChanges(changes, earlierCount, notes);
+  reportChanges(changes, notes);
 }
 
 /** Writes the migration file and regenerates the index; returns their paths. */
@@ -81,17 +98,28 @@ function writeMigration(
   return { file, index };
 }
 
-/** Adds the publish check to the module's `prepack` script if it's missing. */
-function ensurePrepackCheck(moduleDir: string, pkg: PackageJson): boolean {
-  const scripts = { ...pkg.scripts };
-  const prepack = scripts.prepack;
+/** Adds the checks to the module's `prepack` script if they're missing. */
+function ensurePrepackScript(moduleDir: string, pkg: PackageJson): boolean {
+  const current = pkg.scripts?.prepack;
+  const updated = prepackScript(current);
 
-  if (prepack?.includes(CHECK_SCRIPT)) return false;
+  if (updated === current) return false;
 
-  scripts.prepack = prepack ? `${CHECK_SCRIPT} && ${prepack}` : CHECK_SCRIPT;
-  writePackageJson(moduleDir, { ...pkg, scripts });
+  writePackageJson(moduleDir, { ...pkg, scripts: { ...pkg.scripts, prepack: updated } });
 
   return true;
+}
+
+/** The `prepack` script with the checks in it (replacing old commands). */
+function prepackScript(current: string | undefined): string {
+  if (!current) return PREPACK_SCRIPT;
+
+  const replaced = OLD_PREPACK_SCRIPTS.reduce(
+    (script, old) => script.replace(old, PREPACK_SCRIPT),
+    current,
+  );
+
+  return replaced.includes(PREPACK_SCRIPT) ? replaced : `${PREPACK_SCRIPT} && ${replaced}`;
 }
 
 /** `prepack` runs `tradk`, so the module needs `@tradk/cli` installed. */
@@ -107,44 +135,16 @@ function warnIfCliMissing(pkg: PackageJson): void {
   );
 }
 
-function reportChanges(changes: SchemaChange[], earlierCount: number, notes: string[]): void {
-  if (changes.length === 0) {
-    console.log('The module has no tables, so the migration is empty.');
-  } else {
-    console.log(`The migration creates the module's ${countTables(changes)} table(s).`);
-  }
+function reportChanges(changes: SchemaChange[], notes: string[]): void {
+  console.log(`\n${describeChanges(changes)}\n`);
 
-  if (earlierCount > 0 && changes.length > 0) {
-    console.warn(
-      "Warning: schema comparison isn't implemented yet, so this migration creates all tables " +
-        `again, although ${earlierCount} earlier migration(s) exist. Remove what they already create.`,
+  if (changes.some((change) => change.breaking)) {
+    console.log(
+      'The migration is breaking (it drops or changes what other modules may use), so it can only be released in a major version.',
     );
   }
 
   for (const note of notes) console.warn(`Note: ${note}`);
-}
-
-function countTables(changes: SchemaChange[]): number {
-  return changes.filter((change) => change.up.startsWith('await ctx.createTable(')).length;
-}
-
-// ---------------------------------------------------------------------------
-// Schema changes
-// ---------------------------------------------------------------------------
-
-/**
- * The changes for the module's tables. Comparing with the previous schema
- * (snapshot or database) isn't implemented yet, so this returns the steps
- * that create all the module's tables, as if none existed.
- */
-async function detectSchemaChanges(
-  moduleDir: string,
-  pkg: PackageJson,
-): Promise<{ changes: SchemaChange[]; notes: string[] }> {
-  const module = await loadModule(moduleDir, pkg);
-  const db = await loadDbLibrary(moduleDir);
-
-  return createTablesChanges(db, Object.values(module.tables ?? {}));
 }
 
 // ---------------------------------------------------------------------------
@@ -223,6 +223,8 @@ function migrationSource(input: {
   const up = codeBlock(input.changes.map((change) => change.up));
   const down = codeBlock([...input.changes].reverse().map((change) => change.down));
 
+  const breaking = input.changes.some((change) => change.breaking) ? '  breaking: true,\n' : '';
+
   return `import { defineMigration } from '@tradk/db';
 
 /**
@@ -234,7 +236,7 @@ function migrationSource(input: {
 export default defineMigration({
   id: '${input.id}',
   version: null,
-${requiresBlock(input.requires)}
+${breaking}${requiresBlock(input.requires)}
   async up(ctx) {
 ${up}  },
 
