@@ -283,7 +283,7 @@ function indexSource(ids: string[]): string {
 import { defineMigrations } from '@tradk/db';
 ${imports.join('\n')}
 
-export default defineMigrations([
+export default defineMigrations(import.meta.url, [
 ${entries.join('\n')}
 ]);
 `;

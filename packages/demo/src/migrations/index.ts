@@ -2,6 +2,6 @@
 import { defineMigrations } from '@tradk/db';
 import m20261129045239_create_tables from './20261129045239_create_tables.js';
 
-export default defineMigrations([
+export default defineMigrations(import.meta.url, [
   m20261129045239_create_tables,
 ]);

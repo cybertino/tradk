@@ -3,8 +3,9 @@ import { parseArgs } from 'node:util';
 import { generateMigration } from './commands/module/migration/generate.js';
 import { checkMigrations } from './commands/module/migration/check.js';
 import { bumpVersion, showVersion } from './commands/module/version.js';
+import { applyMigrations } from './commands/migration/apply.js';
 
-type Options = Record<string, string | boolean | undefined>;
+type Options = Record<string, string | string[] | boolean | undefined>;
 
 interface Command {
   description: string;
@@ -20,8 +21,27 @@ const COMMON_OPTIONS =
   '  --dir       Migrations directory, relative to the module (default: src/migrations)\n' +
   '  --cwd       Module directory (default: the current directory)';
 
+const PROFILE_OPTIONS =
+  '  --profile   tradk.cli.yaml profile (default: its `profile`)\n' +
+  '  --set       Override a setting, e.g. --set db.database=scratch (not secrets)\n' +
+  '  --cwd       Project directory (default: the current directory)';
+
 /** Commands by their words, e.g. `module migration generate`. */
 const commands: Record<string, Command> = {
+  'migration apply': {
+    description: "Applies the pending migrations of the app's modules.",
+    usage:
+      'tradk migration apply [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
+      "  Applies the migrations of the project's modules (dependencies with\n" +
+      '  "tradk": { "module": true }) to the database of a tradk.cli.yaml profile.\n\n' +
+      PROFILE_OPTIONS,
+    run: (options) =>
+      applyMigrations({
+        cwd: cwd(options),
+        profile: options.profile as string | undefined,
+        set: options.set as string[] | undefined,
+      }),
+  },
   'module migration generate': {
     description: 'Generates a new (unreleased) migration for the module.',
     usage:
@@ -83,6 +103,8 @@ async function main(argv: string[]): Promise<number> {
       name: { type: 'string', short: 'n' },
       dir: { type: 'string' },
       cwd: { type: 'string' },
+      profile: { type: 'string', short: 'p' },
+      set: { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
     },
   });

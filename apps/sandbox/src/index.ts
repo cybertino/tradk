@@ -1,6 +1,6 @@
 import { createApp } from '@tradk/app';
-import { usePostgres } from '@tradk/postgres';
 import demoModule from '@tradk/demo-module';
+import { usePostgres } from '@tradk/postgres';
 
 const app = createApp({
   db: usePostgres({
@@ -11,4 +11,5 @@ const app = createApp({
   modules: [demoModule],
 });
 
-app.run();
+await app.start();
+await app.stop();

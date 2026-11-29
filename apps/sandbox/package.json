@@ -12,7 +12,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "pnpm build && node dist/index.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate": "tradk migration apply"
   },
   "dependencies": {
     "@tradk/app": "workspace:*",
@@ -20,6 +21,7 @@
     "@tradk/demo-module": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@tradk/cli": "workspace:*"
   }
 }

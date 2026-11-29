@@ -28,6 +28,25 @@ export interface PlannedMigration {
   statements: CompiledQuery[];
 }
 
+/**
+ * Generic connection settings (e.g. the `db` section of `tradk.cli.yaml`).
+ * Each database package exports `createDriver(options)`, which turns them
+ * into its driver; extra keys are passed to the driver as they are.
+ */
+export interface DbConnectionOptions {
+  /** Connection URL, e.g. `postgres://user:pass@localhost:5432/app`. */
+  url?: string;
+  host?: string;
+  port?: number;
+  database?: string;
+  user?: string;
+  password?: string;
+  [option: string]: unknown;
+}
+
+/** What a database package exports as `createDriver`. */
+export type CreateDriver = (options: DbConnectionOptions) => DbDriver;
+
 /** Applied migrations, by key (`module/id`). */
 type AppliedMap = Map<string, AppliedMigration>;
 

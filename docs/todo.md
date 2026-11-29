@@ -134,37 +134,22 @@ the installed versions), not to their internal migration ids.
       expression (e.g. `sql\`now()\``) isn't written into the migration yet;
       `generate` prints a note. Needs the abstract defaults (see "Columns and
       values").
-- [ ] **Run migrations against a real database.** `DbDriver`
-      (`applyMigrations` / `revertMigrations` / `dropMigrations` /
-      `planMigrations`) and
-      `PostgresDriver` are implemented: sequence across modules, native SQL
-      via Kysely's schema builder, one transaction per migration, tracking
-      table `tradk_migrations` (each run is one `batch`, which
-      `revertMigrations()` undoes). Only ordering, checks and SQL generation have
-      been tested (without a connection).
-- [ ] **Finding the installed modules' migrations**: `applyMigrations()`
-      takes `ModuleMigrations[]` (name, version, migrations, `local`).
-      Something has to build that list from the app's modules, e.g. a
-      `tradk migrate` command or the app's module setup.
 - [ ] **Breaking-migration check**: refuse a dependency's breaking
       migration (new major) while an installed module's `peerDependencies`
       don't allow that major. (The other runner checks are done: required
       version too new, dependency missing, unreleased dependency migrations,
       cycles.)
 - [ ] **`tradk migration revert`**: CLI command calling
-      `revertMigrations()` (reverts the last batch); needs the CLI
-      to connect to the app's database.
+      `revertMigrations()` (reverts the last batch), next to `tradk
+      migration apply` (same loading: `tradk.cli.yaml` profile + modules).
 - [ ] **`dropMigrations()` options**: it reverts all applied migrations of
       the given modules. Add "back to version" / single module.
 - [ ] **`version bump --commit`** (optional): commit package.json and the
       stamped migrations, like `npm version` does. Pre-release versions
       (`1.0.0-beta.1`) aren't supported by `bump` yet.
-- [ ] **Module marker**: `requires` only includes dependencies whose
-      package.json has `"tradk": { "module": true }`. Add it to module
-      packages (the demo doesn't have it yet), or detect modules differently.
-- [ ] **Expose a module's migrations** from its definition (e.g.
-      `defineModule({ tables, functions, migrations })`) so the runner finds
-      them.
+- [ ] **Module marker**: `requires` and `tradk migration apply` only see
+      dependencies whose package.json has `"tradk": { "module": true }`.
+      `generate` could add it to the module's package.json, like `prepack`.
 - [ ] **Baselines**: a migration that `replaces` older ones, for fresh
       installs of modules with a long history.
 

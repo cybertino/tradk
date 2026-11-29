@@ -1,12 +1,15 @@
-import type { Migration, MigrationList } from '../migration.js';
+import type { Migration } from '../migration.js';
 
-/** One installed module's migrations, as passed to `DbDriver.applyMigrations()`. */
+/**
+ * One installed module's migrations, as passed to `DbDriver.applyMigrations()`.
+ * A module's `defineMigrations(...)` (its `MigrationList`) is one.
+ */
 export interface ModuleMigrations {
   /** The module's package name, e.g. `'@vendor/crm'`. */
   name: string;
   /** The installed version of the module, e.g. `'2.1.4'`. */
   version: string;
-  migrations: MigrationList;
+  migrations: readonly Migration[];
   /**
    * The module being developed in this project. Only its unreleased
    * migrations (`version: null`) may run; an installed dependency with
@@ -76,7 +79,7 @@ function validateModules(
   byName: Map<string, ModuleMigrations>,
 ): void {
   for (const module of modules) {
-    for (const migration of module.migrations.migrations) {
+    for (const migration of module.migrations) {
       checkReleased(module, migration);
       checkRequires(module, migration, byName);
     }
@@ -136,7 +139,7 @@ function createNodes(
   let position = 0;
 
   for (const module of modules) {
-    for (const migration of module.migrations.migrations) {
+    for (const migration of module.migrations) {
       const key = migrationKey(module.name, migration.id);
 
       nodes.set(key, { key, module: module.name, migration, position: position++, prerequisites: [] });
@@ -156,7 +159,7 @@ function addPrerequisites(
   byName: Map<string, ModuleMigrations>,
   nodes: Map<string, Node>,
 ): void {
-  const migrations = module.migrations.migrations;
+  const migrations = module.migrations;
 
   migrations.forEach((migration, index) => {
     const node = nodes.get(migrationKey(module.name, migration.id))!;
@@ -178,7 +181,7 @@ function addPrerequisites(
 function lastMigrationUpTo(module: ModuleMigrations, version: string): Migration | undefined {
   let last: Migration | undefined;
 
-  for (const migration of module.migrations.migrations) {
+  for (const migration of module.migrations) {
     if (migration.version !== null && compareVersions(migration.version, version) <= 0) {
       last = migration;
     }

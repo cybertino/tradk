@@ -21,5 +21,8 @@
   "devDependencies": {
     "typescript": "^6.0.3",
     "@tradk/cli": "workspace:*"
+  },
+  "tradk": {
+    "module": true
   }
 }

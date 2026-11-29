@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
-import { DbDriver, type DbContext } from '@tradk/db';
+import { DbDriver, type CreateDriver } from '@tradk/db';
 import { postgresDialect } from './dialect.js';
 
 /**
@@ -20,7 +20,7 @@ export type PostgresDbOptions = pg.PoolConfig;
  *   await driver.applyMigrations(modules);
  *   const db = driver.createContext();
  */
-class PostgresDriver extends DbDriver {
+export class PostgresDriver extends DbDriver {
   readonly dialect = postgresDialect;
 
   constructor(private readonly options: PostgresDbOptions) {
@@ -37,3 +37,10 @@ class PostgresDriver extends DbDriver {
 export function usePostgres(options: PostgresDbOptions) {
   return new PostgresDriver(options);
 }
+
+/**
+ * The driver from generic connection settings (`url` or `host` / `port` /
+ * `database` / `user` / `password`); used by the CLI for `tradk.cli.yaml`.
+ */
+export const createDriver: CreateDriver = ({ url, ...options }) =>
+  usePostgres({ ...options, connectionString: url } as PostgresDbOptions);

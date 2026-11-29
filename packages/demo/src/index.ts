@@ -5,6 +5,8 @@ import Orders from './tables/orders.js';
 
 import { createStore } from './functions/createCustomer.js';
 
+import migrations from './migrations/index.js';
+
 export default defineModule({
   tables: {
     Customers,
@@ -13,4 +15,5 @@ export default defineModule({
   functions: {
     createStore,
   },
+  migrations,
 });

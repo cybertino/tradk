@@ -1,4 +1,4 @@
-import type { AnyTableClass, DbContext } from '@tradk/db';
+import type { AnyTableClass, DbContext, MigrationList } from '@tradk/db';
 
 export interface FnContext {
   db: DbContext;
@@ -27,6 +27,8 @@ export interface IModule<
    */
   tables?: T;
   functions?: F;
+  /** The module's migrations (`src/migrations/index.ts`). */
+  migrations?: MigrationList;
 }
 
 export type AnyModule = IModule<
