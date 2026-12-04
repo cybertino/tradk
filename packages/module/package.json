@@ -14,7 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@tradk/db": "workspace:*"
+    "@tradk/db": "workspace:*",
+    "@tradk/server": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

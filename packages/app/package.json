@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@tradk/db": "workspace:*",
-    "@tradk/module": "workspace:*"
+    "@tradk/module": "workspace:*",
+    "@tradk/server": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.3"
