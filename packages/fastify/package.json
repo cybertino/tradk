@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@tradk/api": "workspace:*",
+    "@tradk/module": "workspace:*",
     "@tradk/server": "workspace:*",
     "fastify": "^5.12.8"
   },

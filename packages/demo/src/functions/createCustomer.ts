@@ -1,21 +1,21 @@
-import { FnContext } from '../tools/types.js';
+import { defineFn, use } from '@tradk/module';
 import externalModule from '../externalModule.js';
-import stores from '../tables/stores.js';
+import Stores from '../tables/stores.js';
 
-export function createStore({ db, use }: FnContext) {
-  const { products, createProduct } = use(externalModule);
+export const createStore = defineFn(({ db }) => {
+  const { Products, createProduct } = use(externalModule);
 
   createProduct('');
 
-  db.insert(stores).values({
+  db.insert(Stores).values({
     name: 'My store',
   });
 
-  db.update(stores).set({
+  db.update(Stores).set({
     name: 'Megastore',
   });
 
-  db.query(products).select((p) => ({
+  db.query(Products).select((p) => ({
     productId: p.id,
   }));
-}
+});

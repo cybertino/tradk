@@ -1,17 +1,21 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { createApp } from '@tradk/app';
-import demoModule from '@tradk/demo-module';
+import shop from '@tradk/shop';
 import { useFastify } from '@tradk/fastify';
 import { usePostgres } from '@tradk/postgres';
 
 import { auth } from './plugins/auth.js';
-import { createUserHandler, getUserHandler, importUsersHandler } from './serverExample.js';
+// import {
+//   createUserHandler,
+//   getUserHandler,
+//   importUsersHandler,
+// } from './serverExample.js';
 
 // The example routes, served like a module's routes
-const examplesModule = {
-  routes: [getUserHandler, createUserHandler, importUsersHandler],
-};
+// const examplesModule = {
+//   routes: [getUserHandler, createUserHandler, importUsersHandler],
+// };
 
 const app = createApp({
   db: usePostgres({
@@ -25,12 +29,17 @@ const app = createApp({
   server: useFastify({
     setup: (fastify) => {
       fastify.register(helmet);
-      fastify.register(cors, { origin: ['http://localhost:5173'], credentials: true });
-      fastify.register(auth, { tokens: { 'dev-token': { id: '1', name: 'Ada' } } });
+      fastify.register(cors, {
+        origin: ['http://localhost:5173'],
+        credentials: true,
+      });
+      fastify.register(auth, {
+        tokens: { 'dev-token': { id: '1', name: 'Ada' } },
+      });
     },
     context: (request) => ({ user: request.user, requestId: request.id }),
   }),
-  modules: [demoModule, examplesModule],
+  modules: [shop],
 });
 
 async function shutdown(signal: string): Promise<void> {

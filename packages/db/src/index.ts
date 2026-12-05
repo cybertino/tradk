@@ -4,6 +4,8 @@ export * from './constraints.js';
 export * from './dbContext.js';
 export * from './dbDriver.js';
 export * from './dialect.js';
+export { bindNamespace, type QualifiedName } from './namespaces.js';
+export { now, randomUuid, type DbGenerated, type GeneratedValue } from './generatedDefaults.js';
 export * from './migration.js';
 export * from './queryBuilders/insertQuery.js';
 export * from './queryBuilders/query.js';

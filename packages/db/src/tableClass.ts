@@ -17,7 +17,7 @@ import {
   type BoundColumns,
   type DefinedTable,
 } from './tableSchema.js';
-import type { ColumnsOf, InferSelectModel } from './types.js';
+import type { ColumnsOf, InferNewRow, InferSelectModel } from './types.js';
 
 /**
  * A table is defined as a class: its fields are the columns and the
@@ -105,6 +105,12 @@ export type TableOf<T extends AnyTable | AnyTableClass> =
 export type RowOf<T extends AnyTable | AnyTableClass> = InferSelectModel<
   TableOf<T>
 >;
+
+/**
+ * A new row of a model or table, as plain values:
+ * `type NewCustomer = NewRowOf<typeof Customers>`.
+ */
+export type NewRowOf<T extends AnyTable | AnyTableClass> = InferNewRow<TableOf<T>>;
 
 export function isTableClass(value: unknown): value is AnyTableClass {
   return typeof value === 'function' && TableBaseKey in value;

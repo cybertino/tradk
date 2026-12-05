@@ -48,13 +48,12 @@ Tables use the abstract column types from `@tradk/db` (`columnTypes.ts`);
 each database package's dialect maps them to native types and converts
 values (`@tradk/postgres`: `dialect.ts`).
 
-- [ ] **Generated UUIDs**: an abstract "database-generated UUID" default
-      (Postgres: `DEFAULT gen_random_uuid()`), translated per dialect.
-      Removes manual `crypto.randomUUID()` / `$defaultFn` for ids.
-- [ ] **Abstract database defaults** like "current timestamp": today
-      `.default(sql\`now()\`)` is Postgres SQL inside a table definition,
-      which ties the table to one database. Needs an abstract `defaultNow()`
-      (or similar) that each dialect translates.
+- [ ] **More generated defaults**: `randomUuid()` and `now()` exist
+      (`generatedDefaults.ts`, translated by `Dialect.generatedDefault()`).
+      Add others when needed (e.g. current date).
+- [ ] **Database-side `onUpdate`**: `.onUpdate(() => ...)` is computed by
+      the app. Doing it in the database needs a trigger on Postgres (MySQL
+      has `ON UPDATE CURRENT_TIMESTAMP`), so new migration operations.
 - [ ] **Decoder caveats** (Postgres dialect):
   - `bigint` / `decimal` are decoded to `number`; values above 2^53 or
     with many decimals lose precision. Consider a `string` / `bigint` mode.
@@ -128,6 +127,29 @@ compare the result with its table classes. A migration's
 `requires` binds it to the versions of the modules it depends on (stamped from
 the installed versions), not to their internal migration ids.
 
+Namespaces: each module's tables live in a namespace, its name
+(`defineModule({ name: 'shop' })`). Postgres puts its tables in that schema (`"shop"."products"`);
+migrations and table classes keep plain names, and the runner and queries
+qualify them (the app binds each module's tables to its namespace on
+`start()`). Foreign keys to another module's tables record its package
+name (`references.module`). The runner creates the schema before a
+module's first migration, records it in `tradk.migrations`, and refuses
+to run if a module's namespace changed.
+
+- [ ] **Prefix namespaces**: dialects without schemas (SQLite, MySQL) store
+      the namespace as a prefix (`shop_products`). `Dialect.qualify()`
+      supports it, but inserts can't be aliased in Kysely: `returning`
+      column references (`products.id`) need another way to name the table.
+      Maybe also a driver option (`usePostgres({ namespaces: 'prefix' })`)
+      for a schema per tenant.
+- [ ] **Changing a namespace**: the runner only refuses. A command that
+      moves the tables (`alter table ... set schema`) and updates the
+      tracking rows.
+- [ ] **Dropping a namespace**: `dropMigrations()` leaves empty schemas.
+- [ ] **Tables in `sql` templates**: columns work (they're aliased), but
+      a table can't be interpolated, so raw SQL has to spell out
+      `"shop"."products"`. Interpolate tables as their qualified name.
+
 - [ ] **Drift check against a database** (e.g. `tradk migration status`):
       compare a live database (a `tradk.cli.yaml` profile) with what its
       applied migrations should have built, and report differences.
@@ -136,10 +158,6 @@ the installed versions), not to their internal migration ids.
       (the foreign key has to be dropped and added around it).
 - [ ] **Migration checksums**: record a checksum of each applied migration's
       operations and warn when an applied (unreleased) migration was edited.
-- [ ] **SQL defaults in migrations**: a column default that's an SQL
-      expression (e.g. `sql\`now()\``) isn't written into the migration yet;
-      `generate` prints a note. Needs the abstract defaults (see "Columns and
-      values").
 - [ ] **Breaking-migration check**: refuse a dependency's breaking
       migration (new major) while an installed module's `peerDependencies`
       don't allow that major. (The other runner checks are done: required
@@ -159,13 +177,21 @@ the installed versions), not to their internal migration ids.
 - [ ] **Baselines**: a migration that `replaces` older ones, for fresh
       installs of modules with a long history.
 
-## Modules (`@tradk/core`)
+## Modules (`@tradk/module`)
 
-- [ ] **Runtime for the module system.** Only types exist: nothing creates an
-      `FnContext`, and `use` / `addHookTo` have no
-      implementation (hooks are no-ops).
-- [ ] **Decide: what `packages/module` is for** (currently empty) and whether
-      the module tools in `core/src/tools` move there.
+A module is its `defineModule({ name, tables, functions, migrations })`,
+the package's default export. Other modules reach its tables and functions
+with `use(module)` (migrations and routes are left out). Functions are
+defined with `defineFn((context, ...args) => ...)` and called without the
+context, which comes from `AsyncLocalStorage`: the app runs each module
+route in a context with the request's `db`.
+
+- [ ] **Hooks**: `addHookTo(module).before/after` are no-ops. `defineFn`'s
+      wrapper is where they'd run (every call goes through it).
+- [ ] **`app.run(fn)`**: call module functions outside a request (seed
+      scripts, jobs, tests, startup tasks), in a context with the app's `db`.
+- [ ] **Transactions**: a way to run a block of module calls in one
+      transaction (`runInContext` with a transaction's `db`).
 
 ## Cleanup
 

@@ -1,11 +1,6 @@
 import type { Method } from '@tradk/api/internal';
-import {
-  HttpServer,
-  type AppContext,
-  type RawHandler,
-  type RawRequest,
-  type RawResponse,
-} from '@tradk/server';
+import type { AppContext } from '@tradk/module';
+import { HttpServer, type RawHandler, type RawRequest, type RawResponse } from '@tradk/server';
 import Fastify, {
   type FastifyInstance,
   type FastifyReply,
@@ -58,7 +53,7 @@ function send(reply: FastifyReply, response: RawResponse): FastifyReply {
  * Serves tradk routes with Fastify:
  *
  *   const server = useFastify({ port: 3000 });
- *   server.register(implement(getUser, async ({ params }) => ...));
+ *   server.register(handleRoute(getUser, async ({ params }) => ...));
  *   await server.start();
  */
 export class FastifyServer extends HttpServer {

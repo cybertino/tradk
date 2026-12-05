@@ -1,0 +1,33 @@
+{
+  "name": "@tradk/shop",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "tradk module migration diff && tradk module migration unreleased"
+  },
+  "dependencies": {
+    "@tradk/api": "workspace:^",
+    "@tradk/db": "workspace:*",
+    "@tradk/module": "workspace:*",
+    "@tradk/postgres": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tradk/cli": "workspace:*",
+    "typescript": "^6.0.3"
+  },
+  "tradk": {
+    "module": true
+  }
+}

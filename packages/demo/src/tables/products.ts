@@ -1,4 +1,4 @@
-import { Table, many, uniqueIndex, columnsOf, uuid, string, text, decimal, boolean } from '@tradk/db';
+import { Table, many, uniqueIndex, columnsOf, randomUuid, uuid, string, text, decimal, boolean } from '@tradk/db';
 import Categories from './categories.js';
 import ProductCategories from './productCategories.js';
 import ProductPrices from './productPrices.js';
@@ -13,7 +13,7 @@ import ProductPrices from './productPrices.js';
  *   receives the target's columns (`prices`, matched by SKU)
  */
 export default class extends Table('products') {
-  id = uuid().primaryKey().$defaultFn(() => crypto.randomUUID());
+  id = uuid().primaryKey().default(randomUuid());
   sku = string('product_sku').notNull();
   name = string().notNull();
   description = text();

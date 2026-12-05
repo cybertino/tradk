@@ -18,7 +18,7 @@ declare module 'fastify' {
 }
 
 // Handlers get `user` through `useFastify({ context })` (see src/index.ts)
-declare module '@tradk/server' {
+declare module '@tradk/module' {
   interface AppContext {
     user: User | undefined;
   }

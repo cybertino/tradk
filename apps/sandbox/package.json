@@ -20,10 +20,11 @@
     "@fastify/helmet": "^13.2.0",
     "@tradk/api": "workspace:*",
     "@tradk/app": "workspace:*",
-    "@tradk/demo-module": "workspace:*",
     "@tradk/fastify": "workspace:*",
+    "@tradk/module": "workspace:*",
     "@tradk/postgres": "workspace:*",
     "@tradk/server": "workspace:*",
+    "@tradk/shop": "workspace:*",
     "fastify": "^5.12.8",
     "fastify-plugin": "^6.0.1",
     "zod": "^4.6.7"

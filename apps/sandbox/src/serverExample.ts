@@ -1,10 +1,10 @@
 import { useFastify } from '@tradk/fastify';
-import { implement } from '@tradk/server';
+import { handleRoute } from '@tradk/module';
 
 import { createUser, getUser, importUsers } from './apiExamples.js';
 
 // Context fields this app adds for its handlers (filled by `context` in `createServer` below)
-declare module '@tradk/server' {
+declare module '@tradk/module' {
   interface AppContext {
     requestId: string;
   }
@@ -20,7 +20,7 @@ const users = new Map<string, StoredUser>([
   ['1', { id: '1', name: 'Ada', email: 'ada@example.com' }],
 ]);
 
-export const getUserHandler = implement(getUser, ({ params, headers, requestId, error }) => {
+export const getUserHandler = handleRoute(getUser, ({ params, headers, requestId, error }) => {
   console.log(`[${requestId}] getUser from ${headers['user-agent']}`);
 
   const user = users.get(params.id);
@@ -32,7 +32,7 @@ export const getUserHandler = implement(getUser, ({ params, headers, requestId, 
   return { id: user.id, name: user.name };
 });
 
-export const createUserHandler = implement(createUser, ({ body, error }) => {
+export const createUserHandler = handleRoute(createUser, ({ body, error }) => {
   const taken = [...users.values()].some((user) => user.email === body.email);
 
   if (taken) {
@@ -47,7 +47,7 @@ export const createUserHandler = implement(createUser, ({ body, error }) => {
 });
 
 // Several success statuses: the handler returns `{ status, body }`
-export const importUsersHandler = implement(importUsers, ({ body }) => {
+export const importUsersHandler = handleRoute(importUsers, ({ body }) => {
   const rows = body.csv.split('\n').slice(1);
 
   if (rows.length > 100) {

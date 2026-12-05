@@ -3,13 +3,12 @@ import {
   errorDetailsSchema,
   errorStatus,
   normalizeResponse,
-  type ResponseAs,
   type ResponseMap,
   type RouteErrors,
 } from '@tradk/api/internal';
+import type { AppContext, Handler, HandlerContext, RequestHeaders, RouteHandler } from '@tradk/module';
 import type { z } from 'zod';
 
-import type { AppContext, RequestHeaders } from './context.js';
 import {
   errorResponse,
   internalErrorResponse,
@@ -28,51 +27,6 @@ export interface RawRequest {
 }
 
 export type RawHandler = (request: RawRequest) => Promise<RawResponse>;
-
-/** A route bound to its implementation, ready to be registered on an `HttpServer`. */
-export interface RouteHandler {
-  readonly route: Route;
-  readonly handle: RawHandler;
-}
-
-// ---------------------------------------------------------------------------
-// Handler typing
-
-type Simplify<T> = { [K in keyof T]: T[K] } & {};
-
-/** Present (parsed) when the route has a schema for it, absent otherwise. */
-type Field<K extends string, S> = S extends z.ZodType ? { [_ in K]: z.output<S> } : {};
-
-export type HandlerRequest<R extends Route> = Simplify<
-  Field<'params', R['schemas']['params']> &
-    Field<'query', R['schemas']['query']> &
-    Field<'body', R['schemas']['body']>
->;
-
-/** `details` is required when the error declares a schema for it; the message is optional. */
-type ErrorArgs<E> = E extends { details: infer S extends z.ZodType }
-  ? [details: z.input<S>, message?: string]
-  : [message?: string];
-
-/** Creates one of the route's declared errors, to be thrown: `throw error('USER_EXISTS', { field })`. */
-export type RaiseError<R extends Route> = <const C extends keyof RouteErrors<R> & string>(
-  code: C,
-  ...args: ErrorArgs<RouteErrors<R>[C]>
-) => ApiError<C>;
-
-export type HandlerContext<R extends Route> = HandlerRequest<R> &
-  AppContext & {
-    headers: RequestHeaders;
-    error: RaiseError<R>;
-  };
-
-/**
- * Returns the response body (or `{ status, body }` when the route declares several
- * success statuses). Bodies are typed with the schemas' input, i.e. before any transform.
- */
-export type Handler<R extends Route> = (
-  context: HandlerContext<R>,
-) => ResponseAs<R, 'input'> | Promise<ResponseAs<R, 'input'>>;
 
 // ---------------------------------------------------------------------------
 // Request
@@ -189,7 +143,11 @@ function resultToResponse(route: Route, result: unknown): RawResponse {
 
 // ---------------------------------------------------------------------------
 
-async function run(route: Route, handler: Handler<Route>, request: RawRequest): Promise<RawResponse> {
+/**
+ * Runs a route handler for one request: validates the request against the
+ * route's schemas first; what the handler returns or throws becomes the response.
+ */
+export async function runRoute({ route, handler }: RouteHandler, request: RawRequest): Promise<RawResponse> {
   const parsed = parseRequest(route, request);
 
   if (parsed.issues.length > 0) {
@@ -203,25 +161,10 @@ async function run(route: Route, handler: Handler<Route>, request: RawRequest): 
       headers: request.headers,
       error: errorRaiser(route),
     } as HandlerContext<Route>;
-    const result = await handler(context);
+    const result = await (handler as Handler<Route>)(context);
 
     return resultToResponse(route, result);
   } catch (error) {
     return thrownToResponse(error);
   }
-}
-
-/**
- * Binds a route to its implementation. The request is validated against the route's
- * schemas before the handler runs; what the handler returns or throws becomes the response.
- */
-export function implement<R extends Route>(
-  route: R,
-  // NoInfer around the whole handler type: otherwise literal statuses in `{ status: 202, ... }` widen to `number`
-  handler: NoInfer<Handler<R>>,
-): RouteHandler {
-  return {
-    route,
-    handle: (request) => run(route, handler as unknown as Handler<Route>, request),
-  };
 }

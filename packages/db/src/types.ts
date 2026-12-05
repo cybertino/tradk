@@ -79,6 +79,28 @@ export type InferInsertModel<T extends AnyTable> = Simplify<
   }
 >;
 
+/** Columns set by the database or the app (`randomUuid()`, `now()`, `onUpdate()`). */
+type GeneratedKeys<TColumns extends TableColumns> = {
+  [K in keyof TColumns]: TColumns[K]['_']['isGenerated'] extends true ? K : never;
+}[keyof TColumns];
+
+/**
+ * A new row as plain values (no SQL expressions): what a function that
+ * creates one takes. Generated columns are left out; columns that are
+ * `notNull()` without a default are required, the rest optional.
+ */
+export type InferNewRow<T extends AnyTable> = Simplify<
+  {
+    [K in Exclude<RequiredInsertKeys<ColumnsOf<T>>, GeneratedKeys<ColumnsOf<T>>>]: InferColumnSelect<
+      ColumnsOf<T>[K]
+    >;
+  } & {
+    [K in Exclude<OptionalInsertKeys<ColumnsOf<T>>, GeneratedKeys<ColumnsOf<T>>>]?: InferColumnSelect<
+      ColumnsOf<T>[K]
+    >;
+  }
+>;
+
 /** Values passed to `update().set()`: any subset of the columns. */
 export type InferUpdateModel<T extends AnyTable> = Simplify<{
   [K in keyof ColumnsOf<T>]?: InferColumnWrite<ColumnsOf<T>[K]>;

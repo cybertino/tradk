@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { MigrationList } from '@tradk/db';
-import { loadModule } from './loadModule.js';
+import type { ModuleMigrations } from '@tradk/db';
+import { loadModule, type LoadedModule } from './loadModule.js';
 import { readPackageJson, type PackageJson } from './packageJson.js';
 
 // ---------------------------------------------------------------------------
@@ -11,19 +11,37 @@ import { readPackageJson, type PackageJson } from './packageJson.js';
 /**
  * The migrations of the modules the app depends on: its dependencies whose
  * package.json has `"tradk": { "module": true }`, and theirs, recursively.
- * The modules have to be built.
  */
-export async function loadModuleMigrations(appDir: string): Promise<MigrationList[]> {
-  const lists: MigrationList[] = [];
-  const seen = new Set<string>();
+export async function loadModuleMigrations(appDir: string): Promise<ModuleMigrations[]> {
+  const lists: ModuleMigrations[] = [];
 
-  for (const dir of findModuleDirs(appDir, seen)) {
-    const module = (await loadModule(dir, readPackageJson(dir)!)) as { migrations?: MigrationList };
-
-    if (module.migrations) lists.push(module.migrations);
+  for (const { module } of await loadDependencyModules(appDir)) {
+    if (module.migrations) lists.push({ ...module.migrations, namespace: module.name as string });
   }
 
   return lists;
+}
+
+/** A module package and its definition. */
+export interface DependencyModule {
+  name: string;
+  module: LoadedModule;
+}
+
+/**
+ * The modules a package depends on (dependencies marked as modules, and
+ * theirs, recursively), dependencies first. They have to be built.
+ */
+export async function loadDependencyModules(fromDir: string): Promise<DependencyModule[]> {
+  const modules: DependencyModule[] = [];
+
+  for (const dir of findModuleDirs(fromDir, new Set())) {
+    const pkg = readPackageJson(dir)!;
+
+    modules.push({ name: pkg.name as string, module: await loadModule(dir, pkg) });
+  }
+
+  return modules;
 }
 
 /** Module package directories, dependencies first. */

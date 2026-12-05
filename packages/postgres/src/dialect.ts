@@ -1,4 +1,4 @@
-import type { ColumnType, Dialect } from '@tradk/db';
+import type { ColumnType, Dialect, GeneratedValue, QualifiedName } from '@tradk/db';
 import { PgDataType } from './dataTypes.js';
 
 /** `numeric` / `bigint` arrive from node-postgres as strings. */
@@ -18,6 +18,25 @@ const dateToString = (value: unknown) => {
  */
 export const postgresDialect: Dialect = {
   name: 'postgres',
+
+  /** Each namespace is a schema: `"shop"."products"`. */
+  qualify(namespace: string, name: string): QualifiedName {
+    return { schema: namespace, name };
+  },
+
+  createNamespace(namespace: string): string {
+    return `create schema if not exists "${namespace}"`;
+  },
+
+  generatedDefault(value: GeneratedValue): string {
+    switch (value) {
+      case 'uuid':
+        return 'gen_random_uuid()';
+
+      case 'now':
+        return 'now()';
+    }
+  },
 
   nativeType(type: ColumnType): string {
     switch (type.kind) {

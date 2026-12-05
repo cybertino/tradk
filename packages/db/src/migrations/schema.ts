@@ -168,7 +168,7 @@ function renameTable(schema: Schema, from: string, to: string): void {
 
   for (const other of schema.values()) {
     for (const foreignKey of other.foreignKeys) {
-      if (foreignKey.references.table === from) foreignKey.references.table = to;
+      if (ownTable(foreignKey, from)) foreignKey.references.table = to;
     }
   }
 }
@@ -228,7 +228,7 @@ function renameColumn(schema: Schema, tableName: string, from: string, to: strin
 
   for (const other of schema.values()) {
     for (const foreignKey of other.foreignKeys) {
-      if (foreignKey.references.table === tableName) {
+      if (ownTable(foreignKey, tableName)) {
         foreignKey.references.columns = rename(foreignKey.references.columns);
       }
     }
@@ -302,6 +302,11 @@ function renameIndex(table: SchemaTable, from: string, to: string): void {
 // ---------------------------------------------------------------------------
 // Lookups
 // ---------------------------------------------------------------------------
+
+/** A foreign key to the module's own table `name` (not to another module's table of that name). */
+function ownTable(foreignKey: MigrationForeignKey, name: string): boolean {
+  return foreignKey.references.table === name && foreignKey.references.module === undefined;
+}
 
 function tableOf(schema: Schema, name: string, operation: string): SchemaTable {
   const table = schema.get(name);

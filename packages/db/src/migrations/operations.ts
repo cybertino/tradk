@@ -1,5 +1,7 @@
 import { sql, type AlterTableBuilder, type CompiledQuery, type Kysely } from 'kysely';
 import type { Dialect } from '../dialect.js';
+import { isDbGenerated } from '../generatedDefaults.js';
+import { qualifiedRef, type QualifiedName } from '../namespaces.js';
 import type {
   MigrationColumn,
   MigrationColumnChanges,
@@ -83,26 +85,34 @@ function recordingContext(record: (operation: MigrationOperation) => void): Migr
 // Native SQL
 // ---------------------------------------------------------------------------
 
+/** What compiling an operation needs besides the operation itself. */
+export interface CompileContext {
+  executor: Kysely<any>;
+  dialect: Dialect;
+  /** The namespace of the module whose migration this is: its tables and indexes live there. */
+  namespace: string;
+  /** Another module's namespace, for foreign keys to its tables (`references.module`). */
+  namespaceOf(module: string): string;
+}
+
 /**
  * The native SQL for an operation, compiled with the database's query
- * engine (Kysely) and the dialect's native column types.
+ * engine (Kysely), the dialect's native column types, and the module's
+ * namespace (migrations use plain names; they're qualified here).
  */
-export function compileOperation(
-  executor: Kysely<any>,
-  dialect: Dialect,
-  operation: MigrationOperation,
-): CompiledQuery {
-  const alter = (table: string) => executor.schema.alterTable(table);
+export function compileOperation(context: CompileContext, operation: MigrationOperation): CompiledQuery {
+  const { executor, dialect } = context;
+  const alter = (table: string) => executor.schema.alterTable(tableRef(context, table));
 
   switch (operation.kind) {
     case 'createTable':
-      return compileCreateTable(executor, dialect, operation.name, operation.table);
+      return compileCreateTable(context, operation.name, operation.table);
 
     case 'dropTable':
-      return executor.schema.dropTable(operation.name).compile();
+      return executor.schema.dropTable(tableRef(context, operation.name)).compile();
 
     case 'renameTable':
-      return alter(operation.from).renameTo(operation.to).compile();
+      return alter(operation.from).renameTo(qualify(context, operation.to).name).compile();
 
     case 'addColumn':
       return compileAddColumn(alter(operation.table), dialect, operation.column);
@@ -133,34 +143,53 @@ export function compileOperation(
       return alter(operation.table).renameConstraint(operation.from, operation.to).compile();
 
     case 'createIndex':
-      return compileCreateIndex(executor, operation.table, operation.index);
+      return compileCreateIndex(context, operation.table, operation.index);
 
     case 'dropIndex':
-      return compileDropIndex(executor, dialect, operation.table, operation.name);
+      return compileDropIndex(context, operation.table, operation.name);
 
     case 'renameIndex':
-      return compileRenameIndex(executor, dialect, operation);
+      return compileRenameIndex(context, operation);
 
     case 'addForeignKey':
-      return compileAddForeignKey(alter(operation.table), operation.foreignKey);
+      return compileAddForeignKey(context, alter(operation.table), operation.foreignKey);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Names
+// ---------------------------------------------------------------------------
+
+/** A table or index name of the module, as the dialect stores it. */
+function qualify(context: CompileContext, name: string, namespace = context.namespace): QualifiedName {
+  return context.dialect.qualify(namespace, name);
+}
+
+/** `schema.table` (or the prefixed name), for Kysely's table arguments. */
+function tableRef(context: CompileContext, name: string, namespace = context.namespace): string {
+  return qualifiedRef(qualify(context, name, namespace));
+}
+
+/** The schema builder, in the index's schema if it has one. */
+function indexSchema(context: CompileContext, index: QualifiedName) {
+  return index.schema ? context.executor.schema.withSchema(index.schema) : context.executor.schema;
+}
+
+// ---------------------------------------------------------------------------
+// Tables and columns
+// ---------------------------------------------------------------------------
 
 function nativeType(dialect: Dialect, column: Pick<MigrationColumn, 'type'>) {
   return sql.raw(dialect.nativeType(column.type));
 }
 
-function compileCreateTable(
-  executor: Kysely<any>,
-  dialect: Dialect,
-  name: string,
-  table: MigrationTable,
-): CompiledQuery {
-  let builder = executor.schema.createTable(name);
+function compileCreateTable(context: CompileContext, name: string, table: MigrationTable): CompiledQuery {
+  const { dialect } = context;
+  let builder = context.executor.schema.createTable(tableRef(context, name));
 
   for (const column of table.columns) {
     builder = builder.addColumn(column.name, nativeType(dialect, column), (col) =>
-      columnModifiers(col, column),
+      columnModifiers(col, dialect, column),
     );
   }
 
@@ -178,15 +207,21 @@ function compileCreateTable(
 /** `not null` and `default`, on Kysely's column definition builder. */
 function columnModifiers<T extends { notNull(): T; defaultTo(value: unknown): T }>(
   builder: T,
+  dialect: Dialect,
   column: MigrationColumn,
 ): T {
   let result = builder;
 
   if (column.notNull) result = result.notNull();
 
-  if (column.default !== undefined) result = result.defaultTo(column.default);
+  if (column.default !== undefined) result = result.defaultTo(defaultValue(dialect, column.default));
 
   return result;
+}
+
+/** A literal as it is; a generated default (`{ generate: 'uuid' }`) as the dialect's SQL. */
+function defaultValue(dialect: Dialect, value: NonNullable<MigrationColumn['default']> | null) {
+  return isDbGenerated(value) ? sql.raw(dialect.generatedDefault(value.generate)) : value;
 }
 
 function compileAddColumn(
@@ -195,7 +230,7 @@ function compileAddColumn(
   column: MigrationColumn,
 ): CompiledQuery {
   return builder
-    .addColumn(column.name, nativeType(dialect, column), (col) => columnModifiers(col, column))
+    .addColumn(column.name, nativeType(dialect, column), (col) => columnModifiers(col, dialect, column))
     .compile();
 }
 
@@ -234,7 +269,11 @@ function alterColumnClauses(dialect: Dialect, changes: MigrationColumnChanges): 
 
   if (changes.dropDefault) clauses.push((col) => col.dropDefault());
 
-  if (changes.default !== undefined) clauses.push((col) => col.setDefault(changes.default));
+  if (changes.default !== undefined) {
+    const value = defaultValue(dialect, changes.default);
+
+    clauses.push((col) => col.setDefault(value));
+  }
 
   if (changes.notNull === true) clauses.push((col) => col.setNotNull());
 
@@ -243,6 +282,10 @@ function alterColumnClauses(dialect: Dialect, changes: MigrationColumnChanges): 
   return clauses;
 }
 
+// ---------------------------------------------------------------------------
+// Constraints and indexes
+// ---------------------------------------------------------------------------
+
 function compileAddPrimaryKey(
   builder: AlterTableBuilder,
   primaryKey: MigrationConstraint,
@@ -250,55 +293,55 @@ function compileAddPrimaryKey(
   return builder.addPrimaryKeyConstraint(primaryKey.name, primaryKey.columns).compile();
 }
 
-function compileCreateIndex(
-  executor: Kysely<any>,
-  table: string,
-  index: MigrationIndex,
-): CompiledQuery {
-  const builder = executor.schema.createIndex(index.name).on(table).columns(index.columns);
+/** The index is created in its table's schema, so only its (possibly prefixed) name is given. */
+function compileCreateIndex(context: CompileContext, table: string, index: MigrationIndex): CompiledQuery {
+  const builder = context.executor.schema
+    .createIndex(qualify(context, index.name).name)
+    .on(tableRef(context, table))
+    .columns(index.columns);
 
   return (index.unique ? builder.unique() : builder).compile();
 }
 
 /** MySQL needs the table to drop an index; Postgres and SQLite don't accept it. */
-function compileDropIndex(
-  executor: Kysely<any>,
-  dialect: Dialect,
-  table: string,
-  name: string,
-): CompiledQuery {
-  const builder = executor.schema.dropIndex(name);
+function compileDropIndex(context: CompileContext, table: string, name: string): CompiledQuery {
+  const index = qualify(context, name);
+  const builder = indexSchema(context, index).dropIndex(index.name);
 
-  return (dialect.name === 'mysql' ? builder.on(table) : builder).compile();
+  return (context.dialect.name === 'mysql' ? builder.on(tableRef(context, table)) : builder).compile();
 }
 
 /** No schema builder for this in Kysely: MySQL renames through the table, the others directly. */
 function compileRenameIndex(
-  executor: Kysely<any>,
-  dialect: Dialect,
+  context: CompileContext,
   operation: Extract<MigrationOperation, { kind: 'renameIndex' }>,
 ): CompiledQuery {
-  const from = sql.id(operation.from);
-  const to = sql.id(operation.to);
+  const from = qualify(context, operation.from);
+  const to = sql.id(qualify(context, operation.to).name);
 
   const query =
-    dialect.name === 'mysql'
-      ? sql`alter table ${sql.table(operation.table)} rename index ${from} to ${to}`
-      : sql`alter index ${from} rename to ${to}`;
+    context.dialect.name === 'mysql'
+      ? sql`alter table ${sql.table(tableRef(context, operation.table))} rename index ${sql.id(from.name)} to ${to}`
+      : sql`alter index ${sql.id(...(from.schema ? [from.schema, from.name] : [from.name]))} rename to ${to}`;
 
-  return query.compile(executor);
+  return query.compile(context.executor);
 }
 
+/** A foreign key to another module's table uses that module's namespace. */
 function compileAddForeignKey(
+  context: CompileContext,
   builder: AlterTableBuilder,
   foreignKey: MigrationForeignKey,
 ): CompiledQuery {
+  const { module, table, columns } = foreignKey.references;
+  const namespace = module ? context.namespaceOf(module) : context.namespace;
+
   return builder
     .addForeignKeyConstraint(
       foreignKey.name,
       foreignKey.columns,
-      foreignKey.references.table,
-      foreignKey.references.columns,
+      tableRef(context, table, namespace),
+      columns,
       (fk) => {
         let result = fk;
 

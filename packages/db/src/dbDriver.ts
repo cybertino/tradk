@@ -10,12 +10,14 @@ import {
 import { compileOperation, recordOperations } from './migrations/operations.js';
 import {
   appliedMigrations,
+  createNamespace,
   ensureTrackingTable,
   forgetApplied,
   lastBatch,
   nextBatch,
   recordApplied,
   type AppliedMigration,
+  type Tracking,
 } from './migrations/tracking.js';
 
 export type { ModuleMigrations } from './migrations/sequence.js';
@@ -93,30 +95,39 @@ export abstract class DbDriver {
    * table if it doesn't exist).
    */
   async planMigrations(modules: ModuleMigrations[]): Promise<PlannedMigration[]> {
-    const pending = this.pending(modules, await this.applied());
+    const applied = await this.applied(modules);
+    const pending = this.pending(modules, applied);
 
-    return Promise.all(pending.map((item) => this.plan(item, 'up')));
+    return Promise.all(pending.map((item) => this.plan(modules, item, 'up')));
   }
 
   /**
    * Applies the pending migrations of the given modules: orders them by
    * their dependencies, turns each into native SQL and runs it in a
-   * transaction, recording it as applied. All of them get the same
-   * `batch`, so `revertMigrations()` can undo this run.
-   * Returns what was applied.
+   * transaction, recording it as applied. Each module's namespace is
+   * created before its first migration. All of them get the same `batch`,
+   * so `revertMigrations()` can undo this run. Returns what was applied.
    */
   async applyMigrations(modules: ModuleMigrations[]): Promise<PlannedMigration[]> {
     const executor = this.connected();
-    const applied = await this.applied();
+    const applied = await this.applied(modules);
     const batch = nextBatch(applied);
+    const created = new Set<string>();
     const done: PlannedMigration[] = [];
 
     for (const item of this.pending(modules, applied)) {
-      const planned = await this.plan(item, 'up');
+      const namespace = namespaceOf(modules, item.module);
+      const planned = await this.plan(modules, item, 'up');
+
+      if (!created.has(namespace)) {
+        await createNamespace(this.tracking(), namespace);
+
+        created.add(namespace);
+      }
 
       await executor.transaction().execute(async (trx) => {
         await runStatements(trx, planned.statements);
-        await recordApplied(trx, item.module, item.migration, batch);
+        await recordApplied(this.tracking(trx), { module: item.module, namespace, migration: item.migration, batch });
       });
 
       done.push(planned);
@@ -130,22 +141,23 @@ export abstract class DbDriver {
    * run applied, newest first, using `down`. Returns what was reverted.
    */
   async revertMigrations(modules: ModuleMigrations[]): Promise<PlannedMigration[]> {
-    const applied = await this.applied();
+    const applied = await this.applied(modules);
     const last = lastBatch(applied);
 
     const lastBatchItems = this.inSequence(modules, applied).filter(
       (item) => this.batchOf(applied, item) === last,
     );
 
-    return this.revert(lastBatchItems);
+    return this.revert(modules, lastBatchItems);
   }
 
   /**
    * Reverts all applied migrations of the given modules, newest first,
-   * using their `down`. Returns what was reverted.
+   * using their `down`. Namespaces (schemas) are left in place: dropping
+   * them is a deliberate step. Returns what was reverted.
    */
   async dropMigrations(modules: ModuleMigrations[]): Promise<PlannedMigration[]> {
-    return this.revert(this.inSequence(modules, await this.applied()));
+    return this.revert(modules, this.inSequence(modules, await this.applied(modules)));
   }
 
   // -------------------------------------------------------------------------
@@ -160,17 +172,29 @@ export abstract class DbDriver {
     return this.executor;
   }
 
+  /** Where migrations are recorded (`executor`: a transaction, or the connection). */
+  private tracking(executor: Kysely<any> = this.connected()): Tracking {
+    return { executor, dialect: this.dialect };
+  }
+
   private buildMigrationSequence(modules: ModuleMigrations[]): SequencedMigration[] {
     return buildMigrationSequence(modules);
   }
 
-  /** The recorded migrations (creates the tracking table if needed). */
-  private async applied(): Promise<AppliedMap> {
-    const executor = this.connected();
+  /**
+   * The recorded migrations (creates the tracking table if needed). Fails
+   * if a module's namespace changed since its migrations were applied.
+   */
+  private async applied(modules: ModuleMigrations[]): Promise<AppliedMap> {
+    const tracking = this.tracking();
 
-    await ensureTrackingTable(executor, this.dialect);
+    await ensureTrackingTable(tracking);
 
-    return appliedMigrations(executor);
+    const applied = await appliedMigrations(tracking);
+
+    checkNamespaces(modules, applied);
+
+    return applied;
   }
 
   /** Not yet applied, in sequence order. */
@@ -192,16 +216,16 @@ export abstract class DbDriver {
   }
 
   /** Runs `down` for each migration, newest first, and forgets them. */
-  private async revert(items: SequencedMigration[]): Promise<PlannedMigration[]> {
+  private async revert(modules: ModuleMigrations[], items: SequencedMigration[]): Promise<PlannedMigration[]> {
     const executor = this.connected();
     const reverted: PlannedMigration[] = [];
 
     for (const item of [...items].reverse()) {
-      const planned = await this.plan(item, 'down');
+      const planned = await this.plan(modules, item, 'down');
 
       await executor.transaction().execute(async (trx) => {
         await runStatements(trx, planned.statements);
-        await forgetApplied(trx, item.module, item.migration);
+        await forgetApplied(this.tracking(trx), item.module, item.migration);
       });
 
       reverted.push(planned);
@@ -210,8 +234,12 @@ export abstract class DbDriver {
     return reverted;
   }
 
-  /** Records the migration's operations and compiles them to native SQL. */
-  private async plan(item: SequencedMigration, direction: 'up' | 'down'): Promise<PlannedMigration> {
+  /** Records the migration's operations and compiles them to native SQL, in the module's namespace. */
+  private async plan(
+    modules: ModuleMigrations[],
+    item: SequencedMigration,
+    direction: 'up' | 'down',
+  ): Promise<PlannedMigration> {
     const run = direction === 'up' ? item.migration.up : item.migration.down;
 
     if (!run) {
@@ -219,16 +247,49 @@ export abstract class DbDriver {
     }
 
     const operations = await recordOperations(run.bind(item.migration));
-    const executor = this.connected();
+
+    const context = {
+      executor: this.connected(),
+      dialect: this.dialect,
+      namespace: namespaceOf(modules, item.module),
+      namespaceOf: (module: string) => namespaceOf(modules, module, `${item.module}/${item.migration.id}`),
+    };
 
     return {
       module: item.module,
       id: item.migration.id,
       version: item.migration.version,
-      statements: operations.map((operation) =>
-        compileOperation(executor, this.dialect, operation),
-      ),
+      statements: operations.map((operation) => compileOperation(context, operation)),
     };
+  }
+}
+
+/** A module's namespace; `from` names the migration that refers to it, for the error. */
+function namespaceOf(modules: ModuleMigrations[], module: string, from?: string): string {
+  const found = modules.find((candidate) => candidate.name === module);
+
+  if (!found) {
+    throw new Error(`${from ?? 'A migration'} references the module ${module}, which isn't installed.`);
+  }
+
+  return found.namespace;
+}
+
+/**
+ * A module's tables stay where they were created: if its namespace changed
+ * since, the runner can't know whether to move them, so it refuses.
+ */
+function checkNamespaces(modules: ModuleMigrations[], applied: AppliedMap): void {
+  for (const migration of applied.values()) {
+    const module = modules.find((candidate) => candidate.name === migration.module);
+
+    if (!module || module.namespace === migration.namespace) continue;
+
+    throw new Error(
+      `${module.name} now uses the namespace "${module.namespace}", but its tables were created in ` +
+        `"${migration.namespace}". Move them (e.g. rename the schema) and update tradk.migrations, ` +
+        'or change the namespace back.',
+    );
   }
 }
 

@@ -23,6 +23,7 @@ import {
   type TableOf,
 } from '../tableClass.js';
 import type { RelationTarget } from '../relations.js';
+import { tableSource } from '../namespaces.js';
 import {
   aliasedColumns,
   buildRow,
@@ -390,10 +391,7 @@ export class Query<
       sources.map((s) => s.table),
     );
 
-    const from = (s: SourceConfig) => {
-      const name = getTableName(s.table);
-      return s.alias === name ? name : `${name} as ${s.alias}`;
-    };
+    const from = (s: SourceConfig) => tableSource(this.runtime.dialect, s.table, s.alias);
 
     let query: any = this.runtime.executor.selectFrom(from(sources[0]!));
     for (const source of sources.slice(1)) {

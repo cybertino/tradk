@@ -5,7 +5,8 @@ import { loadDbLibrary, loadModule, type LoadedModule } from './loadModule.js';
 import type { PackageJson } from './packageJson.js';
 import { NO_RENAMES, possibleRenames, type Renames } from './renames.js';
 import { diffSchemas, type SchemaChange } from './schemaDiff.js';
-import { tablesSchema } from './tableSchema.js';
+import { loadDependencyModules } from './loadApp.js';
+import { tableOwners, tablesSchema } from './tableSchema.js';
 
 /** Decides which dropped + added tables and columns are renames (e.g. by asking). */
 export type ResolveRenames = (current: Schema, desired: Schema) => Promise<Renames>;
@@ -27,13 +28,14 @@ export async function moduleSchemaChanges(
   const db = await loadDbLibrary(moduleDir);
 
   const current = await db.replayMigrations(builtMigrations(module, migrationsDir));
-  const desired = tablesSchema(db, Object.values(module.tables ?? {}));
+  const owners = tableOwners(db, await loadDependencyModules(moduleDir));
+  const desired = tablesSchema(db, Object.values(module.tables ?? {}), owners);
 
-  const renames = resolveRenames ? await resolveRenames(current, desired.schema) : NO_RENAMES;
-  const renameNotes = resolveRenames ? [] : possibleRenames(current, desired.schema);
-  const diff = diffSchemas(db, current, desired.schema, renames);
+  const renames = resolveRenames ? await resolveRenames(current, desired) : NO_RENAMES;
+  const renameNotes = resolveRenames ? [] : possibleRenames(current, desired);
+  const diff = diffSchemas(db, current, desired, renames);
 
-  return { changes: diff.changes, notes: [...desired.notes, ...renameNotes, ...diff.notes] };
+  return { changes: diff.changes, notes: [...renameNotes, ...diff.notes] };
 }
 
 /**

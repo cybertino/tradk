@@ -1,16 +1,16 @@
-import { defineModule } from './tools/module.js';
+import { defineFn, defineModule } from '@tradk/module';
 
-import { FnContext } from './tools/types.js';
 import Products from './tables/products.js';
 import ProductCategories from './tables/productCategories.js';
 
 export default defineModule({
+  name: 'catalog',
   tables: {
     Products,
     ProductCategories,
   },
   functions: {
-    createProduct: (_context: FnContext, _value: string) => {},
-    createProductCategory: (_context: FnContext, _value: string) => {},
+    createProduct: defineFn((_context, _value: string) => {}),
+    createProductCategory: defineFn((_context, _value: string) => {}),
   },
 });

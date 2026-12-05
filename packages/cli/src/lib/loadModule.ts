@@ -7,6 +7,7 @@ import type { PackageJson } from './packageJson.js';
 
 /** What the CLI reads from a module definition. */
 export interface LoadedModule {
+  name?: string;
   tables?: Record<string, unknown>;
   migrations?: MigrationList;
 }

@@ -1,3 +1,5 @@
-# Under construction
+# @tradk/module
 
-Source of this is temporarily lives in @tradk/core/tools
+Defines modules: `defineModule({ tables, functions, migrations, routes })`,
+the function context (`FnContext`, `use()`), and hooks (`addHookTo()`, not
+implemented yet).

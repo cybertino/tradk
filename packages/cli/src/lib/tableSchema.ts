@@ -6,6 +6,7 @@ import type {
   MigrationConstraint,
   MigrationForeignKey,
   MigrationIndex,
+  GeneratedValue,
   ReferenceAction,
   Schema,
   SchemaTable,
@@ -29,21 +30,65 @@ const LITERAL_TYPES = ['string', 'number', 'boolean'];
  * The schema the module's table classes describe, in the same shape the
  * migrations build (so the two can be compared). Constraint names follow
  * the convention in `constraintName()`.
+ *
+ * `owners` maps the tables of the modules it depends on to their package
+ * names (see `tableOwners()`), for foreign keys to those tables.
  */
 export function tablesSchema(
   db: DbLibrary,
   tableClasses: unknown[],
-): { schema: Schema; notes: string[] } {
+  owners: TableOwners = new Map(),
+): Schema {
   const schema: Schema = new Map();
-  const notes: string[] = [];
+  const tables = uniqueTables(db, tableClasses);
+  const moduleOf = (target: AnyTable) => owningModule(db, tables, owners, target);
 
-  for (const table of uniqueTables(db, tableClasses)) {
-    const context = describeTable(db, table);
+  for (const table of tables) {
+    const context = describeTable(db, table, moduleOf);
 
-    schema.set(context.name, schemaTable(db, context, notes));
+    schema.set(context.name, schemaTable(db, context));
   }
 
-  return { schema, notes };
+  return schema;
+}
+
+/** The package name of the module each table belongs to. */
+export type TableOwners = Map<AnyTable, string>;
+
+/** The tables of the given modules (by package name), for `tablesSchema()`. */
+export function tableOwners(
+  db: DbLibrary,
+  modules: { name: string; module: { tables?: Record<string, unknown> } }[],
+): TableOwners {
+  const owners: TableOwners = new Map();
+
+  for (const { name, module } of modules) {
+    for (const table of uniqueTables(db, Object.values(module.tables ?? {}))) {
+      owners.set(table, name);
+    }
+  }
+
+  return owners;
+}
+
+/** Undefined for the module's own tables; otherwise the owning module's package name. */
+function owningModule(
+  db: DbLibrary,
+  ownTables: AnyTable[],
+  owners: TableOwners,
+  table: AnyTable,
+): string | undefined {
+  if (ownTables.includes(table)) return undefined;
+
+  const owner = owners.get(table);
+
+  if (owner) return owner;
+
+  throw new Error(
+    `A foreign key references "${db.getTableName(table)}", which isn't one of the module's tables ` +
+      'or a table of a module it depends on. Add the table to its module\'s `tables`, ' +
+      'and that module to the dependencies.',
+  );
 }
 
 /** What the builders below need to know about one table. */
@@ -52,9 +97,14 @@ interface TableContext {
   name: string;
   config: TableConfig;
   columns: AnyColumn[];
+  moduleOf(table: AnyTable): string | undefined;
 }
 
-function describeTable(db: DbLibrary, table: AnyTable): TableContext {
+function describeTable(
+  db: DbLibrary,
+  table: AnyTable,
+  moduleOf: TableContext['moduleOf'],
+): TableContext {
   const config = db.getTableConfig(table);
 
   return {
@@ -62,13 +112,14 @@ function describeTable(db: DbLibrary, table: AnyTable): TableContext {
     name: db.getTableName(table),
     config,
     columns: Object.values(config.columns as Record<string, AnyColumn>),
+    moduleOf,
   };
 }
 
-function schemaTable(db: DbLibrary, context: TableContext, notes: string[]): SchemaTable {
+function schemaTable(db: DbLibrary, context: TableContext): SchemaTable {
   return {
     name: context.name,
-    columns: context.columns.map((column) => migrationColumn(context, column, notes)),
+    columns: context.columns.map((column) => migrationColumn(context, column)),
     primaryKey: primaryKey(context),
     unique: uniqueConstraints(context),
     indexes: indexes(context),
@@ -83,7 +134,6 @@ function schemaTable(db: DbLibrary, context: TableContext, notes: string[]): Sch
 function migrationColumn(
   context: TableContext,
   column: AnyColumn,
-  notes: string[],
 ): MigrationColumn {
   const definition: MigrationColumn = { name: column.name, type: column.config.type };
 
@@ -93,15 +143,25 @@ function migrationColumn(
 
   if (value === undefined) return definition;
 
-  if (value === null || LITERAL_TYPES.includes(typeof value)) {
-    definition.default = value as MigrationColumn['default'];
-  } else {
-    notes.push(
-      `${context.name}.${column.name}: its default is an SQL expression, which isn't generated yet. Add it by hand.`,
-    );
-  }
+  definition.default = migrationDefault(context, column, value);
 
   return definition;
+}
+
+/** A literal, or a generated default (`randomUuid()`, `now()`) as `{ generate }`. */
+function migrationDefault(context: TableContext, column: AnyColumn, value: unknown): MigrationColumn['default'] {
+  if (value === null || LITERAL_TYPES.includes(typeof value)) {
+    return value as MigrationColumn['default'];
+  }
+
+  if (typeof value === 'object' && 'generate' in value) {
+    return { generate: (value as { generate: GeneratedValue }).generate };
+  }
+
+  throw new Error(
+    `${context.name}.${column.name}: unsupported database default. Use a literal, randomUuid() or now(), ` +
+      'or compute it in the app with .default(() => ...).',
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -192,11 +252,13 @@ function foreignKeyDefinition(
   if (!targetTable) return undefined;
 
   const columns = names(source.columns);
+  const module = context.moduleOf(targetTable);
+  const references = { table: db.getTableName(targetTable), columns: names(source.target) };
 
   return {
     name: constraintName(context.name, columns, 'fkey'),
     columns,
-    references: { table: db.getTableName(targetTable), columns: names(source.target) },
+    references: module ? { module, ...references } : references,
     onDelete: source.onDelete,
     onUpdate: source.onUpdate,
   };

@@ -1,4 +1,5 @@
 import type { DbRuntime } from '../dialect.js';
+import { tableRef } from '../namespaces.js';
 import type {
   AnyColumn,
   ColumnsOf,
@@ -175,7 +176,7 @@ function buildInsert(runtime: DbRuntime, config: InsertConfig) {
   const { table, values, onConflict, returning } = config;
   const columns = getTableColumns(table);
 
-  // Columns not given get their app-side default (`$defaultFn`).
+  // Columns not given get their app-side default (`.default(() => ...)`).
   const rows = values.map((row) =>
     encodeRow(
       table,
@@ -186,7 +187,9 @@ function buildInsert(runtime: DbRuntime, config: InsertConfig) {
     ),
   );
 
-  let query: any = runtime.executor.insertInto(getTableName(table)).values(rows);
+  // Inserts can't be aliased; `returning` still reads `products.id` because
+  // the dialect keeps the plain name inside its schema.
+  let query: any = runtime.executor.insertInto(tableRef(runtime.dialect, table)).values(rows);
 
   if (onConflict) {
     const target = onConflict.target
@@ -258,7 +261,7 @@ export class UpsertBuilder<TTable extends AnyTable> {
  *
  * By default the conflict target is the primary key and every column you
  * passed (except the target) is updated from the new row. Change either
- * with `.on()` / `.update()`. Columns with `$onUpdateFn` are refreshed too.
+ * with `.on()` / `.update()`. Columns with `.onUpdate()` are refreshed too.
  */
 export class UpsertQuery<
   TTable extends AnyTable,
@@ -349,7 +352,7 @@ export class UpsertQuery<
         .filter(([key, column]) => passed.has(key) && !target.includes(column))
         .map(([, column]) => column);
 
-    // `col = excluded.col` for each updated column, plus `$onUpdateFn` values.
+    // `col = excluded.col` for each updated column, plus `.onUpdate()` values.
     const excluded = aliasedColumns(table, 'excluded');
     const set: Record<string, unknown> = {};
     for (const column of update) {

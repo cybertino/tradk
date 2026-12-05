@@ -13,13 +13,14 @@ export interface ModulePackage {
 /** Finds the package.json above `url` (a file inside the module, e.g. `import.meta.url`). */
 export function modulePackage(url: string): ModulePackage {
   const dir = packageDir(dirname(fileURLToPath(url)));
-  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
+  const file = join(dir, 'package.json');
+  const pkg = JSON.parse(readFileSync(file, 'utf8')) as {
     name?: string;
     version?: string;
   };
 
   if (!pkg.name || !pkg.version) {
-    throw new Error(`${join(dir, 'package.json')} needs a "name" and a "version".`);
+    throw new Error(`${file} needs a "name" and a "version".`);
   }
 
   return {

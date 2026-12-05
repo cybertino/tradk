@@ -1,14 +1,18 @@
 import type { Migration } from '../migration.js';
+import { checkNamespace } from '../namespaces.js';
 
 /**
- * One installed module's migrations, as passed to `DbDriver.applyMigrations()`.
- * A module's `defineMigrations(...)` (its `MigrationList`) is one.
+ * One installed module's migrations, as passed to `DbDriver.applyMigrations()`:
+ * its `defineMigrations(...)` (`MigrationList`), and its module name as the
+ * namespace.
  */
 export interface ModuleMigrations {
   /** The module's package name, e.g. `'@vendor/crm'`. */
   name: string;
   /** The installed version of the module, e.g. `'2.1.4'`. */
   version: string;
+  /** Where the module's tables live: the module's name (see `namespaces.ts`). */
+  namespace: string;
   migrations: readonly Migration[];
   /**
    * The module being developed in this project. Only its unreleased
@@ -58,13 +62,25 @@ export function buildMigrationSequence(modules: ModuleMigrations[]): SequencedMi
 
 function indexModules(modules: ModuleMigrations[]): Map<string, ModuleMigrations> {
   const byName = new Map<string, ModuleMigrations>();
+  const byNamespace = new Map<string, string>();
 
   for (const module of modules) {
     if (byName.has(module.name)) {
       throw new Error(`Module "${module.name}" is listed twice.`);
     }
 
+    checkNamespace(module.namespace, module.name);
+
+    const other = byNamespace.get(module.namespace);
+
+    if (other) {
+      throw new Error(
+        `Modules "${other}" and "${module.name}" are both named "${module.namespace}".`,
+      );
+    }
+
     byName.set(module.name, module);
+    byNamespace.set(module.namespace, module.name);
   }
 
   return byName;

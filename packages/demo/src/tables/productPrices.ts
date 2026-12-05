@@ -1,4 +1,4 @@
-import { Table, index, uuid, string, decimal, date } from '@tradk/db';
+import { Table, index, randomUuid, uuid, string, decimal, date } from '@tradk/db';
 
 /**
  * Cases:
@@ -8,7 +8,7 @@ import { Table, index, uuid, string, decimal, date } from '@tradk/db';
  * - composite index, in `constraints()`
  */
 export default class extends Table('product_prices') {
-  id = uuid().primaryKey().$defaultFn(() => crypto.randomUUID());
+  id = uuid().primaryKey().default(randomUuid());
   sku = string().notNull();
   amount = decimal({ precision: 12, scale: 2 }).notNull();
   validFrom = date().notNull();

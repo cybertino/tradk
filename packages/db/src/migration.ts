@@ -22,6 +22,7 @@
  */
 
 import type { ColumnType } from './columnTypes.js';
+import type { DbGenerated } from './generatedDefaults.js';
 import type { ReferenceAction } from './columnSchema.js';
 import { modulePackage, type ModulePackage } from './migrations/modulePackage.js';
 
@@ -35,8 +36,8 @@ export interface MigrationColumn {
   /** Generic column type, e.g. `{ kind: 'string', length: 64 }`. */
   type: ColumnType;
   notNull?: boolean;
-  /** Database default (a literal value). */
-  default?: string | number | boolean | null;
+  /** Database default: a literal value, or one the database generates (`{ generate: 'uuid' }`). */
+  default?: string | number | boolean | null | Pick<DbGenerated, 'generate'>;
 }
 
 export interface MigrationConstraint {
@@ -55,7 +56,12 @@ export interface MigrationIndex extends MigrationConstraint {
 }
 
 export interface MigrationForeignKey extends MigrationConstraint {
-  references: { table: string; columns: string[] };
+  /**
+   * The referenced table. `module` is the package of another module whose
+   * table it is (its namespace is looked up when the migration runs);
+   * left out for the module's own tables.
+   */
+  references: { module?: string; table: string; columns: string[] };
   onDelete?: ReferenceAction;
   onUpdate?: ReferenceAction;
 }
@@ -64,7 +70,7 @@ export interface MigrationForeignKey extends MigrationConstraint {
 export interface MigrationColumnChanges {
   type?: ColumnType;
   notNull?: boolean;
-  /** New database default (a literal value). */
+  /** New database default. */
   default?: MigrationColumn['default'];
   /** Removes the default. */
   dropDefault?: true;

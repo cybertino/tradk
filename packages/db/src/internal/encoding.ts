@@ -183,7 +183,7 @@ export function selectionOf(fields: FlatField[]) {
 /**
  * Maps `{ key: value }` (column keys) to `{ db_name: encoded }`, rejecting
  * unknown keys. `fill` adds values for columns that weren't given (e.g.
- * `$defaultFn` on insert, `$onUpdateFn` on update).
+ * `.default(() => ...)` on insert, `.onUpdate(() => ...)` on update).
  */
 export function encodeRow(
   table: AnyTable,

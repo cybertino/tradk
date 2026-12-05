@@ -1,4 +1,5 @@
 import type { DbRuntime } from '../dialect.js';
+import { tableSource } from '../namespaces.js';
 import type {
   ColumnsOf,
   CompiledQuery,
@@ -118,7 +119,7 @@ export class UpdateQuery<
     const { table, set, where, returning } = this.config;
     const columns = getTableColumns(table);
 
-    // Columns not given get their app-side update value (`$onUpdateFn`).
+    // Columns not given get their app-side update value (`.onUpdate(() => ...)`).
     const values = encodeRow(
       table,
       columns,
@@ -131,7 +132,7 @@ export class UpdateQuery<
     }
 
     let query: any = this.runtime.executor
-      .updateTable(getTableName(table) as string)
+      .updateTable(tableSource(this.runtime.dialect, table))
       .set(values as any);
     if (where) query = query.where((eb: any) => where.build(eb, this.runtime));
 

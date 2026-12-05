@@ -1,7 +1,8 @@
 import type { Method } from '@tradk/api/internal';
 
-import type { AppContext, ContextProvider } from './context.js';
-import type { RawHandler, RawRequest, RouteHandler } from './implement.js';
+import type { AppContext, RouteHandler } from '@tradk/module';
+import type { ContextProvider } from './context.js';
+import { runRoute, type RawHandler, type RawRequest } from './runRoute.js';
 import {
   internalErrorResponse,
   reservedErrorResponse,
@@ -16,10 +17,10 @@ async function routeNotFound(): Promise<RawResponse> {
  * An HTTP server for tradk routes. Each framework package provides one
  * (e.g. `FastifyServer`) by implementing the protected methods; everything
  * that must behave the same across frameworks (validation, the error
- * envelope, unknown paths) lives here and in `implement()`.
+ * envelope, unknown paths) lives here and in `runRoute()`.
  *
  *   const server = useFastify({ port: 3000 });
- *   server.register(implement(getUser, async ({ params, error }) => ...));
+ *   server.register(handleRoute(getUser, async ({ params, error }) => ...));
  *   await server.start();
  */
 export abstract class HttpServer {
@@ -110,9 +111,9 @@ export abstract class HttpServer {
       throw new Error('The server has already started');
     }
 
-    for (const { route, handle } of this.handlers.values()) {
-      this.addRoute(route.method, route.path, async (request) =>
-        handle(await this.withContext(request)),
+    for (const handler of this.handlers.values()) {
+      this.addRoute(handler.route.method, handler.route.path, async (request) =>
+        runRoute(handler, await this.withContext(request)),
       );
     }
 

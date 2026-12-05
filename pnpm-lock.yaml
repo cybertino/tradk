@@ -29,18 +29,21 @@ importers:
       '@tradk/app':
         specifier: workspace:*
         version: link:../../packages/app
-      '@tradk/demo-module':
-        specifier: workspace:*
-        version: link:../../packages/demo
       '@tradk/fastify':
         specifier: workspace:*
         version: link:../../packages/fastify
+      '@tradk/module':
+        specifier: workspace:*
+        version: link:../../packages/module
       '@tradk/postgres':
         specifier: workspace:*
         version: link:../../packages/postgres
       '@tradk/server':
         specifier: workspace:*
         version: link:../../packages/server
+      '@tradk/shop':
+        specifier: workspace:*
+        version: link:../../packages/shop
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
@@ -115,6 +118,9 @@ importers:
       '@tradk/db':
         specifier: workspace:*
         version: link:../db
+      '@tradk/module':
+        specifier: workspace:*
+        version: link:../module
       '@tradk/postgres':
         specifier: workspace:*
         version: link:../postgres
@@ -131,6 +137,9 @@ importers:
       '@tradk/api':
         specifier: workspace:*
         version: link:../api
+      '@tradk/module':
+        specifier: workspace:*
+        version: link:../module
       '@tradk/server':
         specifier: workspace:*
         version: link:../server
@@ -144,12 +153,15 @@ importers:
 
   packages/module:
     dependencies:
+      '@tradk/api':
+        specifier: workspace:*
+        version: link:../api
       '@tradk/db':
         specifier: workspace:*
         version: link:../db
-      '@tradk/server':
-        specifier: workspace:*
-        version: link:../server
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       typescript:
         specifier: ^6.0.3
@@ -179,10 +191,38 @@ importers:
       '@tradk/api':
         specifier: workspace:*
         version: link:../api
+      '@tradk/module':
+        specifier: workspace:*
+        version: link:../module
       zod:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/shop:
+    dependencies:
+      '@tradk/api':
+        specifier: workspace:^
+        version: link:../api
+      '@tradk/db':
+        specifier: workspace:*
+        version: link:../db
+      '@tradk/module':
+        specifier: workspace:*
+        version: link:../module
+      '@tradk/postgres':
+        specifier: workspace:*
+        version: link:../postgres
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@tradk/cli':
+        specifier: workspace:*
+        version: link:../cli
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
