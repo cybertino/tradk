@@ -1,5 +1,7 @@
 import { defineModule } from '@tradk/module';
 
+import { routeContext } from './routeContext.js';
+
 import { Products } from './tables/products.table.js';
 import { Facets } from './tables/facets.table.js';
 import { FacetValues } from './tables/facetValues.table.js';
@@ -19,4 +21,5 @@ export default defineModule({
     createProduct,
   },
   migrations,
+  routeContext,
 });

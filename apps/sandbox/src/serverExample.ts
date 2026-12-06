@@ -1,14 +1,10 @@
-import { useFastify } from '@tradk/fastify';
-import { handleRoute } from '@tradk/module';
+import { defineModule, defineRouteContext } from '@tradk/module';
+import { z } from 'zod';
 
 import { createUser, getUser, importUsers } from './apiExamples.js';
 
-// Context fields this app adds for its handlers (filled by `context` in `createServer` below)
-declare module '@tradk/module' {
-  interface AppContext {
-    requestId: string;
-  }
-}
+// The app's own routes are a small module; this is what they need from each request
+const routeContext = defineRouteContext({ requestId: z.string() });
 
 interface StoredUser {
   id: string;
@@ -20,7 +16,7 @@ const users = new Map<string, StoredUser>([
   ['1', { id: '1', name: 'Ada', email: 'ada@example.com' }],
 ]);
 
-export const getUserHandler = handleRoute(getUser, ({ params, headers, requestId, error }) => {
+export const getUserHandler = routeContext.handleRoute(getUser, ({ params, headers, requestId, error }) => {
   console.log(`[${requestId}] getUser from ${headers['user-agent']}`);
 
   const user = users.get(params.id);
@@ -32,7 +28,7 @@ export const getUserHandler = handleRoute(getUser, ({ params, headers, requestId
   return { id: user.id, name: user.name };
 });
 
-export const createUserHandler = handleRoute(createUser, ({ body, error }) => {
+export const createUserHandler = routeContext.handleRoute(createUser, ({ body, error }) => {
   const taken = [...users.values()].some((user) => user.email === body.email);
 
   if (taken) {
@@ -47,7 +43,7 @@ export const createUserHandler = handleRoute(createUser, ({ body, error }) => {
 });
 
 // Several success statuses: the handler returns `{ status, body }`
-export const importUsersHandler = handleRoute(importUsers, ({ body }) => {
+export const importUsersHandler = routeContext.handleRoute(importUsers, ({ body }) => {
   const rows = body.csv.split('\n').slice(1);
 
   if (rows.length > 100) {
@@ -57,10 +53,8 @@ export const importUsersHandler = handleRoute(importUsers, ({ body }) => {
   return { status: 200, body: { imported: rows.length } };
 });
 
-export function createServer(port?: number) {
-  return useFastify({
-    port,
-    // Native request → handler context (e.g. `user: request.user` set by an auth plugin)
-    context: (request) => ({ requestId: request.id }),
-  }).register(getUserHandler, createUserHandler, importUsersHandler);
-}
+export default defineModule({
+  name: 'examples',
+  routeContext,
+  routes: [getUserHandler, createUserHandler, importUsersHandler],
+});

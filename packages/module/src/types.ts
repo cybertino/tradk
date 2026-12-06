@@ -1,4 +1,5 @@
 import type { AnyTableClass, DbContext, MigrationList } from '@tradk/db';
+import type { ContextShape, ContextValues, RouteContext } from './routeContext.js';
 import type { RouteHandler } from './routes.js';
 
 /** What module functions get from the app: one per request (or job). */
@@ -26,6 +27,7 @@ declare const fnBrand: unique symbol;
 export interface IModule<
   T extends Record<string, AnyTableClass>,
   F extends Record<string, Fn>,
+  S extends ContextShape = {},
 > {
   /**
    * The module's short name, e.g. `'shop'`: lowercase letters, digits and
@@ -39,9 +41,30 @@ export interface IModule<
   migrations?: MigrationList;
   /** The routes it serves (`handleRoute(route, handler)`), by the app's server. */
   routes?: RouteHandler[];
+  /** What its routes need from the request (`defineRouteContext({...})`), provided by the app. */
+  routeContext?: RouteContext<S>;
 }
 
-export type AnyModule = IModule<Record<string, AnyTableClass>, Record<string, Fn>>;
+export type AnyModule = IModule<Record<string, AnyTableClass>, Record<string, Fn>, any>;
+
+/** The route context values a module needs (`{}` without `routeContext`). */
+export type ModuleRouteContext<M> = M extends IModule<any, any, infer S> ? ContextValues<S> : {};
+
+type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
+  value: infer I,
+) => void
+  ? I
+  : never;
+
+/**
+ * What the app's `routeContext` returns for the modules: every key any of
+ * them needs (same keys merged), each value possibly `undefined`.
+ */
+export type RouteContextFor<M extends readonly AnyModule[]> = Provided<
+  UnionToIntersection<ModuleRouteContext<M[number]>>
+>;
+
+type Provided<C> = { [K in keyof C]-?: C[K] | undefined };
 
 /** A module, as the app takes it (`createApp({ modules: [...] })`). */
 export type TradkModule = AnyModule;

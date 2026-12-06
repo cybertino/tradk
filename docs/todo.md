@@ -184,10 +184,27 @@ the package's default export. Other modules reach its tables and functions
 with `use(module)` (migrations and routes are left out). Functions are
 defined with `defineFn((context, ...args) => ...)` and called without the
 context, which comes from `AsyncLocalStorage`: the app runs each module
-route in a context with the request's `db`.
+route in a context with the request's `db`. Functions get request data
+(the user, ...) as arguments.
+
+What a module's routes need from the request is its route context,
+`defineRouteContext({ user: z.object(...) })`; its `handleRoute()` is typed
+from it (every value may be `undefined`), and it can `extend()` a
+dependency's. The app provides it: `createApp({ routeContext: (request) =>
+...})`, typed from the server's native request and the modules (required
+only when a module needs something). Reusable checks are
+`routeContext.rule(...)`, applied with `routeContext.check(rule, ...)`,
+which narrows the values. An app's own routes are a small local module.
 
 - [ ] **Hooks**: `addHookTo(module).before/after` are no-ops. `defineFn`'s
       wrapper is where they'd run (every call goes through it).
+- [ ] **Express adapter** (`@tradk/express`): like `@tradk/fastify`; its
+      native request is `express.Request`, so `routeContext` reads
+      `req.user` (passport) and the like.
+- [ ] **Context rules**: `ContextRequiredError` (401) and `ForbiddenError`
+      (403) are the only built-in errors for rules; more (or a way for
+      modules to declare rule errors in route contracts, so clients see
+      them) when needed.
 - [ ] **`app.run(fn)`**: call module functions outside a request (seed
       scripts, jobs, tests, startup tasks), in a context with the app's `db`.
 - [ ] **Transactions**: a way to run a block of module calls in one

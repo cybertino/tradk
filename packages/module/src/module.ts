@@ -1,5 +1,6 @@
 import type { AnyTableClass } from '@tradk/db';
 import { currentContext } from './context.js';
+import type { ContextShape } from './routeContext.js';
 import type { AnyModule, Fn, FnBody, IModule, UsedModule } from './types.js';
 
 /**
@@ -10,7 +11,8 @@ import type { AnyModule, Fn, FnBody, IModule, UsedModule } from './types.js';
 export function defineModule<
   T extends Record<string, AnyTableClass> = {},
   F extends Record<string, Fn> = {},
->(defn: IModule<T, F>): IModule<T, F> {
+  S extends ContextShape = {},
+>(defn: IModule<T, F, S>): IModule<T, F, S> {
   for (const key of Object.keys(defn.tables ?? {})) {
     if (defn.functions && key in defn.functions) {
       throw new Error(

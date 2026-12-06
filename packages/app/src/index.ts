@@ -1,24 +1,45 @@
-import { bindNamespace, type DbContext, type DbDriver, type ModuleMigrations } from '@tradk/db';
-import type { RouteHandler, TradkModule } from '@tradk/module';
+import { bindNamespace, type DbDriver, type ModuleMigrations } from '@tradk/db';
+import type { RouteContextFor, RouteHandler, TradkModule } from '@tradk/module';
 import { runInContext } from '@tradk/module/internal';
 import type { HttpServer } from '@tradk/server';
 
-declare module '@tradk/module' {
-  interface AppContext {
-    /** The app's database, provided by the app for each request. */
-    db: DbContext;
-  }
-}
-
-export interface TradkAppOptions {
+/**
+ * `Req`: the server's native request type (e.g. `FastifyRequest`).
+ * `M`: the modules, whose route context the app has to provide.
+ */
+export type TradkAppOptions<Req = unknown, M extends readonly TradkModule[] = TradkModule[]> = {
   db: DbDriver;
   /** Serves the modules' routes (e.g. `useFastify({ port: 3000 })`); omit for an app without HTTP. */
-  server?: HttpServer;
-  modules: TradkModule[];
-}
+  server?: HttpServer<Req>;
+  modules: M;
+} & RouteContextOption<Req, M>;
 
-class TradkApp {
-  constructor(private readonly options: TradkAppOptions) {}
+/**
+ * `routeContext`: what the modules' routes need from each request
+ * (`defineRouteContext()` in the modules), read from the server's native
+ * request. Required when a module needs something; typed from the modules:
+ *
+ *   createApp({
+ *     server: useFastify({ setup }),
+ *     modules: [shop],
+ *     routeContext: (request) => ({ user: request.user }),
+ *   });
+ *
+ * A value may be `undefined` for a request (no logged-in user); the modules
+ * handle that.
+ */
+type RouteContextOption<Req, M extends readonly TradkModule[]> = [keyof RouteContextFor<M>] extends [never]
+  ? { routeContext?: never }
+  : unknown extends Req
+    ? { routeContext?: RouteContextProvider<Req, M> }
+    : { routeContext: RouteContextProvider<Req, M> };
+
+type RouteContextProvider<Req, M extends readonly TradkModule[]> = (
+  request: Req,
+) => RouteContextFor<M> | Promise<RouteContextFor<M>>;
+
+class TradkApp<Req, M extends readonly TradkModule[]> {
+  constructor(private readonly options: TradkAppOptions<Req, M>) {}
 
   /**
    * Connects to the database, applies the modules' pending migrations,
@@ -78,7 +99,10 @@ class TradkApp {
     }
 
     server.register(...this.routes());
-    server.provide(() => ({ db: this.options.db.createContext() }));
+    server.provide(async (request) => ({
+      ...(await this.options.routeContext?.(request)),
+      db: this.options.db.createContext(),
+    }));
 
     const url = await server.start();
 
@@ -92,11 +116,13 @@ class TradkApp {
   }
 
   private routes(): RouteHandler[] {
-    return this.options.modules.flatMap((module) => (module.routes ?? []).map(inFnContext));
+    return this.options.modules.flatMap((module) => module.routes ?? []).map(inFnContext);
   }
 }
 
-export function createApp(options: TradkAppOptions) {
+export function createApp<Req = unknown, const M extends readonly TradkModule[] = []>(
+  options: TradkAppOptions<Req, M>,
+) {
   return new TradkApp(options);
 }
 

@@ -77,6 +77,9 @@ export const RESERVED_CODES = [
   'HTTP_VALIDATION_ERROR',
   'HTTP_ROUTE_NOT_FOUND',
   'HTTP_INTERNAL_ERROR',
+  'HTTP_NOT_IMPLEMENTED',
+  'HTTP_UNAUTHORIZED',
+  'HTTP_FORBIDDEN',
 ] as const;
 
 export type ReservedCode = (typeof RESERVED_CODES)[number];

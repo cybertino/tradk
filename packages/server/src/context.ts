@@ -1,9 +1,5 @@
-import type { AppContext, RequestHeaders } from '@tradk/module';
-
 /**
- * Computes part of the context for one request (see `AppContext` in
- * `@tradk/module`).
+ * Computes the handlers' context for one request (the app's `db` and route
+ * context) from the framework's native request.
  */
-export type ContextProvider = (
-  headers: RequestHeaders,
-) => Partial<AppContext> | Promise<Partial<AppContext>>;
+export type ContextProvider<Req> = (request: Req) => Record<string, unknown> | Promise<Record<string, unknown>>;

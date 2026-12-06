@@ -17,13 +17,6 @@ declare module 'fastify' {
   }
 }
 
-// Handlers get `user` through `useFastify({ context })` (see src/index.ts)
-declare module '@tradk/module' {
-  interface AppContext {
-    user: User | undefined;
-  }
-}
-
 function bearerToken(authorization: string | undefined): string | undefined {
   const match = authorization?.match(/^Bearer (.+)$/);
 

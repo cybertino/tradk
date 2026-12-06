@@ -1,6 +1,6 @@
 import type { Method } from '@tradk/api/internal';
 
-import type { AppContext, RouteHandler } from '@tradk/module';
+import type { RouteHandler } from '@tradk/module';
 import type { ContextProvider } from './context.js';
 import { runRoute, type RawHandler, type RawRequest } from './runRoute.js';
 import {
@@ -22,28 +22,34 @@ async function routeNotFound(): Promise<RawResponse> {
  *   const server = useFastify({ port: 3000 });
  *   server.register(handleRoute(getUser, async ({ params, error }) => ...));
  *   await server.start();
+ *
+ * `Req` is the framework's native request type, which the app's
+ * `routeContext` reads (e.g. `FastifyRequest`).
  */
-export abstract class HttpServer {
-  private readonly handlers = new Map<string, RouteHandler>();
+export abstract class HttpServer<Req = unknown> {
+  /** @internal Type only: the native request type, for the app's `routeContext`. */
+  declare readonly __request?: Req;
 
-  private readonly providers: ContextProvider[] = [];
+  private readonly handlers = new Map<string, RouteHandler<object>>();
+
+  private readonly providers: ContextProvider<Req>[] = [];
 
   private mounted = false;
 
   /** Adds route handlers; must be called before `start()`. */
   register(...handlers: RouteHandler[]): this {
     for (const handler of handlers) {
-      this.add(handler);
+      this.add(handler as RouteHandler<object>);
     }
 
     return this;
   }
 
   /**
-   * Adds data to every handler's context (see `AppContext`), e.g. the app's `db`.
-   * Runs per request, after the adapter's own context; later providers win on conflicts.
+   * Adds to every handler's context, from the native request: the app's
+   * `db` and route context. Runs per request; later providers win on conflicts.
    */
-  provide(provider: ContextProvider): this {
+  provide(provider: ContextProvider<Req>): this {
     this.providers.push(provider);
 
     return this;
@@ -91,7 +97,7 @@ export abstract class HttpServer {
   // Internals
   // -------------------------------------------------------------------------
 
-  private add(handler: RouteHandler): void {
+  private add(handler: RouteHandler<object>): void {
     const { method, path } = handler.route;
     const key = `${method.toUpperCase()} ${path}`;
 
@@ -112,9 +118,7 @@ export abstract class HttpServer {
     }
 
     for (const handler of this.handlers.values()) {
-      this.addRoute(handler.route.method, handler.route.path, async (request) =>
-        runRoute(handler, await this.withContext(request)),
-      );
+      this.addRoute(handler.route.method, handler.route.path, (request) => this.run(handler, request));
     }
 
     this.setNotFoundHandler(routeNotFound);
@@ -122,13 +126,27 @@ export abstract class HttpServer {
     this.mounted = true;
   }
 
-  private async withContext(request: RawRequest): Promise<RawRequest> {
-    const context: Partial<AppContext> = { ...request.context };
+  private async run(handler: RouteHandler<object>, request: RawRequest): Promise<RawResponse> {
+    let context: Record<string, unknown>;
 
-    for (const provider of this.providers) {
-      Object.assign(context, await provider(request.headers));
+    try {
+      context = await this.contextFor(request);
+    } catch (error) {
+      console.error(error);
+
+      return internalErrorResponse();
     }
 
-    return { ...request, context };
+    return runRoute(handler, request, context);
+  }
+
+  private async contextFor(request: RawRequest): Promise<Record<string, unknown>> {
+    const context: Record<string, unknown> = {};
+
+    for (const provider of this.providers) {
+      Object.assign(context, await provider(request.native as Req));
+    }
+
+    return context;
   }
 }

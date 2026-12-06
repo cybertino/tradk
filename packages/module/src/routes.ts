@@ -1,23 +1,7 @@
 import type { ApiError, Route } from '@tradk/api';
 import type { ResponseAs, RouteErrors } from '@tradk/api/internal';
 import type { z } from 'zod';
-
-/**
- * Data every route handler receives besides its request, e.g. `db` (added
- * by `@tradk/app`) or the authenticated user. Packages and apps add fields
- * with declaration merging:
- *
- *   declare module '@tradk/module' {
- *     interface AppContext {
- *       user: User | undefined;
- *     }
- *   }
- *
- * The server fills them for each request; a declared field nobody provides
- * is `undefined`.
- */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface AppContext {}
+import type { FnContext } from './types.js';
 
 /** Request headers; names are lower-case. */
 export type RequestHeaders = Record<string, string | string[] | undefined>;
@@ -44,8 +28,14 @@ export type RaiseError<R extends Route> = <const C extends keyof RouteErrors<R> 
   ...args: ErrorArgs<RouteErrors<R>[C]>
 ) => ApiError<C>;
 
-export type HandlerContext<R extends Route> = HandlerRequest<R> &
-  AppContext & {
+/**
+ * What a handler receives: the parsed request, the app's context (`db`),
+ * `headers`, `error`, and its module's route context values `X`
+ * (see `defineRouteContext()`).
+ */
+export type HandlerContext<R extends Route, X = {}> = HandlerRequest<R> &
+  FnContext &
+  X & {
     headers: RequestHeaders;
     error: RaiseError<R>;
   };
@@ -54,14 +44,18 @@ export type HandlerContext<R extends Route> = HandlerRequest<R> &
  * Returns the response body (or `{ status, body }` when the route declares several
  * success statuses). Bodies are typed with the schemas' input, i.e. before any transform.
  */
-export type Handler<R extends Route> = (
-  context: HandlerContext<R>,
+export type Handler<R extends Route, X = {}> = (
+  context: HandlerContext<R, X>,
 ) => ResponseAs<R, 'input'> | Promise<ResponseAs<R, 'input'>>;
 
-/** A route and the function that handles it, as `handleRoute()` returns it. */
-export interface RouteHandler<R extends Route = Route> {
-  readonly route: R;
-  readonly handler: Handler<R>;
+/**
+ * A route and the function that handles it, as `handleRoute()` returns it.
+ * `X` is what the handler needs from the server besides the request; only a
+ * server that provides it accepts the handler.
+ */
+export interface RouteHandler<X = {}> {
+  readonly route: Route;
+  readonly handler: Handler<Route, X>;
 }
 
 /**
@@ -74,6 +68,9 @@ export interface RouteHandler<R extends Route = Route> {
  *     if (!product) throw error('NOT_FOUND');
  *     return product;
  *   });
+ *
+ * For values from the request (the logged-in user, ...), see
+ * `defineRouteContext()`.
  */
 export function handleRoute<R extends Route>(
   route: R,

@@ -6,7 +6,7 @@ import {
   type ResponseMap,
   type RouteErrors,
 } from '@tradk/api/internal';
-import type { AppContext, Handler, HandlerContext, RequestHeaders, RouteHandler } from '@tradk/module';
+import type { HandlerContext, RequestHeaders, RouteHandler } from '@tradk/module';
 import type { z } from 'zod';
 
 import {
@@ -22,8 +22,8 @@ export interface RawRequest {
   query: Record<string, unknown>;
   body: unknown;
   headers: RequestHeaders;
-  /** What the adapter and `server.provide()` computed for this request. */
-  context: Partial<AppContext>;
+  /** The framework's own request object (e.g. a `FastifyRequest`). */
+  native: unknown;
 }
 
 export type RawHandler = (request: RawRequest) => Promise<RawResponse>;
@@ -147,7 +147,11 @@ function resultToResponse(route: Route, result: unknown): RawResponse {
  * Runs a route handler for one request: validates the request against the
  * route's schemas first; what the handler returns or throws becomes the response.
  */
-export async function runRoute({ route, handler }: RouteHandler, request: RawRequest): Promise<RawResponse> {
+export async function runRoute(
+  { route, handler }: RouteHandler<object>,
+  request: RawRequest,
+  appContext: Record<string, unknown>,
+): Promise<RawResponse> {
   const parsed = parseRequest(route, request);
 
   if (parsed.issues.length > 0) {
@@ -156,12 +160,12 @@ export async function runRoute({ route, handler }: RouteHandler, request: RawReq
 
   try {
     const context = {
-      ...request.context,
+      ...appContext,
       ...parsed.data,
       headers: request.headers,
       error: errorRaiser(route),
-    } as HandlerContext<Route>;
-    const result = await (handler as Handler<Route>)(context);
+    } as unknown as HandlerContext<Route, object>;
+    const result = await handler(context);
 
     return resultToResponse(route, result);
   } catch (error) {

@@ -1,5 +1,4 @@
 import type { Method } from '@tradk/api/internal';
-import type { AppContext } from '@tradk/module';
 import { HttpServer, type RawHandler, type RawRequest, type RawResponse } from '@tradk/server';
 import Fastify, {
   type FastifyInstance,
@@ -7,14 +6,6 @@ import Fastify, {
   type FastifyRequest,
   type FastifyServerOptions,
 } from 'fastify';
-
-/**
- * Maps the native request to handler context, e.g. what an auth plugin set:
- * `(request) => ({ user: request.user })`.
- */
-export type FastifyContext = (
-  request: FastifyRequest,
-) => Partial<AppContext> | Promise<Partial<AppContext>>;
 
 export interface FastifyOptions {
   /** Defaults to 3000; 0 picks a free port. */
@@ -34,8 +25,6 @@ export interface FastifyOptions {
    * Hooks from your own plugins only reach the routes if the plugin is wrapped in `fastify-plugin`.
    */
   setup?: (fastify: FastifyInstance) => void | Promise<void>;
-  /** Adds to every handler's context from the native request (see `AppContext`). */
-  context?: FastifyContext;
 }
 
 /** Sends the body as JSON, so a string body is still valid JSON for the client. */
@@ -56,7 +45,7 @@ function send(reply: FastifyReply, response: RawResponse): FastifyReply {
  *   server.register(handleRoute(getUser, async ({ params }) => ...));
  *   await server.start();
  */
-export class FastifyServer extends HttpServer {
+export class FastifyServer extends HttpServer<FastifyRequest> {
   /** The underlying Fastify instance (prefer `setup` for configuring it). */
   readonly instance: FastifyInstance;
 
@@ -85,13 +74,13 @@ export class FastifyServer extends HttpServer {
       method: method.toUpperCase() as Uppercase<Method>,
       url: path,
       handler: async (request, reply) =>
-        send(reply, await handler(await this.toRawRequest(request))),
+        send(reply, await handler(this.toRawRequest(request))),
     });
   }
 
   protected setNotFoundHandler(handler: RawHandler): void {
     this.instance.setNotFoundHandler(async (request, reply) =>
-      send(reply, await handler(await this.toRawRequest(request))),
+      send(reply, await handler(this.toRawRequest(request))),
     );
   }
 
@@ -106,19 +95,17 @@ export class FastifyServer extends HttpServer {
     await this.instance.close();
   }
 
-  private async toRawRequest(request: FastifyRequest): Promise<RawRequest> {
-    const context = (await this.options.context?.(request)) ?? {};
-
+  private toRawRequest(request: FastifyRequest): RawRequest {
     return {
       params: (request.params ?? {}) as Record<string, string>,
       query: (request.query ?? {}) as Record<string, unknown>,
       body: request.body,
       headers: request.headers,
-      context,
+      native: request,
     };
   }
 }
 
-export function useFastify(options?: FastifyOptions) {
+export function useFastify(options?: FastifyOptions): FastifyServer {
   return new FastifyServer(options);
 }
