@@ -1,7 +1,9 @@
-import { createClient, route } from '@tradk/api';
+import { createClient, defineRoute } from '@tradk/api';
 import { z } from 'zod';
 
-export const getUser = route.get('/users/:id', {
+export const getUser = defineRoute({
+  method: 'get',
+  path: '/users/:id',
   params: z.object({ id: z.string() }),
   query: z.object({}),
   response: z.object({ id: z.string(), name: z.string() }),
@@ -12,7 +14,9 @@ export const getUser = route.get('/users/:id', {
 
 // Multiple success statuses: the client gets a `{ status, body }` union to narrow on.
 // 200 means the import finished synchronously, 202 means it was queued as a job.
-export const importUsers = route.post('/users/import', {
+export const importUsers = defineRoute({
+  method: 'post',
+  path: '/users/import',
   body: z.object({ csv: z.string() }),
   response: {
     200: z.object({ imported: z.number() }),
@@ -20,7 +24,9 @@ export const importUsers = route.post('/users/import', {
   },
 });
 
-export const createUser = route.post('/users', {
+export const createUser = defineRoute({
+  method: 'post',
+  path: '/users',
   body: z.object({ name: z.string(), email: z.string() }),
   response: { 201: z.object({ id: z.string(), name: z.string() }) },
   errors: {

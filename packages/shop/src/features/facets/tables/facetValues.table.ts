@@ -1,16 +1,4 @@
-import {
-  Table,
-  many,
-  uniqueIndex,
-  columnsOf,
-  randomUuid,
-  uuid,
-  string,
-  text,
-  decimal,
-  boolean,
-  one,
-} from '@tradk/db';
+import { Table, one, randomUuid, uuid, string, text } from '@tradk/db';
 
 import { Facets } from './facets.table.js';
 

@@ -117,30 +117,47 @@ type CheckErrorCodes<S> = S extends { errors: infer E }
     }
   : unknown;
 
-function define<M extends Method>(method: M) {
-  return <const P extends string, const S extends RouteSchemas>(
-    path: P,
-    schemas: S & NoInfer<CheckErrorCodes<S>>,
-  ): Route<M, P, S> => {
-    if (isResponseMap(schemas.response)) {
-      assertSuccessStatuses(schemas.response);
-    }
-
-    if (schemas.errors !== undefined) {
-      assertErrors(schemas.errors);
-    }
-
-    return { method, path, schemas };
-  };
+/** A route as written in `defineRoute()`: its method, path and schemas together. */
+export interface RouteDefinition extends RouteSchemas {
+  method: Method;
+  path: string;
 }
 
-export const route = {
-  get: define('get'),
-  post: define('post'),
-  put: define('put'),
-  patch: define('patch'),
-  delete: define('delete'),
+/** The schemas part of a definition (everything but method and path). */
+type SchemasOf<D extends RouteDefinition> = {
+  [K in Exclude<keyof D, 'method' | 'path'>]: D[K];
 };
+
+/**
+ * Declares a route's contract: shared by the server (`handleRoute()`) and
+ * the client.
+ *
+ *   export const createProduct = defineRoute({
+ *     method: 'post',
+ *     path: '/products',
+ *     body: z.object({ name: z.string() }),
+ *     response: z.object({ id: z.string() }),
+ *   });
+ */
+export function defineRoute<const D extends RouteDefinition>(
+  definition: D & NoInfer<CheckErrorCodes<D>>,
+): Route<D['method'], D['path'], SchemasOf<D>> {
+  const { method, path, ...schemas } = definition;
+
+  checkSchemas(schemas);
+
+  return { method, path, schemas } as Route<D['method'], D['path'], SchemasOf<D>>;
+}
+
+function checkSchemas(schemas: RouteSchemas): void {
+  if (isResponseMap(schemas.response)) {
+    assertSuccessStatuses(schemas.response);
+  }
+
+  if (schemas.errors !== undefined) {
+    assertErrors(schemas.errors);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Request typing
