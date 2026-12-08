@@ -43,7 +43,8 @@ class TradkApp<Req, M extends readonly TradkModule[]> {
 
   /**
    * Connects to the database, applies the modules' pending migrations,
-   * then starts the server with the modules' routes.
+   * then starts the server with the modules' routes, each under its
+   * module's name (`/shop/products`).
    */
   async start(): Promise<void> {
     this.checkModules();
@@ -115,8 +116,11 @@ class TradkApp<Req, M extends readonly TradkModule[]> {
     );
   }
 
+  /** The modules' routes, each under its module's name: `/shop/products`. */
   private routes(): RouteHandler[] {
-    return this.options.modules.flatMap((module) => module.routes ?? []).map(inFnContext);
+    return this.options.modules.flatMap((module) =>
+      (module.routes ?? []).map((handler) => inFnContext(underModule(module.name, handler))),
+    );
   }
 }
 
@@ -124,6 +128,13 @@ export function createApp<Req = unknown, const M extends readonly TradkModule[] 
   options: TradkAppOptions<Req, M>,
 ) {
   return new TradkApp(options);
+}
+
+/** The handler with its route's path under the module's name (`/products` → `/shop/products`). */
+function underModule(name: string, { route, handler }: RouteHandler): RouteHandler {
+  const path = route.path === '/' ? `/${name}` : `/${name}${route.path}`;
+
+  return { route: { ...route, path }, handler };
 }
 
 /** Runs the route's handler in a context for module functions, with the request's `db`. */

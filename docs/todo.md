@@ -196,6 +196,11 @@ only when a module needs something). Reusable checks are
 `routeContext.rule(...)`, applied with `routeContext.check(rule, ...)`,
 which narrows the values. An app's own routes are a small local module.
 
+The app serves each module's routes under its name: a contract's
+`path: '/products'` is `/shop/products`. Contracts don't know their module,
+so a client calls a module with its URL: `createClient(routes,
+'http://host/shop')`.
+
 - [ ] **Hooks**: `addHookTo(module).before/after` are no-ops. `defineFn`'s
       wrapper is where they'd run (every call goes through it).
 - [ ] **Express adapter** (`@tradk/express`): like `@tradk/fastify`; its

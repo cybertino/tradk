@@ -17,6 +17,7 @@ export default defineModule({
     ...facets.functions,
     ...products.functions,
   },
+  routes: [...products.routes],
   migrations,
   routeContext,
 });

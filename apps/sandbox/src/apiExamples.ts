@@ -6,7 +6,7 @@ export const getUser = defineRoute({
   path: '/users/:id',
   params: z.object({ id: z.string() }),
   query: z.object({}),
-  response: z.object({ id: z.string(), name: z.string() }),
+  response: { 200: z.object({ id: z.string(), name: z.string() }) },
   errors: {
     NOT_FOUND: 404,
   },
@@ -37,7 +37,8 @@ export const createUser = defineRoute({
 
 const api = createClient(
   { getUser, importUsers, createUser },
-  'http://localhost:3000',
+  // The `examples` module's routes are served under its name
+  'http://localhost:3000/examples',
 );
 
 async function exampleGetUser(): Promise<void> {

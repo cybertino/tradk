@@ -10,7 +10,6 @@ import {
 import {
   errorDetailsSchema,
   errorStatus,
-  normalizeResponse,
   type RequestOf,
   type ResponseOf,
   type Route,
@@ -162,7 +161,7 @@ async function resolveData<R extends Route>(
   route: R,
   res: Response,
 ): Promise<ResponseOf<R>> {
-  const schemas = normalizeResponse(route.schemas.response);
+  const schemas = route.schemas.response;
   const schema = schemas[res.status];
 
   if (schema === undefined) {

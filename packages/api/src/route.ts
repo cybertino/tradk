@@ -1,14 +1,14 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { RESERVED_PREFIX } from './errors.js';
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-/** Success statuses (2xx) mapped to their body schema; `null` means no body. */
+/**
+ * Success statuses (2xx) mapped to their body schema; `null` means no body:
+ * `{ 200: z.object(...) }`, `{ 204: null }`.
+ */
 export type ResponseMap = { [status: number]: z.ZodType | null };
-
-/** A single schema means `200`; a map declares one or more explicit 2xx statuses. */
-export type ResponseDef = z.ZodType | ResponseMap;
 
 /** An error's status (4xx/5xx), optionally with a schema for its `details`. */
 export type ErrorDef = number | { status: number; details?: z.ZodType };
@@ -20,7 +20,7 @@ export interface RouteSchemas {
   params?: z.ZodType;
   query?: z.ZodType;
   body?: z.ZodType;
-  response: ResponseDef;
+  response: ResponseMap;
   errors?: ErrorMap;
 }
 
@@ -34,16 +34,11 @@ export interface Route<
   schemas: S;
 }
 
-export function isResponseMap(def: ResponseDef): def is ResponseMap {
-  return !(def instanceof z.ZodType);
-}
-
-/** The response as a status map; a single schema becomes `{ 200: schema }`. */
-export function normalizeResponse(def: ResponseDef): ResponseMap {
-  return isResponseMap(def) ? def : { 200: def };
-}
-
 function assertSuccessStatuses(map: ResponseMap): void {
+  if (Object.getPrototypeOf(map) !== Object.prototype) {
+    throw new Error('Response must map statuses to schemas, e.g. { 200: z.object(...) }');
+  }
+
   const statuses = Object.keys(map).map(Number);
 
   if (statuses.length === 0) {
@@ -136,7 +131,7 @@ type SchemasOf<D extends RouteDefinition> = {
  *     method: 'post',
  *     path: '/products',
  *     body: z.object({ name: z.string() }),
- *     response: z.object({ id: z.string() }),
+ *     response: { 201: z.object({ id: z.string() }) },
  *   });
  */
 export function defineRoute<const D extends RouteDefinition>(
@@ -150,9 +145,7 @@ export function defineRoute<const D extends RouteDefinition>(
 }
 
 function checkSchemas(schemas: RouteSchemas): void {
-  if (isResponseMap(schemas.response)) {
-    assertSuccessStatuses(schemas.response);
-  }
+  assertSuccessStatuses(schemas.response);
 
   if (schemas.errors !== undefined) {
     assertErrors(schemas.errors);
@@ -208,13 +201,7 @@ type MapResponse<M extends ResponseMap, Side extends SchemaSide> =
     : Infer<M[Statuses<M>], Side>;
 
 export type ResponseAs<R extends Route, Side extends SchemaSide> =
-  R['schemas']['response'] extends infer D
-    ? D extends z.ZodType
-      ? Infer<D, Side>
-      : D extends ResponseMap
-        ? MapResponse<D, Side>
-        : never
-    : never;
+  MapResponse<R['schemas']['response'], Side>;
 
 /** What the client gets for a successful call (bodies after parsing). */
 export type ResponseOf<R extends Route> = ResponseAs<R, 'output'>;

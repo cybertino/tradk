@@ -5,5 +5,10 @@ import { Products } from '../tables/products.table.js';
 export type NewProduct = NewRowOf<typeof Products>;
 
 export const createProduct = defineFn(async ({ db }, params: NewProduct) => {
-  await db.insert(Products).values(params);
+  const [product] = await db
+    .insert(Products)
+    .values(params)
+    .returning((t) => ({ id: t.id }));
+
+  return product;
 });

@@ -2,7 +2,6 @@ import { ApiError, UnexpectedError, type Route } from '@tradk/api';
 import {
   errorDetailsSchema,
   errorStatus,
-  normalizeResponse,
   type ResponseMap,
   type RouteErrors,
 } from '@tradk/api/internal';
@@ -129,7 +128,7 @@ function variantResponse(route: Route, schemas: ResponseMap, result: unknown): R
 }
 
 function resultToResponse(route: Route, result: unknown): RawResponse {
-  const schemas = normalizeResponse(route.schemas.response);
+  const schemas = route.schemas.response;
   const statuses = Object.keys(schemas).map(Number);
 
   if (statuses.length > 1) {
