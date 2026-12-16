@@ -1,6 +1,7 @@
 import { eq, type DbContext, type RowOf } from '@tradk/db';
 
 import { found } from '../../shared/found.js';
+import { activeQuoteOf } from '../quotes/activeQuotes.js';
 import { Carts } from './tables/index.js';
 
 /**
@@ -15,4 +16,16 @@ export async function touchCart(db: DbContext, id: string): Promise<RowOf<typeof
     .returning();
 
   return found(cart, 'Cart', id);
+}
+
+/** `touchCart()` for changing what's in it, which can't be done while it's being paid. */
+export async function touchUnquotedCart(db: DbContext, id: string): Promise<RowOf<typeof Carts>> {
+  const cart = await touchCart(db, id);
+  const quote = await activeQuoteOf(db, id);
+
+  if (quote) {
+    throw new Error(`Cart "${id}" is being paid: quote "${quote.id}" has to be cancelled or expire first.`);
+  }
+
+  return cart;
 }

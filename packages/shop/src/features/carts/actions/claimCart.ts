@@ -4,7 +4,7 @@ import { defineAction } from '@tradk/framework';
 import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
 import { nextSortOrder } from '../cartItems.js';
 import { CartItems, Carts } from '../tables/index.js';
-import { touchCart } from '../touchCart.js';
+import { touchCart, touchUnquotedCart } from '../touchCart.js';
 
 type CartItem = RowOf<typeof CartItems>;
 
@@ -14,6 +14,7 @@ type CartItem = RowOf<typeof CartItems>;
  * use the returned id from then on.
  *
  * Doesn't fail if there aren't enough in stock: `getCart()` tells which.
+ * Fails if the carts have to be joined while one of them is being paid.
  */
 export const claimCart = defineAction(
   async ({ db }, { cartId, customerId }: { cartId: string; customerId: string }) => {
@@ -42,7 +43,8 @@ export const claimCart = defineAction(
       return { id: cartId };
     }
 
-    await touchCart(db, existing.id);
+    await touchUnquotedCart(db, cartId);
+    await touchUnquotedCart(db, existing.id);
     await moveItems(db, cartId, existing.id);
     await db.delete(Carts).where((t) => eq(t.id, cartId));
 

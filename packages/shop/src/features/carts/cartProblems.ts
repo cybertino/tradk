@@ -2,6 +2,7 @@ import { and, eq, type DbContext, type RowOf } from '@tradk/db';
 
 import { found } from '../../shared/found.js';
 import { ProductVariants, type Products } from '../products/tables/index.js';
+import { quantitiesKeptForOthers } from '../quotes/activeQuotes.js';
 import { CartItems } from './tables/index.js';
 
 /** Why an item can't be ordered: it isn't sold (now), or there are fewer than the cart has. */
@@ -9,13 +10,16 @@ export type CartItemProblem = 'unavailable' | 'not_enough_stock';
 
 type Variant = RowOf<typeof ProductVariants> & { product: RowOf<typeof Products> };
 
-/** `quantity` is of all the cart's items of the variant. */
-export function problemOf(variant: Variant, quantity: number): CartItemProblem | null {
+/**
+ * `quantity` is of all the cart's items of the variant, and `kept` how many are
+ * kept for others who are paying.
+ */
+export function problemOf(variant: Variant, quantity: number, kept = 0): CartItemProblem | null {
   if (!variant.active || variant.unavailable || !variant.product.active) {
     return 'unavailable';
   }
 
-  if (variant.stock !== null && quantity > variant.stock - variant.reserved) {
+  if (variant.stock !== null && quantity > variant.stock - variant.reserved - kept) {
     return 'not_enough_stock';
   }
 
@@ -35,14 +39,19 @@ export async function checkVariantInCart(db: DbContext, cartId: string, variantI
     .where((t) => and(eq(t.cartId, cartId), eq(t.variantId, variantId)));
 
   const variant = found(row, 'Product variant', variantId);
-  const problem = problemOf(variant, totalQuantity(items));
+  const kept = await quantitiesKeptForOthers(db, cartId, [variantId]);
 
+  checkProblem(problemOf(variant, totalQuantity(items), kept.get(variantId)), variant.sku);
+}
+
+/** Throws if there's a problem with the variant. */
+export function checkProblem(problem: CartItemProblem | null, sku: string): void {
   if (problem === 'unavailable') {
-    throw new Error(`Variant "${variant.sku}" isn't available.`);
+    throw new Error(`Variant "${sku}" isn't available.`);
   }
 
   if (problem === 'not_enough_stock') {
-    throw new Error(`There aren't enough of variant "${variant.sku}" in stock.`);
+    throw new Error(`There aren't enough of variant "${sku}" in stock.`);
   }
 }
 

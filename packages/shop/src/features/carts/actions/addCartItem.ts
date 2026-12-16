@@ -4,7 +4,7 @@ import { defineAction } from '@tradk/framework';
 import { checkQuantity, nextSortOrder } from '../cartItems.js';
 import { checkVariantInCart } from '../cartProblems.js';
 import { CartItems } from '../tables/index.js';
-import { touchCart } from '../touchCart.js';
+import { touchUnquotedCart } from '../touchCart.js';
 
 export interface NewCartItem {
   cartId: string;
@@ -23,7 +23,7 @@ export const addCartItem = defineAction(async ({ db }, params: NewCartItem) => {
   const { cartId, variantId, quantity = 1, separate = false } = params;
 
   checkQuantity(quantity);
-  await touchCart(db, cartId);
+  await touchUnquotedCart(db, cartId);
 
   const increased = separate ? undefined : await increaseItem(db, { cartId, variantId, quantity });
   const item = increased ?? (await insertItem(db, { cartId, variantId, quantity, separate }));

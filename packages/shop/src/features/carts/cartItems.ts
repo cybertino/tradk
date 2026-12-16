@@ -3,11 +3,11 @@ import { eq, type DbContext, type RowOf } from '@tradk/db';
 import { found } from '../../shared/found.js';
 import { sortOrderAfter } from '../../shared/sortOrder.js';
 import { CartItems } from './tables/index.js';
-import { touchCart } from './touchCart.js';
+import { touchUnquotedCart } from './touchCart.js';
 
 type CartItem = RowOf<typeof CartItems>;
 
-/** An item, after locking its cart with `touchCart()`. */
+/** An item, after locking its cart with `touchUnquotedCart()`. */
 export async function itemToChange(db: DbContext, id: string): Promise<CartItem> {
   const item = await db
     .query(CartItems)
@@ -16,7 +16,7 @@ export async function itemToChange(db: DbContext, id: string): Promise<CartItem>
 
   const { cartId } = found(item, 'Cart item', id);
 
-  await touchCart(db, cartId);
+  await touchUnquotedCart(db, cartId);
 
   // Again, as it may have changed while waiting for the cart
   const locked = await db

@@ -35,6 +35,7 @@ export type {
   ProductImageChanges,
   ProductVariantChanges,
 } from './features/products/actions/index.js';
+export type { NewCartQuote, QuoteCharge } from './features/quotes/actions/index.js';
 
 const shop = defineCore({
   name: 'shop',
@@ -52,6 +53,7 @@ const shop = defineCore({
     ...customers.actions,
     ...facets.actions,
     ...products.actions,
+    ...quotes.actions,
   },
   migrations,
 });
