@@ -1,18 +1,32 @@
-import { Table, many, one, randomUuid, uuid, string, text } from '@tradk/db';
+import { Table, integer, many, one, randomUuid, unique, uuid, string, text } from '@tradk/db';
 
-import { ProductFacets, Products } from '../../products/tables/index.js';
+import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { ProductFacetValues, Products } from '../../products/tables/index.js';
 import { Facets } from './facets.table.js';
 
+/** A value of a facet, e.g. "Red". */
 export class FacetValues extends Table('facet_values') {
   id = uuid().primaryKey().default(randomUuid());
+
+  facetId = uuid()
+    .notNull()
+    .references(() => Facets);
+
+  code = string().notNull();
   name = string().notNull();
   description = text();
-  facetId = uuid().references(() => Facets);
+  sortOrder = integer().notNull().default(0);
+  createdAt = createdAt();
+  updatedAt = updatedAt();
 
   facet = one(() => Facets, this.facetId);
 
   products = many(() => Products).through(
-    () => ProductFacets,
+    () => ProductFacetValues,
     (link) => [link.facetValueId, link.productId],
   );
+
+  protected constraints() {
+    return [unique([this.facetId, this.code])];
+  }
 }

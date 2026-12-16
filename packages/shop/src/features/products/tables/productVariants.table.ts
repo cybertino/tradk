@@ -1,0 +1,54 @@
+import { Table, bigint, boolean, integer, many, one, randomUuid, unique, uuid, string, text } from '@tradk/db';
+
+import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { FacetValues } from '../../facets/tables/index.js';
+import { Products } from './products.table.js';
+import { VariantFacetValues } from './variantFacetValues.table.js';
+
+/** What's sold: every product has at least one. */
+export class ProductVariants extends Table('product_variants') {
+  id = uuid().primaryKey().default(randomUuid());
+
+  productId = uuid()
+    .notNull()
+    .references(() => Products, { onDelete: 'cascade' });
+
+  sku = string().notNull().unique();
+  name = string();
+
+  /** In the currency's smallest unit, e.g. cents. */
+  price = bigint().notNull();
+  /** The price before a discount, to show next to `price`. */
+  compareAtPrice = bigint();
+
+  /** How many there are, also those ordered but not shipped yet. `null`: not tracked. */
+  stock = integer();
+  /** How many of `stock` are ordered but not shipped yet. */
+  reserved = integer().notNull().default(0);
+
+  active = boolean().notNull().default(true);
+  /** Shown, but can't be bought. */
+  unavailable = boolean().notNull().default(false);
+
+  /**
+   * The ids of its option values, sorted and joined with commas, so no two
+   * variants of a product have the same options. Empty without options.
+   */
+  optionsKey = text().notNull().default('');
+
+  sortOrder = integer().notNull().default(0);
+  createdAt = createdAt();
+  updatedAt = updatedAt();
+
+  product = one(() => Products, this.productId);
+
+  /** Its value of each of the product's options, e.g. "Red" and "M". */
+  optionValues = many(() => FacetValues).through(
+    () => VariantFacetValues,
+    (link) => [link.variantId, link.facetValueId],
+  );
+
+  protected constraints() {
+    return [unique([this.productId, this.optionsKey])];
+  }
+}

@@ -3,7 +3,7 @@ import { Table, primaryKey, index, uuid } from '@tradk/db';
 import { Products } from './products.table.js';
 import { FacetValues } from '../../facets/tables/index.js';
 
-export class ProductFacets extends Table('product_facet_values') {
+export class ProductFacetValues extends Table('product_facet_values') {
   productId = uuid()
     .notNull()
     .references(() => Products, { onDelete: 'cascade' });
