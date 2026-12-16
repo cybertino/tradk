@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type {
   AnyColumn,
   AnyTable,
+  AnyTableExtension,
   MigrationColumn,
   MigrationConstraint,
   MigrationForeignKey,
@@ -27,24 +28,23 @@ const LITERAL_TYPES = ['string', 'number', 'boolean'];
 // ---------------------------------------------------------------------------
 
 /**
- * The schema the module's table classes describe, in the same shape the
+ * The schema the package's table classes describe, in the same shape the
  * migrations build (so the two can be compared). Constraint names follow
  * the convention in `constraintName()`.
  *
- * `owners` maps the tables of the modules it depends on to their package
- * names (see `tableOwners()`), for foreign keys to those tables.
+ * `core` is a plugin's core, for foreign keys to its tables.
  */
 export function tablesSchema(
   db: DbLibrary,
   tableClasses: unknown[],
-  owners: TableOwners = new Map(),
+  core?: DefinedTables,
 ): Schema {
   const schema: Schema = new Map();
   const tables = uniqueTables(db, tableClasses);
-  const moduleOf = (target: AnyTable) => owningModule(db, tables, owners, target);
+  const coreTables = definedTables(db, core);
 
   for (const table of tables) {
-    const context = describeTable(db, table, moduleOf);
+    const context = describeTable(db, table, tables, coreTables);
 
     schema.set(context.name, schemaTable(db, context));
   }
@@ -52,42 +52,114 @@ export function tablesSchema(
   return schema;
 }
 
-/** The package name of the module each table belongs to. */
-export type TableOwners = Map<AnyTable, string>;
-
-/** The tables of the given modules (by package name), for `tablesSchema()`. */
-export function tableOwners(
-  db: DbLibrary,
-  modules: { name: string; module: { tables?: Record<string, unknown> } }[],
-): TableOwners {
-  const owners: TableOwners = new Map();
-
-  for (const { name, module } of modules) {
-    for (const table of uniqueTables(db, Object.values(module.tables ?? {}))) {
-      owners.set(table, name);
-    }
-  }
-
-  return owners;
+/** What `extensionsSchema()` reads from a definition. */
+interface DefinedTables {
+  name?: string;
+  tables?: Record<string, unknown>;
+  extensions?: AnyTableExtension[];
 }
 
-/** Undefined for the module's own tables; otherwise the owning module's package name. */
-function owningModule(
+/**
+ * What a plugin adds to the core's tables, one entry per extension, in the
+ * shape its migrations build. The extensions are applied (and checked) as the
+ * app does, so the extended tables have to be those of `core`.
+ */
+export function extensionsSchema(
   db: DbLibrary,
-  ownTables: AnyTable[],
-  owners: TableOwners,
-  table: AnyTable,
-): string | undefined {
-  if (ownTables.includes(table)) return undefined;
+  definition: DefinedTables,
+  core?: DefinedTables,
+): Schema {
+  const extensions = definition.extensions ?? [];
+  const schema: Schema = new Map();
 
-  const owner = owners.get(table);
+  if (extensions.length === 0) return schema;
 
-  if (owner) return owner;
+  bindNamespaces(db, core ? [definition, core] : [definition]);
+
+  const ownTables = definedTables(db, definition);
+  const coreTables = definedTables(db, core);
+
+  for (const extension of extensions) {
+    const { table } = extension.extendedTable;
+
+    if (!coreTables.includes(table)) {
+      throw new Error(
+        `${extension.name} extends "${db.getTableName(table)}", which isn't a table of the plugin's core. ` +
+          "Two copies of the core's package may be installed.",
+      );
+    }
+
+    const group = db.bindExtension(extension, extension.prefix);
+    const extended = db.extendedTableClass(extension.extendedTable, { [extension.prefix]: group });
+    const context = describeTable(db, extended.table, ownTables, coreTables);
+    const added = extensionTable(db, context, extension.prefix);
+
+    schema.set(added.name, added);
+  }
+
+  return schema;
+}
+
+function bindNamespaces(db: DbLibrary, definitions: DefinedTables[]): void {
+  for (const { name, tables } of definitions) {
+    db.bindNamespace(Object.values(tables ?? {}), name!);
+  }
+}
+
+/** An extension's columns with their constraints, named without the prefix as in migrations. */
+function extensionTable(
+  db: DbLibrary,
+  context: TableContext,
+  prefix: string,
+): SchemaTable {
+  const group: Record<string, AnyColumn> = db.getTableColumns(context.table)[prefix];
+  const columns = Object.values(group);
+
+  const config: TableConfig = {
+    ...context.config,
+    primaryKeys: [],
+    indexes: [],
+    uniqueConstraints: [],
+    foreignKeys: context.config.foreignKeys.filter((fk) => columns.includes(fk.columns[0]!)),
+  };
+
+  const added = schemaTable(db, { ...context, columns, config });
+  const start = db.extensionColumnName(prefix, '').length;
+  const local = (name: string) => name.slice(start);
+
+  return {
+    ...db.coreSchemaTable(context.name),
+    columns: added.columns.map((column) => ({ ...column, name: local(column.name) })),
+    unique: added.unique.map((unique) => localConstraint(context.name, unique, local, 'key')),
+    foreignKeys: added.foreignKeys.map((foreignKey) => localConstraint(context.name, foreignKey, local, 'fkey')),
+  };
+}
+
+/** `products_rev_similar_id_fkey` on `rev_similar_id` is `products_similar_id_fkey` on `similar_id`. */
+function localConstraint<T extends MigrationConstraint>(
+  table: string,
+  constraint: T,
+  local: (name: string) => string,
+  suffix: 'key' | 'fkey',
+): T {
+  const columns = constraint.columns.map(local);
+
+  return { ...constraint, name: `${table}_${columns.join('_')}_${suffix}`, columns };
+}
+
+function definedTables(db: DbLibrary, definition?: DefinedTables): AnyTable[] {
+  return uniqueTables(db, Object.values(definition?.tables ?? {}));
+}
+
+/** Whether a foreign key's target is the core's; fails if it's neither that nor the package's own. */
+function isCoreTable(db: DbLibrary, { ownTables, coreTables }: TableContext, table: AnyTable): boolean {
+  if (ownTables.includes(table)) return false;
+
+  if (coreTables.includes(table)) return true;
 
   throw new Error(
-    `A foreign key references "${db.getTableName(table)}", which isn't one of the module's tables ` +
-      'or a table of a module it depends on. Add the table to its module\'s `tables`, ' +
-      'and that module to the dependencies.',
+    `A foreign key references "${db.getTableName(table)}", which isn't one of the package's tables ` +
+      "or, in a plugin, of its core's. Add the table to the `tables` of the package it belongs to.",
   );
 }
 
@@ -97,13 +169,16 @@ interface TableContext {
   name: string;
   config: TableConfig;
   columns: AnyColumn[];
-  moduleOf(table: AnyTable): string | undefined;
+  /** The package's tables, and its core's: what foreign keys can reference. */
+  ownTables: AnyTable[];
+  coreTables: AnyTable[];
 }
 
 function describeTable(
   db: DbLibrary,
   table: AnyTable,
-  moduleOf: TableContext['moduleOf'],
+  ownTables: AnyTable[],
+  coreTables: AnyTable[],
 ): TableContext {
   const config = db.getTableConfig(table);
 
@@ -111,8 +186,9 @@ function describeTable(
     table,
     name: db.getTableName(table),
     config,
-    columns: Object.values(config.columns as Record<string, AnyColumn>),
-    moduleOf,
+    columns: config.columns,
+    ownTables,
+    coreTables,
   };
 }
 
@@ -212,7 +288,7 @@ interface ForeignKeySource {
 function foreignKeys(db: DbLibrary, context: TableContext): MigrationForeignKey[] {
   const definitions: MigrationForeignKey[] = [];
 
-  for (const source of foreignKeySources(db, context)) {
+  for (const source of foreignKeySources(context)) {
     const definition = foreignKeyDefinition(db, context, source);
 
     if (definition) definitions.push(definition);
@@ -221,25 +297,14 @@ function foreignKeys(db: DbLibrary, context: TableContext): MigrationForeignKey[
   return definitions;
 }
 
-/** Table-level `foreignKey(...)`, and single-column `.references()`. */
-function foreignKeySources(db: DbLibrary, context: TableContext): ForeignKeySource[] {
-  const tableLevel = context.config.foreignKeys.map((fk) => ({
+/** Single-column `.references()` and table-level `foreignKey(...)`. */
+function foreignKeySources(context: TableContext): ForeignKeySource[] {
+  return context.config.foreignKeys.map((fk) => ({
     columns: fk.columns,
     target: fk.foreignColumns,
     onDelete: fk.onDelete,
     onUpdate: fk.onUpdate,
   }));
-
-  const columnLevel = context.columns
-    .filter((column) => column.config.references)
-    .map((column) => ({
-      columns: [column],
-      target: db.getForeignKeyTarget(context.table, [column]) ?? [],
-      onDelete: column.config.references!.onDelete,
-      onUpdate: column.config.references!.onUpdate,
-    }));
-
-  return [...tableLevel, ...columnLevel];
 }
 
 function foreignKeyDefinition(
@@ -252,13 +317,13 @@ function foreignKeyDefinition(
   if (!targetTable) return undefined;
 
   const columns = names(source.columns);
-  const module = context.moduleOf(targetTable);
+  const core = isCoreTable(db, context, targetTable);
   const references = { table: db.getTableName(targetTable), columns: names(source.target) };
 
   return {
     name: constraintName(context.name, columns, 'fkey'),
     columns,
-    references: module ? { module, ...references } : references,
+    references: core ? { core, ...references } : references,
     onDelete: source.onDelete,
     onUpdate: source.onUpdate,
   };

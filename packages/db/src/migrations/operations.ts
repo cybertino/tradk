@@ -1,6 +1,7 @@
 import { sql, type AlterTableBuilder, type CompiledQuery, type Kysely } from 'kysely';
 import type { Dialect } from '../dialect.js';
 import { isDbGenerated } from '../generatedDefaults.js';
+import { extensionColumnName, extensionConstraintName } from '../internal/databaseNames.js';
 import { qualifiedRef, type QualifiedName } from '../namespaces.js';
 import type {
   MigrationColumn,
@@ -11,27 +12,39 @@ import type {
   MigrationForeignKey,
   MigrationIndex,
   MigrationTable,
+  CoreTable,
 } from '../migration.js';
+
+/**
+ * A table of the core that a plugin extends. Operations on it name columns
+ * and constraints without the plugin's key.
+ */
+export interface CoreTableRef {
+  coreTable: string;
+}
+
+/** The table an operation changes: one of the package's own, by name, or the core's. */
+export type MigrationTableRef = string | CoreTableRef;
 
 /** One generic operation a migration performs. */
 export type MigrationOperation =
   | { kind: 'createTable'; name: string; table: MigrationTable }
   | { kind: 'dropTable'; name: string }
   | { kind: 'renameTable'; from: string; to: string }
-  | { kind: 'addColumn'; table: string; column: MigrationColumn }
-  | { kind: 'dropColumn'; table: string; name: string }
-  | { kind: 'alterColumn'; table: string; name: string; changes: MigrationColumnChanges }
-  | { kind: 'renameColumn'; table: string; from: string; to: string }
+  | { kind: 'addColumn'; table: MigrationTableRef; column: MigrationColumn }
+  | { kind: 'dropColumn'; table: MigrationTableRef; name: string }
+  | { kind: 'alterColumn'; table: MigrationTableRef; name: string; changes: MigrationColumnChanges }
+  | { kind: 'renameColumn'; table: MigrationTableRef; from: string; to: string }
   | { kind: 'addPrimaryKey'; table: string; primaryKey: MigrationConstraint }
   | { kind: 'dropPrimaryKey'; table: string; name: string }
-  | { kind: 'addUnique'; table: string; unique: MigrationConstraint }
-  | { kind: 'dropUnique'; table: string; name: string }
-  | { kind: 'renameConstraint'; table: string; from: string; to: string }
+  | { kind: 'addUnique'; table: MigrationTableRef; unique: MigrationConstraint }
+  | { kind: 'dropUnique'; table: MigrationTableRef; name: string }
+  | { kind: 'renameConstraint'; table: MigrationTableRef; from: string; to: string }
   | { kind: 'createIndex'; table: string; index: MigrationIndex }
   | { kind: 'dropIndex'; table: string; name: string }
   | { kind: 'renameIndex'; table: string; from: string; to: string }
-  | { kind: 'addForeignKey'; table: string; foreignKey: MigrationForeignKey }
-  | { kind: 'dropForeignKey'; table: string; name: string };
+  | { kind: 'addForeignKey'; table: MigrationTableRef; foreignKey: MigrationForeignKey }
+  | { kind: 'dropForeignKey'; table: MigrationTableRef; name: string };
 
 // ---------------------------------------------------------------------------
 // Recording
@@ -57,28 +70,105 @@ function recordingContext(record: (operation: MigrationOperation) => void): Migr
     record(operation);
   };
 
+  const columns = (table: MigrationTableRef) => tableRecorder(add, table);
+
   return {
     createTable: (name, table) => add({ kind: 'createTable', name, table }),
     dropTable: (name) => add({ kind: 'dropTable', name }),
     renameTable: (from, to) => add({ kind: 'renameTable', from, to }),
 
-    addColumn: (table, column) => add({ kind: 'addColumn', table, column }),
-    dropColumn: (table, name) => add({ kind: 'dropColumn', table, name }),
-    alterColumn: (table, name, changes) => add({ kind: 'alterColumn', table, name, changes }),
-    renameColumn: (table, from, to) => add({ kind: 'renameColumn', table, from, to }),
+    addColumn: (table, column) => columns(table).addColumn(column),
+    dropColumn: (table, name) => columns(table).dropColumn(name),
+    alterColumn: (table, name, changes) => columns(table).alterColumn(name, changes),
+    renameColumn: (table, from, to) => columns(table).renameColumn(from, to),
 
     addPrimaryKey: (table, primaryKey) => add({ kind: 'addPrimaryKey', table, primaryKey }),
     dropPrimaryKey: (table, name) => add({ kind: 'dropPrimaryKey', table, name }),
-    addUnique: (table, unique) => add({ kind: 'addUnique', table, unique }),
-    dropUnique: (table, name) => add({ kind: 'dropUnique', table, name }),
-    renameConstraint: (table, from, to) => add({ kind: 'renameConstraint', table, from, to }),
+    addUnique: (table, unique) => columns(table).addUnique(unique),
+    dropUnique: (table, name) => columns(table).dropUnique(name),
+    renameConstraint: (table, from, to) => columns(table).renameConstraint(from, to),
 
     createIndex: (table, index) => add({ kind: 'createIndex', table, index }),
     dropIndex: (table, name) => add({ kind: 'dropIndex', table, name }),
     renameIndex: (table, from, to) => add({ kind: 'renameIndex', table, from, to }),
-    addForeignKey: (table, foreignKey) => add({ kind: 'addForeignKey', table, foreignKey }),
-    dropForeignKey: (table, name) => add({ kind: 'dropForeignKey', table, name }),
+    addForeignKey: (table, foreignKey) => columns(table).addForeignKey(foreignKey),
+    dropForeignKey: (table, name) => columns(table).dropForeignKey(name),
+
+    coreTable: (name) => columns({ coreTable: name }),
   };
+}
+
+/** The operations that work on the package's own tables and on the core's. */
+function tableRecorder(
+  add: (operation: MigrationOperation) => Promise<void>,
+  table: MigrationTableRef,
+): CoreTable {
+  return {
+    addColumn: (column) => add({ kind: 'addColumn', table, column }),
+    dropColumn: (name) => add({ kind: 'dropColumn', table, name }),
+    alterColumn: (name, changes) => add({ kind: 'alterColumn', table, name, changes }),
+    renameColumn: (from, to) => add({ kind: 'renameColumn', table, from, to }),
+
+    addUnique: (unique) => add({ kind: 'addUnique', table, unique }),
+    dropUnique: (name) => add({ kind: 'dropUnique', table, name }),
+    renameConstraint: (from, to) => add({ kind: 'renameConstraint', table, from, to }),
+
+    addForeignKey: (foreignKey) => add({ kind: 'addForeignKey', table, foreignKey }),
+    dropForeignKey: (name) => add({ kind: 'dropForeignKey', table, name }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Names in the core's tables
+// ---------------------------------------------------------------------------
+
+/** The operation with the names the database has: in the core's tables, they get the plugin's key. */
+function withKey(operation: MigrationOperation, key?: string): MigrationOperation {
+  if (!('table' in operation) || operation.kind === 'createTable' || typeof operation.table === 'string') {
+    return operation;
+  }
+
+  if (key === undefined) {
+    throw new Error(`coreTable("${operation.table.coreTable}"): only a plugin can extend the core's tables.`);
+  }
+
+  const column = (name: string) => extensionColumnName(key, name);
+  const constraint = (name: string) => extensionConstraintName(key, name);
+
+  const named = <T extends MigrationConstraint>(item: T): T => ({
+    ...item,
+    name: constraint(item.name),
+    columns: item.columns.map(column),
+  });
+
+  switch (operation.kind) {
+    case 'addColumn':
+      return { ...operation, column: { ...operation.column, name: column(operation.column.name) } };
+
+    case 'dropColumn':
+    case 'alterColumn':
+      return { ...operation, name: column(operation.name) };
+
+    case 'renameColumn':
+      return { ...operation, from: column(operation.from), to: column(operation.to) };
+
+    case 'addUnique':
+      return { ...operation, unique: named(operation.unique) };
+
+    case 'addForeignKey':
+      return { ...operation, foreignKey: named(operation.foreignKey) };
+
+    case 'dropUnique':
+    case 'dropForeignKey':
+      return { ...operation, name: constraint(operation.name) };
+
+    case 'renameConstraint':
+      return { ...operation, from: constraint(operation.from), to: constraint(operation.to) };
+
+    // The other operations only work on the package's own tables.
+    default:
+      return operation;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -89,20 +179,23 @@ function recordingContext(record: (operation: MigrationOperation) => void): Migr
 export interface CompileContext {
   executor: Kysely<any>;
   dialect: Dialect;
-  /** The namespace of the module whose migration this is: its tables and indexes live there. */
+  /** The namespace of the package whose migration this is: its tables and indexes live there. */
   namespace: string;
-  /** Another module's namespace, for foreign keys to its tables (`references.module`). */
-  namespaceOf(module: string): string;
+  /** The core's namespace, for foreign keys to its tables and columns added to them. */
+  coreNamespace?: string;
+  /** The app's key for the plugin whose migration this is. */
+  key?: string;
 }
 
 /**
  * The native SQL for an operation, compiled with the database's query
- * engine (Kysely), the dialect's native column types, and the module's
+ * engine (Kysely), the dialect's native column types, and the package's
  * namespace (migrations use plain names; they're qualified here).
  */
-export function compileOperation(context: CompileContext, operation: MigrationOperation): CompiledQuery {
+export function compileOperation(context: CompileContext, recorded: MigrationOperation): CompiledQuery {
+  const operation = withKey(recorded, context.key);
   const { executor, dialect } = context;
-  const alter = (table: string) => executor.schema.alterTable(tableRef(context, table));
+  const alter = (table: MigrationTableRef) => executor.schema.alterTable(alteredTable(context, table));
 
   switch (operation.kind) {
     case 'createTable':
@@ -160,7 +253,7 @@ export function compileOperation(context: CompileContext, operation: MigrationOp
 // Names
 // ---------------------------------------------------------------------------
 
-/** A table or index name of the module, as the dialect stores it. */
+/** A table or index name of the package, as the dialect stores it. */
 function qualify(context: CompileContext, name: string, namespace = context.namespace): QualifiedName {
   return context.dialect.qualify(namespace, name);
 }
@@ -168,6 +261,23 @@ function qualify(context: CompileContext, name: string, namespace = context.name
 /** `schema.table` (or the prefixed name), for Kysely's table arguments. */
 function tableRef(context: CompileContext, name: string, namespace = context.namespace): string {
   return qualifiedRef(qualify(context, name, namespace));
+}
+
+/** The table an operation alters: the package's own, or the core's in the core's namespace. */
+function alteredTable(context: CompileContext, table: MigrationTableRef): string {
+  if (typeof table === 'string') {
+    return tableRef(context, table);
+  }
+
+  return tableRef(context, table.coreTable, coreNamespace(context));
+}
+
+function coreNamespace(context: CompileContext): string {
+  if (context.coreNamespace === undefined) {
+    throw new Error("A migration uses a table of the core, but the core has no migrations.");
+  }
+
+  return context.coreNamespace;
 }
 
 /** The schema builder, in the index's schema if it has one. */
@@ -327,14 +437,14 @@ function compileRenameIndex(
   return query.compile(context.executor);
 }
 
-/** A foreign key to another module's table uses that module's namespace. */
+/** A foreign key to the core's table uses the core's namespace. */
 function compileAddForeignKey(
   context: CompileContext,
   builder: AlterTableBuilder,
   foreignKey: MigrationForeignKey,
 ): CompiledQuery {
-  const { module, table, columns } = foreignKey.references;
-  const namespace = module ? context.namespaceOf(module) : context.namespace;
+  const { core, table, columns } = foreignKey.references;
+  const namespace = core ? coreNamespace(context) : context.namespace;
 
   return builder
     .addForeignKeyConstraint(

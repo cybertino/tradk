@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 
 /**
- * `tradk.cli.yaml`: settings for CLI commands that work against an
+ * `tradk.yaml`: settings for CLI commands that work against an
  * environment (local, test, dev, ...). Profiles hold sections (`db`, ...);
- * each command reads the sections it needs.
+ * each command reads the sections it needs. `app` is the
+ * built file that exports the app's `createTradk()` as `tradk`.
  *
+ *   app: dist/tradk.js
  *   profile: local
  *
  *   defaults:
@@ -24,7 +26,7 @@ import { parse } from 'yaml';
  * Secrets (`user`, `password`, `url`, ...) must be `${VAR}` references; the
  * values come from the environment or the project's `.env` (git-ignored).
  */
-export const CLI_CONFIG_FILE = 'tradk.cli.yaml';
+export const CONFIG_FILE = 'tradk.yaml';
 
 /** Keys that hold secrets: only `${VAR}` references are allowed. */
 const SECRET_KEYS = new Set(['user', 'password', 'url', 'token', 'secret', 'apiKey']);
@@ -32,12 +34,14 @@ const SECRET_KEYS = new Set(['user', 'password', 'url', 'token', 'secret', 'apiK
 type Section = Record<string, unknown>;
 
 export interface CliConfig {
+  /** The built file with the app's `createTradk()`, relative to the project. */
+  app?: string;
   profile: string;
   sections: Record<string, Section>;
 }
 
 export interface LoadCliConfigOptions {
-  /** The project directory (where `tradk.cli.yaml` and `.env` are). */
+  /** The project directory (where `tradk.yaml` and `.env` are). */
   cwd: string;
   /** `--profile`; defaults to the file's `profile`. */
   profile?: string;
@@ -46,18 +50,19 @@ export interface LoadCliConfigOptions {
 }
 
 interface ConfigFile {
+  app?: string;
   profile?: string;
   defaults?: Record<string, Section>;
   profiles?: Record<string, Record<string, Section>>;
 }
 
-/** Reads `tradk.cli.yaml`, picks the profile, applies `--set` and fills in `${VAR}`s. */
+/** Reads `tradk.yaml`, picks the profile, applies `--set` and fills in `${VAR}`s. */
 export function loadCliConfig(options: LoadCliConfigOptions): CliConfig {
   const file = readConfigFile(options.cwd);
   const profile = options.profile ?? file.profile;
 
   if (!profile) {
-    throw new Error(`No profile: pass --profile or set \`profile\` in ${CLI_CONFIG_FILE}.`);
+    throw new Error(`No profile: pass --profile or set \`profile\` in ${CONFIG_FILE}.`);
   }
 
   const sections = mergeSections(file.defaults ?? {}, profileSections(file, profile));
@@ -68,7 +73,7 @@ export function loadCliConfig(options: LoadCliConfigOptions): CliConfig {
 
   loadEnvFile(options.cwd);
 
-  return { profile, sections: resolveVariables(sections, profile) };
+  return { app: file.app, profile, sections: resolveVariables(sections, profile) };
 }
 
 /** A section of the resolved profile; fails if the profile doesn't have it. */
@@ -76,7 +81,7 @@ export function configSection(config: CliConfig, name: string): Section {
   const section = config.sections[name];
 
   if (!section) {
-    throw new Error(`Profile "${config.profile}" in ${CLI_CONFIG_FILE} has no \`${name}\` section.`);
+    throw new Error(`Profile "${config.profile}" in ${CONFIG_FILE} has no \`${name}\` section.`);
   }
 
   return section;
@@ -87,16 +92,16 @@ export function configSection(config: CliConfig, name: string): Section {
 // ---------------------------------------------------------------------------
 
 function readConfigFile(cwd: string): ConfigFile {
-  const path = join(cwd, CLI_CONFIG_FILE);
+  const path = join(cwd, CONFIG_FILE);
 
   if (!existsSync(path)) {
-    throw new Error(`${CLI_CONFIG_FILE} not found in ${cwd}.`);
+    throw new Error(`${CONFIG_FILE} not found in ${cwd}.`);
   }
 
   const parsed = parse(readFileSync(path, 'utf8')) as unknown;
 
   if (parsed !== null && !isObject(parsed)) {
-    throw new Error(`${CLI_CONFIG_FILE} must be a mapping (profile, defaults, profiles).`);
+    throw new Error(`${CONFIG_FILE} must be a mapping (app, profile, defaults, profiles).`);
   }
 
   return (parsed ?? {}) as ConfigFile;
@@ -108,7 +113,7 @@ function profileSections(file: ConfigFile, profile: string): Record<string, Sect
   if (!sections) {
     const known = Object.keys(file.profiles ?? {}).join(', ') || 'none';
 
-    throw new Error(`Profile "${profile}" isn't in ${CLI_CONFIG_FILE} (profiles: ${known}).`);
+    throw new Error(`Profile "${profile}" isn't in ${CONFIG_FILE} (profiles: ${known}).`);
   }
 
   return sections;
@@ -139,7 +144,7 @@ function checkSecrets(sections: Record<string, Section>, profile: string): void 
       if (!SECRET_KEYS.has(key) || isVariableReference(value)) continue;
 
       throw new Error(
-        `${name}.${key} (profile "${profile}") in ${CLI_CONFIG_FILE} must be an environment ` +
+        `${name}.${key} (profile "${profile}") in ${CONFIG_FILE} must be an environment ` +
           `variable, e.g. \${${envName(name, key)}}, set in .env or the environment.`,
       );
     }

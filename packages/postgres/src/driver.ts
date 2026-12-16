@@ -17,7 +17,7 @@ export type PostgresDbOptions = pg.PoolConfig;
  *
  *   const driver = usePostgres({ connectionString: process.env.DATABASE_URL! });
  *   driver.connect();
- *   await driver.applyMigrations(modules);
+ *   await driver.applyMigrations(packages);
  *   const db = driver.createContext();
  */
 export class PostgresDriver extends DbDriver {
@@ -40,7 +40,7 @@ export function usePostgres(options: PostgresDbOptions) {
 
 /**
  * The driver from generic connection settings (`url` or `host` / `port` /
- * `database` / `user` / `password`); used by the CLI for `tradk.cli.yaml`.
+ * `database` / `user` / `password`); used by the CLI for `tradk.yaml`.
  */
 export const createDriver: CreateDriver = ({ url, ...options }) =>
   usePostgres({ ...options, connectionString: url } as PostgresDbOptions);

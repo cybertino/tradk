@@ -1,23 +1,30 @@
-import { defineModule } from '@tradk/module';
-
-import { routeContext } from './routeContext.js';
+import { defineCore } from '@tradk/framework';
 
 import * as facets from './features/facets/index.js';
 import * as products from './features/products/index.js';
 
 import migrations from './migrations/index.js';
 
-export default defineModule({
+// By name, so the types of plugins and apps can refer to them
+export * from './features/facets/tables/index.js';
+export * from './features/products/tables/index.js';
+export type { NewFacet } from './features/facets/actions/index.js';
+export type { NewProduct } from './features/products/actions/index.js';
+
+const shop = defineCore({
   name: 'shop',
   tables: {
     ...facets.tables,
     ...products.tables,
   },
-  functions: {
-    ...facets.functions,
-    ...products.functions,
+  actions: {
+    ...facets.actions,
+    ...products.actions,
   },
-  routes: [...products.routes],
   migrations,
-  routeContext,
 });
+
+/** For plugins: `definePlugin((core: Shop) => ...)`. */
+export type Shop = typeof shop;
+
+export default shop;

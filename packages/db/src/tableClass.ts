@@ -8,6 +8,7 @@ import {
   type TableConstraint,
 } from './constraints.js';
 import {
+  baseTable,
   defineTable,
   getForeignKeyTarget,
   getTableColumns,
@@ -17,7 +18,9 @@ import {
   type BoundColumns,
   type DefinedTable,
 } from './tableSchema.js';
-import type { ColumnsOf, InferNewRow, InferSelectModel } from './types.js';
+import { extensionTable, getExtendedFrom, isTableExtension } from './internal/extensionTables.js';
+import type { AnyTableExtension, ExtendedTableClass } from './tableExtension.js';
+import type { ColumnGroup, ColumnsOf, InferNewRow, InferSelectModel } from './types.js';
 
 /**
  * A table is defined as a class: its fields are the columns and the
@@ -56,7 +59,7 @@ import type { ColumnsOf, InferNewRow, InferSelectModel } from './types.js';
  */
 export function Table<TName extends string>(name: TName) {
   abstract class BaseTable {
-    /** The table name. */
+    /** The table name, in snake_case. */
     static readonly tableName: TName = name;
     /** The model's table, built from its column fields on first use. */
     static get table(): AnyTable {
@@ -78,12 +81,13 @@ export type AnyTableClass = (abstract new () => object) & {
   readonly table: AnyTable;
 };
 
-/** The column fields of a model instance. */
+/** The column fields of a model instance, and the groups of columns other packages added to it. */
 export type TableClassColumns<I> = {
   // `& ColumnSchema<unknown>` (not `<any>`) satisfies the column constraint
   // without merging the value type with `any`.
-  [K in keyof I as I[K] extends AnyColumn ? K : never]: I[K] &
-    ColumnSchema<unknown>;
+  [K in keyof I as I[K] extends AnyColumn | ColumnGroup ? K : never]: I[K] extends AnyColumn
+    ? I[K] & ColumnSchema<unknown>
+    : { [F in keyof I[K]]: I[K][F] & ColumnSchema<unknown> };
 };
 
 /** The relation field names of a model instance. */
@@ -91,43 +95,68 @@ export type RelationKeys<I> = {
   [K in keyof I]: I[K] extends AnyRelation ? K : never;
 }[keyof I];
 
-/** The table type of a model, derived from its column fields. */
+/** What queries accept: a table class, a table, or a package's extension of a table class. */
+export type TableSource = AnyTable | AnyTableClass | AnyTableExtension;
+
+/**
+ * The table type of a model, derived from its column fields and the
+ * extensions registered for it (`TableExtensions`).
+ */
 export type TableClassTable<C extends AnyTableClass> = DefinedTable<
   C['tableName'],
   BoundColumns<TableClassColumns<InstanceType<C>>, C['tableName']>
 >;
 
-/** A table, or a model's table. */
-export type TableOf<T extends AnyTable | AnyTableClass> =
-  T extends AnyTableClass ? TableClassTable<T> : T;
+/** The table class of a source; an extension's has the extension's columns, and no other package's. */
+export type TableClassOf<T extends TableSource> = T extends AnyTableExtension
+  ? ExtendedTableClass<T>
+  : T extends AnyTableClass
+    ? T
+    : null;
+
+/** A table, or the table of a table class or extension. */
+export type TableOf<T extends TableSource> = T extends AnyTableExtension
+  ? TableClassTable<ExtendedTableClass<T>>
+  : T extends AnyTableClass
+    ? TableClassTable<T>
+    : T;
 
 /** One row of a model or table: `type Customer = RowOf<typeof Customers>`. */
-export type RowOf<T extends AnyTable | AnyTableClass> = InferSelectModel<
-  TableOf<T>
->;
+export type RowOf<T extends TableSource> = InferSelectModel<TableOf<T>>;
 
 /**
  * A new row of a model or table, as plain values:
  * `type NewCustomer = NewRowOf<typeof Customers>`.
  */
-export type NewRowOf<T extends AnyTable | AnyTableClass> = InferNewRow<TableOf<T>>;
+export type NewRowOf<T extends TableSource> = InferNewRow<TableOf<T>>;
 
 export function isTableClass(value: unknown): value is AnyTableClass {
   return typeof value === 'function' && TableBaseKey in value;
 }
 
-/** The table of a model, or the table itself. */
-export function toTable<T extends AnyTable | AnyTableClass>(
-  value: T,
-): TableOf<T> {
+/** The table of a model or extension, or the table itself. */
+export function toTable<T extends TableSource>(value: T): TableOf<T> {
+  if (isTableExtension(value)) {
+    return extensionTable(value) as TableOf<T>;
+  }
+
   return (isTableClass(value) ? value.table : value) as TableOf<T>;
+}
+
+/** The table class of a source, which has its relations; `null` for a plain table. */
+export function tableClassOf(source: TableSource): AnyTableClass | null {
+  if (isTableExtension(source)) {
+    return source.extendedTable;
+  }
+
+  return isTableClass(source) ? source : null;
 }
 
 /**
  * The columns of a model (or table), e.g. for references outside the
  * class: `columnsOf(Customer).email`.
  */
-export function columnsOf<T extends AnyTable | AnyTableClass>(
+export function columnsOf<T extends TableSource>(
   source: T,
 ): ColumnsOf<TableOf<T>> {
   return getTableColumns(toTable(source)) as ColumnsOf<TableOf<T>>;
@@ -259,7 +288,10 @@ function checkConstraintColumns(
 
 export interface ResolvedRelation {
   kind: 'one' | 'many';
+  /** The target model, which has its relations. */
   target: AnyTableClass;
+  /** The target's table, with the columns to load: an extension's has only its package's. */
+  table: AnyTable;
   /** Columns of this model's table used in the join. */
   from: AnyColumn[];
   /** Matching columns of the target model's table. */
@@ -296,7 +328,7 @@ export function getRelations(
   const cached = resolvedCache.get(model);
   if (cached) return cached;
 
-  const table = model.table;
+  const table = baseTable(model.table);
   const name = getTableName(table);
   const out: Record<string, ResolvedRelation> = {};
 
@@ -305,10 +337,15 @@ export function getRelations(
     if (Object.prototype.hasOwnProperty.call(table, key)) {
       throw new Error(`Relation "${where}" has the same name as a column.`);
     }
-    const target = rel.target();
-    if (!isTableClass(target)) {
+
+    const source: TableSource = rel.target();
+    const target = tableClassOf(source);
+
+    if (!target) {
       throw new Error(`Relation "${where}" doesn't point to a model.`);
     }
+
+    const targetTable = withContext(where, () => toTable(source));
 
     if (rel instanceof One) {
       if (typeof rel.join === 'object' && 'foreignKey' in rel.join) {
@@ -323,6 +360,7 @@ export function getRelations(
       out[key] = {
         kind: 'one',
         target,
+        table: targetTable,
         from,
         to,
         nullable: from.some((c) => !c.config.notNull),
@@ -343,7 +381,9 @@ export function getRelations(
           `Relation "${where}": "${displayName(target)}.${rel.join.inverseOf}" is not a one() relation.`,
         );
       }
-      if (inverse.target().table !== table) {
+      const inverseTarget = tableClassOf(inverse.target());
+
+      if (!inverseTarget || baseTable(inverseTarget.table) !== table) {
         throw new Error(
           `Relation "${where}": "${displayName(target)}.${rel.join.inverseOf}" doesn't point back to "${name}".`,
         );
@@ -354,6 +394,7 @@ export function getRelations(
       out[key] = {
         kind: 'many',
         target,
+        table: targetTable,
         from: join.to,
         to: join.from,
         nullable: false,
@@ -387,7 +428,7 @@ export function getRelations(
           `Relation "${where}": "${describe(from)}" must reference "${name}".`,
         );
       }
-      if (targetColumns.some((c) => c.table !== target.table)) {
+      if (targetColumns.some((c) => c.table !== baseTable(target.table))) {
         throw new Error(
           `Relation "${where}": "${describe(to)}" must reference "${getTableName(target.table)}".`,
         );
@@ -395,6 +436,7 @@ export function getRelations(
       out[key] = {
         kind: 'many',
         target,
+        table: targetTable,
         from: sourceColumns,
         to: targetColumns,
         nullable: false,
@@ -409,11 +451,40 @@ export function getRelations(
       target,
       where,
     );
-    out[key] = { kind: 'many', target, from, to, nullable: false };
+    out[key] = { kind: 'many', target, table: targetTable, from, to, nullable: false };
   }
 
-  resolvedCache.set(model, out);
-  return out;
+  const resolved = withExtendedTargets(model, out);
+
+  resolvedCache.set(model, resolved);
+
+  return resolved;
+}
+
+/**
+ * In an app's tables (`extendTables()`), the core's relations load the app's
+ * tables too, with the plugins' columns. A relation to an extension keeps
+ * its own columns, and so do relations the app adds in a subclass.
+ */
+function withExtendedTargets(
+  model: AnyTableClass,
+  relations: Record<string, ResolvedRelation>,
+): Record<string, ResolvedRelation> {
+  const from = getExtendedFrom(model);
+
+  if (!from) return relations;
+
+  const inherited = relationFields(from.base);
+
+  const entries = Object.entries(relations).map(([key, relation]) => {
+    if (!(key in inherited) || relation.table !== relation.target.table) return [key, relation];
+
+    const target = from.extend(relation.target);
+
+    return [key, { ...relation, target, table: target.table }];
+  });
+
+  return Object.fromEntries(entries);
 }
 
 /**
@@ -444,7 +515,7 @@ function checkedJoin(
   where: string,
 ) {
   checkColumns(join.from, table, where, 'from');
-  checkColumns(join.to, target.table, where, 'to');
+  checkColumns(join.to, baseTable(target.table), where, 'to');
   if (join.from.length !== join.to.length) {
     throw new Error(`Relation "${where}": "from" and "to" must have the same length.`);
   }

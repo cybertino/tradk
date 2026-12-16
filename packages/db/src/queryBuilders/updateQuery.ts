@@ -4,6 +4,7 @@ import type {
   ColumnsOf,
   CompiledQuery,
   InferSelection,
+  InferSelectModel,
   InferUpdateModel,
   SelectedFields,
 } from '../types.js';
@@ -13,9 +14,9 @@ import {
   buildRow,
   checkFieldsFrom,
   encodeRow,
-  flattenFields,
   selectionOf,
 } from '../internal/encoding.js';
+import { flattenFields } from '../internal/fields.js';
 
 // ---------------------------------------------------------------------------
 // Type helpers
@@ -78,7 +79,7 @@ export class UpdateQuery<
   }
 
   /** Return all columns of the updated rows. */
-  returning(): UpdateQuery<TTable, InferSelection<ColumnsOf<TTable>>[]>;
+  returning(): UpdateQuery<TTable, InferSelectModel<TTable>[]>;
   /**
    * Return only the given fields, picked from the table's columns:
    * `returning((t) => ({ id: t.id }))`.

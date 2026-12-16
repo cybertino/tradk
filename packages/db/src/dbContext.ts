@@ -1,6 +1,5 @@
 import type { Kysely } from 'kysely';
 import type { DbRuntime, Dialect } from './dialect.js';
-import type { AnyTable } from './tableSchema.js';
 import {
   InsertBuilder,
   UpsertBuilder,
@@ -9,10 +8,9 @@ import {
   createQuery,
   type Query,
   type QueryTable,
-  type Source,
 } from './queryBuilders/query.js';
 import { UpdateBuilder } from './queryBuilders/updateQuery.js';
-import { toTable, type AnyTableClass, type TableOf } from './tableClass.js';
+import { toTable, type TableClassOf, type TableOf, type TableSource } from './tableClass.js';
 
 /**
  * Entry point for queries. It knows nothing about tables or models: every
@@ -43,14 +41,14 @@ export class DbContext {
    *     .join(Customer, (o, c) => eq(o.customerId, c.id))
    *     .select((o, c) => ({ orderId: o.id, customerName: c.name }))
    */
-  query<S extends Source>(
+  query<S extends TableSource>(
     source: S,
-  ): Query<[QueryTable<TableOf<S>, false>], S extends AnyTableClass ? S : null> {
+  ): Query<[QueryTable<TableOf<S>, false>], TableClassOf<S>> {
     return createQuery(this.runtime, source);
   }
 
   /** Accepts a table or a model: `db.insert(Customer)`. */
-  insert<T extends AnyTable | AnyTableClass>(
+  insert<T extends TableSource>(
     target: T,
   ): InsertBuilder<TableOf<T>> {
     return new InsertBuilder(this.runtime, toTable(target));
@@ -60,14 +58,14 @@ export class DbContext {
    * Inserts rows, or updates them if they already exist (by primary key,
    * or the columns given to `.on()`): `db.upsert(Customer).values({ id, name })`.
    */
-  upsert<T extends AnyTable | AnyTableClass>(
+  upsert<T extends TableSource>(
     target: T,
   ): UpsertBuilder<TableOf<T>> {
     return new UpsertBuilder(this.runtime, toTable(target));
   }
 
   /** Accepts a table or a model: `db.update(Customer)`. */
-  update<T extends AnyTable | AnyTableClass>(
+  update<T extends TableSource>(
     target: T,
   ): UpdateBuilder<TableOf<T>> {
     return new UpdateBuilder(this.runtime, toTable(target));

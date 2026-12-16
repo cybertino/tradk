@@ -11,16 +11,19 @@ import type {
 } from '../types.js';
 import type { SqlExpression } from '../sql.js';
 import {
+  baseTable,
   getTableColumns,
   getTableName,
   type AnyTable,
 } from '../tableSchema.js';
 import {
-  isTableClass,
+  tableClassOf,
   toTable,
   type AnyTableClass,
   type RelationKeys,
+  type TableClassOf,
   type TableOf,
+  type TableSource,
 } from '../tableClass.js';
 import type { RelationTarget } from '../relations.js';
 import { tableSource } from '../namespaces.js';
@@ -29,9 +32,15 @@ import {
   buildRow,
   checkFieldsFrom,
   columnRef,
-  flattenFields,
   selectionOf,
 } from '../internal/encoding.js';
+import { flattenFields, type FlatField } from '../internal/fields.js';
+import {
+  decodeRelations,
+  mergeWithTrees,
+  relationSelections,
+  type WithTree,
+} from './withRelations.js';
 
 /**
  * Reading data: one chain, started with `db.query(source)`. Awaiting it runs
@@ -55,8 +64,6 @@ import {
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-export type Source = AnyTable | AnyTableClass;
 
 /** A table in the query, and whether its row may be missing (left join). */
 export interface QueryTable<
@@ -179,7 +186,7 @@ export interface QueryConfig {
   model: AnyTableClass | null;
   sources: SourceConfig[];
   fields?: SelectedFields;
-  with: Record<string, unknown>;
+  with: WithTree;
   where: SqlExpression[];
   orderBy: { column: AnyColumn; direction: OrderDirection }[];
   groupBy: AnyColumn[];
@@ -193,7 +200,7 @@ function addSource(
   join?: SourceConfig['join'],
 ): SourceConfig[] {
   const name = getTableName(table);
-  const repeated = sources.some((s) => s.table === table);
+  const repeated = sources.some((s) => baseTable(s.table) === baseTable(table));
   const alias = repeated ? `${name}_${sources.length}` : name;
   return [
     ...sources,
@@ -233,7 +240,7 @@ export class Query<
   ) {}
 
   /** Inner join: only rows with a match in `target`. */
-  join<S extends Source>(
+  join<S extends TableSource>(
     this: Query<TTables, TModel, undefined, undefined>,
     target: S,
     on: (
@@ -244,7 +251,7 @@ export class Query<
   }
 
   /** Left join: all rows, with `target`'s columns `null` when there's no match. */
-  leftJoin<S extends Source>(
+  leftJoin<S extends TableSource>(
     this: Query<TTables, TModel, undefined, undefined>,
     target: S,
     on: (
@@ -274,7 +281,8 @@ export class Query<
     this: Query<[QueryTable<any, false>], TModelClass, undefined, any>,
     relations: TNewWith & ExactWith<TModelClass, TNewWith>,
   ): Query<TTables, TModel, undefined, MergeWith<TWith, TNewWith>> {
-    Object.assign(this.config.with, relations);
+    this.config.with = mergeWithTrees(this.config.with, relations as WithTree);
+
     return this as unknown as Query<
       TTables,
       TModel,
@@ -332,9 +340,9 @@ export class Query<
   async execute(): Promise<QueryRow<TTables, TModel, TSelection, TWith>[]> {
     const { query, fields } = this.build();
     const rows = (await query.execute()) as Record<string, unknown>[];
+
     return rows.map(
-      (row) =>
-        buildRow(fields, row, this.runtime) as QueryRow<TTables, TModel, TSelection, TWith>,
+      (row) => this.decodeRow(fields, row) as QueryRow<TTables, TModel, TSelection, TWith>,
     );
   }
 
@@ -364,7 +372,7 @@ export class Query<
 
   private addJoin(
     type: JoinType,
-    target: Source,
+    target: TableSource,
     on: (...columns: any[]) => SqlExpression,
   ): any {
     const sources = addSource(this.config.sources, toTable(target));
@@ -377,13 +385,40 @@ export class Query<
     return this;
   }
 
+  /** The row's fields, plus its relations when `.with()` was called. */
+  private decodeRow(fields: FlatField[], row: Record<string, unknown>): Record<string, unknown> {
+    const result = buildRow(fields, row, this.runtime);
+
+    if (!this.hasRelations()) {
+      return result;
+    }
+
+    return {
+      ...result,
+      ...decodeRelations(this.runtime, this.config.model!, this.config.with, row),
+    };
+  }
+
+  private hasRelations(): boolean {
+    return Object.keys(this.config.with).length > 0;
+  }
+
+  /** Select-list subqueries for the relations of `.with()`. */
+  private relationSelections() {
+    if (!this.hasRelations()) {
+      return [];
+    }
+
+    return relationSelections(
+      this.runtime,
+      this.config.model!,
+      this.config.with,
+      this.config.sources[0]!.alias,
+    );
+  }
+
   private build() {
     const { sources, where, orderBy, groupBy, limit, offset } = this.config;
-    if (Object.keys(this.config.with).length > 0) {
-      throw new Error(
-        'Loading relations with .with() is not implemented yet.',
-      );
-    }
 
     const fields = flattenFields(this.config.fields ?? sources[0]!.columns);
     checkFieldsFrom(
@@ -402,6 +437,13 @@ export class Query<
       );
     }
     query = query.select(selectionOf(fields));
+
+    const relations = this.relationSelections();
+
+    if (relations.length > 0) {
+      query = query.select(relations);
+    }
+
     if (where.length > 0) {
       query = query.where((eb: any) =>
         where.length === 1
@@ -422,15 +464,15 @@ export class Query<
 }
 
 /** Starts a query from a table or model (used by `db.query()`). */
-export function createQuery<S extends Source>(
+export function createQuery<S extends TableSource>(
   runtime: DbRuntime,
   source: S,
 ): Query<
   [QueryTable<TableOf<S>, false>],
-  S extends AnyTableClass ? S : null
+  TableClassOf<S>
 > {
   return new Query(runtime, {
-    model: isTableClass(source) ? source : null,
+    model: tableClassOf(source),
     sources: addSource([], toTable(source)),
     with: {},
     where: [],

@@ -1,111 +1,28 @@
-import type { Method } from '@tradk/api/internal';
-import { HttpServer, type RawHandler, type RawRequest, type RawResponse } from '@tradk/server';
-import Fastify, {
-  type FastifyInstance,
-  type FastifyReply,
-  type FastifyRequest,
-  type FastifyServerOptions,
-} from 'fastify';
+import type { Tradk } from '@tradk/framework';
+import type { FastifyPluginAsync } from 'fastify';
+import fp from 'fastify-plugin';
 
-export interface FastifyOptions {
-  /** Defaults to 3000; 0 picks a free port. */
-  port?: number;
-  /** Defaults to `localhost`; use `0.0.0.0` to listen on all interfaces. */
-  host?: string;
-  /** Passed to `Fastify()` (logger, bodyLimit, ...). */
-  fastify?: FastifyServerOptions;
-  /**
-   * Configures the Fastify instance before the routes are added: plugins, hooks, decorators.
-   *
-   *   setup: (fastify) => {
-   *     fastify.register(helmet);
-   *     fastify.register(cors, { origin: true });
-   *   }
-   *
-   * Hooks from your own plugins only reach the routes if the plugin is wrapped in `fastify-plugin`.
-   */
-  setup?: (fastify: FastifyInstance) => void | Promise<void>;
-}
-
-/** Sends the body as JSON, so a string body is still valid JSON for the client. */
-function send(reply: FastifyReply, response: RawResponse): FastifyReply {
-  reply.status(response.status);
-
-  if (response.body === undefined) {
-    return reply.send();
-  }
-
-  return reply.type('application/json').send(JSON.stringify(response.body));
+export interface FastifyTradkOptions {
+  /** The instance whose actions the routes call (`createTradk()`). */
+  tradk: Pick<Tradk<any, any>, 'run'>;
 }
 
 /**
- * Serves tradk routes with Fastify:
+ * Runs each request in an execution context, so route handlers (and hooks)
+ * can call actions:
  *
- *   const server = useFastify({ port: 3000 });
- *   server.register(handleRoute(getUser, async ({ params }) => ...));
- *   await server.start();
+ *   await fastify.register(fastifyTradk, { tradk });
+ *
+ *   fastify.post('/products', async (request) => tradk.actions.createProduct(parse(request.body)));
+ *
+ * Register it before plugins whose hooks call actions. Routes, validation
+ * and responses are Fastify's own.
  */
-export class FastifyServer extends HttpServer<FastifyRequest> {
-  /** The underlying Fastify instance (prefer `setup` for configuring it). */
-  readonly instance: FastifyInstance;
+const plugin: FastifyPluginAsync<FastifyTradkOptions> = async (fastify, { tradk }) => {
+  fastify.addHook('onRequest', (_request, _reply, done) => {
+    tradk.run(done);
+  });
+};
 
-  /** `setup()` may be async; routes are only added once it's done. */
-  private readonly setupDone: Promise<void>;
-
-  constructor(private readonly options: FastifyOptions = {}) {
-    super();
-
-    this.instance = Fastify(options.fastify);
-    this.setupDone = Promise.resolve(options.setup?.(this.instance));
-
-    this.instance.setErrorHandler((error: { statusCode?: number; message: string }, _request, reply) =>
-      send(reply, this.rejectedRequest(error.statusCode ?? 500, error.message)),
-    );
-  }
-
-  override async start(): Promise<string> {
-    await this.setupDone;
-
-    return super.start();
-  }
-
-  protected addRoute(method: Method, path: string, handler: RawHandler): void {
-    this.instance.route({
-      method: method.toUpperCase() as Uppercase<Method>,
-      url: path,
-      handler: async (request, reply) =>
-        send(reply, await handler(this.toRawRequest(request))),
-    });
-  }
-
-  protected setNotFoundHandler(handler: RawHandler): void {
-    this.instance.setNotFoundHandler(async (request, reply) =>
-      send(reply, await handler(this.toRawRequest(request))),
-    );
-  }
-
-  protected listen(): Promise<string> {
-    return this.instance.listen({
-      port: this.options.port ?? 3000,
-      host: this.options.host ?? 'localhost',
-    });
-  }
-
-  protected async close(): Promise<void> {
-    await this.instance.close();
-  }
-
-  private toRawRequest(request: FastifyRequest): RawRequest {
-    return {
-      params: (request.params ?? {}) as Record<string, string>,
-      query: (request.query ?? {}) as Record<string, unknown>,
-      body: request.body,
-      headers: request.headers,
-      native: request,
-    };
-  }
-}
-
-export function useFastify(options?: FastifyOptions): FastifyServer {
-  return new FastifyServer(options);
-}
+// fastify-plugin makes the hook apply to all routes, not only inside this plugin
+export const fastifyTradk = fp(plugin, { name: '@tradk/fastify', fastify: '5.x' });

@@ -7,7 +7,10 @@ import {
   type TableConstraint,
 } from './constraints.js';
 import type { AnyColumn } from './columnSchema.js';
+import { checkDatabaseName, snakeCase } from './internal/databaseNames.js';
+import { flattenFields } from './internal/fields.js';
 import type {
+  ColumnGroup,
   InferInsertModel,
   InferSelectModel,
   TableColumns,
@@ -19,6 +22,8 @@ export type { TableColumns } from './types.js';
 // name: columns are spread directly onto the table (`orders.id`).
 export const TableName = Symbol.for('tradk:TableName');
 export const TableColumnsKey = Symbol.for('tradk:TableColumns');
+/** On an extension's view of a table: the table itself (see `internal/extensionTables.ts`). */
+export const BaseTableKey = Symbol.for('tradk:BaseTable');
 export const TableConstraintsKey = Symbol.for('tradk:TableConstraints');
 
 /** Names that can't be used as column keys, because the table uses them. */
@@ -43,7 +48,11 @@ export type BoundColumns<
   TColumns extends TableColumns,
   TName extends string,
 > = {
-  [K in keyof TColumns]: TColumns[K] & { readonly _: { tableName: TName } };
+  [K in keyof TColumns]: TColumns[K] extends AnyColumn
+    ? TColumns[K] & { readonly _: { tableName: TName } }
+    : TColumns[K] extends ColumnGroup
+      ? { [F in keyof TColumns[K]]: TColumns[K][F] & { readonly _: { tableName: TName } } }
+      : never;
 };
 
 /** A column of the table named `TName`. */
@@ -136,11 +145,13 @@ export type DefinedTable<
 
 export function defineTable<
   TName extends string,
-  TColumns extends TableColumns,
+  TColumns extends Record<string, AnyColumn>,
 >(
   name: TName,
   columns: TColumns & { [K in ReservedColumnKey]?: never },
 ): DefinedTable<TName, BoundColumns<TColumns, TName>> {
+  checkDatabaseName(name, `Table "${name}"`);
+
   const table = new TableSchema(
     name,
     columns as unknown as BoundColumns<TColumns, TName>,
@@ -149,10 +160,11 @@ export function defineTable<
     if ((RESERVED_COLUMN_KEYS as readonly string[]).includes(key)) {
       throw new Error(
         `Table "${name}": "${key}" can't be used as a column key. ` +
-          `Use another key and pass the database name, e.g. ${key}X: text('${key}').`,
+          `Use another key and pass the database name, e.g. ${key}X: text('${snakeCase(key)}').`,
       );
     }
     column.bind(table, key);
+    checkDatabaseName(column.name, `Table "${name}", column "${key}"`);
   }
   return Object.assign(table, columns) as DefinedTable<
     TName,
@@ -168,10 +180,21 @@ export function getTableName<T extends AnyTable>(table: T): T['_']['name'] {
   return table[TableName];
 }
 
+/** The table's columns by key; those other packages added are grouped by prefix (`rev: { rating }`). */
 export function getTableColumns<T extends AnyTable>(
   table: T,
 ): T['_']['columns'] {
   return table[TableColumnsKey];
+}
+
+/** The table that columns are bound to, also for an extension's view of it. */
+export function baseTable(table: AnyTable): AnyTable {
+  return (table as AnyTable & { [BaseTableKey]?: AnyTable })[BaseTableKey] ?? table;
+}
+
+/** Every column of the table, also those other packages added. */
+export function listColumns(table: AnyTable): AnyColumn[] {
+  return flattenFields(table[TableColumnsKey]).map((field) => field.column);
 }
 
 /** Whether a value is a table. Uses a global symbol, not `instanceof`, so it
@@ -208,7 +231,7 @@ export function getTableConfig(table: AnyTable) {
   const constraints = table[TableConstraintsKey];
   return {
     name: table[TableName],
-    columns: table[TableColumnsKey],
+    columns: listColumns(table),
     primaryKeys: constraints.filter(
       (c): c is PrimaryKey => c.kind === 'primaryKey',
     ),
@@ -216,53 +239,87 @@ export function getTableConfig(table: AnyTable) {
     uniqueConstraints: constraints.filter(
       (c): c is UniqueConstraint => c.kind === 'unique',
     ),
-    foreignKeys: constraints
-      .filter((c): c is ForeignKey => c.kind === 'foreignKey')
-      .map((fk) => {
-        const foreignColumns = resolveForeignColumns(fk, table);
-        if (foreignColumns.length !== fk.columns.length) {
-          throw new Error(
-            `Table "${table[TableName]}": foreign key has ${fk.columns.length} columns ` +
-              `but references ${foreignColumns.length}.`,
-          );
-        }
-        return { columns: fk.columns, foreignColumns, ...fk.options };
-      }),
+    foreignKeys: [...columnForeignKeys(table), ...tableForeignKeys(table)],
   };
 }
 
+/** A foreign key with its target resolved, as `getTableConfig()` lists it. */
+export interface ResolvedForeignKey extends ForeignKeyOptions {
+  columns: AnyColumn[];
+  foreignColumns: AnyColumn[];
+}
+
+/** Single-column foreign keys: `.references(...)` on a column. */
+function columnForeignKeys(table: AnyTable): ResolvedForeignKey[] {
+  return listColumns(table)
+    .filter((column) => column.config.references)
+    .map((column) => {
+      const { onDelete, onUpdate } = column.config.references!;
+
+      return {
+        columns: [column],
+        foreignColumns: resolveColumnReference(table, column),
+        onDelete,
+        onUpdate,
+      };
+    });
+}
+
+/** The column a `.references()` points to: the column itself, or a model's primary key. */
+function resolveColumnReference(table: AnyTable, column: AnyColumn): AnyColumn[] {
+  const target = column.config.references!.ref();
+
+  if (typeof target !== 'function') {
+    return [target];
+  }
+
+  const pk = getPrimaryKey(target.table);
+
+  if (pk.length !== 1) {
+    throw new Error(
+      `"${getTableName(table)}.${column.name}" references "${getTableName(target.table)}", ` +
+        `which has ${pk.length === 0 ? 'no' : 'a composite'} primary key. Reference a column instead.`,
+    );
+  }
+
+  return pk;
+}
+
+/** Table-level foreign keys: `foreignKey(...)` in `constraints()`. */
+function tableForeignKeys(table: AnyTable): ResolvedForeignKey[] {
+  const foreignKeys = table[TableConstraintsKey].filter(
+    (c): c is ForeignKey => c.kind === 'foreignKey',
+  );
+
+  return foreignKeys.map((fk) => {
+    const foreignColumns = resolveForeignColumns(fk, table);
+
+    if (foreignColumns.length !== fk.columns.length) {
+      throw new Error(
+        `Table "${table[TableName]}": foreign key has ${fk.columns.length} columns ` +
+          `but references ${foreignColumns.length}.`,
+      );
+    }
+
+    return { columns: fk.columns, foreignColumns, ...fk.options };
+  });
+}
+
 /**
- * The columns that `columns` reference through a foreign key: the column's
- * own `.references()` for a single column, or a matching table-level
- * `foreignKey()` (same columns, same order).
+ * The columns that `columns` reference through a foreign key (same columns,
+ * same order). A column's own `.references()` wins over a table-level
+ * `foreignKey()` on the same column.
  */
 export function getForeignKeyTarget(
   table: AnyTable,
   columns: AnyColumn[],
 ): AnyColumn[] | undefined {
-  if (columns.length === 1) {
-    const ref = columns[0]!.config.references;
-    if (ref) {
-      const target = ref.ref();
-      // A model (class) means its primary key.
-      if (typeof target === 'function') {
-        const pk = getPrimaryKey(target.table);
-        if (pk.length !== 1) {
-          throw new Error(
-            `"${getTableName(table)}.${columns[0]!.name}" references "${getTableName(target.table)}", ` +
-              `which has ${pk.length === 0 ? 'no' : 'a composite'} primary key. Reference a column instead.`,
-          );
-        }
-        return pk;
-      }
-      return [target];
-    }
-  }
   const fk = getTableConfig(table).foreignKeys.find(
     (f) =>
       f.columns.length === columns.length &&
       f.columns.every((c, i) => c === columns[i]),
   );
+
   return fk?.foreignColumns;
 }
 
@@ -277,9 +334,7 @@ export function getPrimaryKey(table: AnyTable): AnyColumn[] {
     (c): c is PrimaryKey => c.kind === 'primaryKey',
   );
   if (composite) return composite.columns;
-  return Object.values(table[TableColumnsKey] as TableColumns).filter(
-    (c) => c.config.primaryKey,
-  );
+  return listColumns(table).filter((c) => c.config.primaryKey);
 }
 
 export type InferSelectModelOf<T extends AnyTable> = T['$inferSelect'];

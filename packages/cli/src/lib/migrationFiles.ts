@@ -16,7 +16,7 @@ export interface MigrationFile {
   breaking: boolean;
 }
 
-/** The module's migrations, in order. */
+/** The package's migrations, in order. */
 export function listMigrations(dir: string): MigrationFile[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)

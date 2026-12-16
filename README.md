@@ -1,33 +1,31 @@
 # Tradk
 
-Minimal PoC scaffold per [docs/tradk-architecture-plan.md](docs/tradk-architecture-plan.md) (stage 1):
-core Drizzle schema + Fastify bootstrap + one manually-wired module.
+A modular commerce platform. A core (e.g. a shop) brings tables, actions and
+migrations, and plugins extend them. Your app picks the core and the plugins, and
+serves its own endpoints with its own framework.
 
-## Structure
+## Packages
 
-- `packages/core` — `@tradk/core`: country-independent schema (Order/Product/Customer/Payment/Inventory), module contract, `defineConfig`
-- `apps/server` — Fastify app: loads `tradk.config.ts`, merges modules, boots HTTP server
+- `@tradk/framework` — `defineCore()`, `definePlugin()` and `defineAction()` for authors, `createTradk()` for apps
+- `@tradk/db` — tables, relations, queries and migrations; `@tradk/postgres` is its Postgres driver
+- `@tradk/fastify` — Fastify plugin: an execution context for each request
+- `@tradk/cli` — `tradk`: generates and applies migrations
+- `@tradk/shop` — the shop core
 
-## Setup
+`apps/sandbox` is an example app on Fastify.
+
+## Development
 
 ```bash
 pnpm install
-cp apps/server/.env.example apps/server/.env
-docker compose up -d postgres
-
-pnpm db:generate   # generate SQL migrations from the core schema
-pnpm db:migrate    # apply them
-
-pnpm dev           # start the server
+pnpm build
 ```
 
-Then:
+Tests need a Postgres in Docker:
 
 ```bash
-curl http://localhost:3000/health
-curl "http://localhost:3000/example/greet?name=tradk"
+pnpm test:db
+pnpm test
 ```
 
-## Status
-
-Stage 1 (PoC) only — no module loader, CLI, or country packages yet.
+Open work is in [docs/todo.md](docs/todo.md).

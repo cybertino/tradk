@@ -1,0 +1,41 @@
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** The package a migrations index belongs to, from its package.json. */
+export interface PackageInfo {
+  name: string;
+  version: string;
+  /** Not installed under `node_modules`: the package is developed here (e.g. a workspace package). */
+  local: boolean;
+}
+
+/** Finds the package.json above `url` (a file inside the package, e.g. `import.meta.url`). */
+export function packageInfo(url: string): PackageInfo {
+  const dir = packageDir(dirname(fileURLToPath(url)));
+  const file = join(dir, 'package.json');
+  const pkg = JSON.parse(readFileSync(file, 'utf8')) as {
+    name?: string;
+    version?: string;
+  };
+
+  if (!pkg.name || !pkg.version) {
+    throw new Error(`${file} needs a "name" and a "version".`);
+  }
+
+  return {
+    name: pkg.name,
+    version: pkg.version,
+    local: !realpathSync(dir).split(sep).includes('node_modules'),
+  };
+}
+
+function packageDir(from: string): string {
+  for (let dir = from; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'package.json'))) return dir;
+
+    if (dirname(dir) === dir) {
+      throw new Error(`No package.json found above ${from}.`);
+    }
+  }
+}

@@ -13,21 +13,18 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepack": "tradk module migration diff && tradk module migration unreleased"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "prepack": "tradk migration diff && tradk migration unreleased"
   },
   "dependencies": {
-    "@tradk/api": "workspace:^",
     "@tradk/db": "workspace:*",
-    "@tradk/module": "workspace:*",
-    "@tradk/postgres": "workspace:*",
-    "zod": "^4.6.7"
+    "@tradk/framework": "workspace:*"
   },
   "devDependencies": {
     "@tradk/cli": "workspace:*",
     "typescript": "^6.0.3"
   },
   "tradk": {
-    "module": true
+    "core": true
   }
 }

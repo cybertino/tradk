@@ -7,6 +7,7 @@ import type {
   InferColumnWrite,
   InferInsertModel,
   InferSelection,
+  InferSelectModel,
   SelectedFields,
 } from '../types.js';
 import {
@@ -20,9 +21,9 @@ import {
   buildRow,
   checkFieldsFrom,
   encodeRow,
-  flattenFields,
   selectionOf,
 } from '../internal/encoding.js';
+import { flattenFields, getPath, setPath } from '../internal/fields.js';
 
 // ---------------------------------------------------------------------------
 // Type helpers
@@ -36,9 +37,9 @@ export type InferInsert<TTable extends AnyTable> = InferInsertModel<TTable>;
  * value can be a column, e.g. one of the `excluded` columns.
  */
 export type InsertSet<TTable extends AnyTable> = {
-  [K in keyof ColumnsOf<TTable>]?:
-    | InferColumnWrite<ColumnsOf<TTable>[K]>
-    | AnyColumn;
+  [K in keyof ColumnsOf<TTable>]?: ColumnsOf<TTable>[K] extends AnyColumn
+    ? InferColumnWrite<ColumnsOf<TTable>[K]> | AnyColumn
+    : { [F in keyof ColumnsOf<TTable>[K]]?: InferColumnWrite<ColumnsOf<TTable>[K][F]> | AnyColumn };
 };
 
 export type ConflictTarget = AnyColumn | AnyColumn[];
@@ -129,7 +130,7 @@ export class InsertQuery<
   }
 
   /** Return all columns of the inserted rows. */
-  returning(): InsertQuery<TTable, InferSelection<ColumnsOf<TTable>>[]>;
+  returning(): InsertQuery<TTable, InferSelectModel<TTable>[]>;
   /**
    * Return only the given fields, picked from the table's columns:
    * `returning((t) => ({ id: t.id }))`.
@@ -291,7 +292,7 @@ export class UpsertQuery<
   }
 
   /** Return all columns of the inserted or updated rows. */
-  returning(): UpsertQuery<TTable, InferSelection<ColumnsOf<TTable>>[]>;
+  returning(): UpsertQuery<TTable, InferSelectModel<TTable>[]>;
   /** Return only the given fields: `returning((t) => ({ id: t.id }))`. */
   returning<TFields extends SelectedFields>(
     fields: TFields | ((columns: ColumnsOf<TTable>) => TFields),
@@ -328,8 +329,7 @@ export class UpsertQuery<
   private build() {
     const table = this.table;
     const name = getTableName(table);
-    const columns = getTableColumns(table) as Record<string, AnyColumn>;
-    const keyOf = new Map(Object.entries(columns).map(([k, c]) => [c, k]));
+    const fields = flattenFields(getTableColumns(table));
 
     const target = this.target ?? getPrimaryKey(table);
     if (target.length === 0) {
@@ -339,32 +339,28 @@ export class UpsertQuery<
     }
 
     // Default: every column passed in any row, except the conflict target.
-    const passed = new Set(
-      this.rows.flatMap((row) =>
-        Object.entries(row as Record<string, unknown>)
-          .filter(([, v]) => v !== undefined)
-          .map(([k]) => k),
-      ),
-    );
+    const isPassed = (path: string[]) =>
+      this.rows.some((row) => getPath(row as Record<string, unknown>, path) !== undefined);
+
     const update =
       this.updateColumns ??
-      Object.entries(columns)
-        .filter(([key, column]) => passed.has(key) && !target.includes(column))
-        .map(([, column]) => column);
+      fields
+        .filter(({ path, column }) => isPassed(path) && !target.includes(column))
+        .map(({ column }) => column);
+
+    if (update.some((column) => !fields.some((field) => field.column === column))) {
+      throw new Error(`upsert(${name}): .update() columns must be columns of "${name}".`);
+    }
 
     // `col = excluded.col` for each updated column, plus `.onUpdate()` values.
     const excluded = aliasedColumns(table, 'excluded');
     const set: Record<string, unknown> = {};
-    for (const column of update) {
-      const key = keyOf.get(column);
-      if (!key) {
-        throw new Error(`upsert(${name}): .update() columns must be columns of "${name}".`);
-      }
-      set[key] = excluded[key];
-    }
-    for (const [key, column] of Object.entries(columns)) {
-      if (column.config.onUpdateFn && !(key in set) && !target.includes(column)) {
-        set[key] = column.config.onUpdateFn();
+
+    for (const { path, column } of fields) {
+      if (update.includes(column)) {
+        setPath(set, path, getPath(excluded, path));
+      } else if (column.config.onUpdateFn && !target.includes(column)) {
+        setPath(set, path, column.config.onUpdateFn());
       }
     }
 

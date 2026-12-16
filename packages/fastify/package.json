@@ -6,19 +6,25 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./dist/index.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
   },
   "dependencies": {
-    "@tradk/api": "workspace:*",
-    "@tradk/module": "workspace:*",
-    "@tradk/server": "workspace:*",
-    "fastify": "^5.12.8"
+    "@tradk/framework": "workspace:*",
+    "fastify-plugin": "^6.0.1"
   },
   "devDependencies": {
+    "@tradk/db": "workspace:*",
+    "fastify": "^5.12.8",
     "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "fastify": "^5.0.0"
   }
 }

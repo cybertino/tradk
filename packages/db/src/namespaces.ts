@@ -3,8 +3,8 @@ import { isTableClass } from './tableClass.js';
 import { getTableName, isTable, type AnyTable } from './tableSchema.js';
 
 /**
- * Each module's tables live in its own namespace, the module's name
- * (`defineModule({ name: 'shop', ... })`), so modules can't collide. How
+ * A core's tables live in a namespace with its name (`defineCore({ name:
+ * 'shop', ... })`), a plugin's in one with the app's key, so they can't collide. How
  * a namespace is stored is up to the dialect: a schema on Postgres
  * (`"shop"."products"`), a prefix elsewhere (`"shop_products"`). Tables
  * and migrations use plain names.
@@ -25,16 +25,16 @@ export interface QualifiedName {
   name: string;
 }
 
-/** Fails unless `namespace` is a valid module namespace; `where` names its source for the message. */
+/** Fails unless `namespace` is a valid namespace; `where` names its source for the message. */
 export function checkNamespace(namespace: unknown, where: string): string {
   if (typeof namespace !== 'string' || !NAMESPACE_PATTERN.test(namespace)) {
     throw new Error(
-      `${where}: the module name must be a short lowercase name (letters, digits, _), e.g. "shop".`,
+      `${where}: the namespace must be a short lowercase name (letters, digits, _), e.g. "shop".`,
     );
   }
 
   if (RESERVED.has(namespace) || namespace.startsWith('pg_')) {
-    throw new Error(`${where}: the module name "${namespace}" is reserved.`);
+    throw new Error(`${where}: the namespace "${namespace}" is reserved.`);
   }
 
   return namespace;
@@ -53,14 +53,14 @@ const TableNamespace = Symbol('tradk:namespace');
 
 type NamespacedTable = AnyTable & { [TableNamespace]?: string };
 
-/** The namespace a table was bound to (by the app, from its module), if any. */
+/** The namespace a table was bound to (by the app), if any. */
 export function getTableNamespace(table: AnyTable): string | undefined {
   return (table as NamespacedTable)[TableNamespace];
 }
 
 /**
- * Puts a module's tables (table classes or tables) in its namespace, so
- * queries use the qualified names. The app does this for each module when
+ * Puts a package's tables (table classes or tables) in its namespace, so
+ * queries use the qualified names. The app does this for each package when
  * it starts; a table can only belong to one namespace.
  */
 export function bindNamespace(tables: unknown[], namespace: string): void {

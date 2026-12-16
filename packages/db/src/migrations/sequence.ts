@@ -2,35 +2,42 @@ import type { Migration } from '../migration.js';
 import { checkNamespace } from '../namespaces.js';
 
 /**
- * One installed module's migrations, as passed to `DbDriver.applyMigrations()`:
- * its `defineMigrations(...)` (`MigrationList`), and its module name as the
- * namespace.
+ * One installed package's migrations, as passed to `DbDriver.applyMigrations()`:
+ * its `defineMigrations(...)` (`MigrationList`), with the core's name or the
+ * plugin's key as the namespace.
  */
-export interface ModuleMigrations {
-  /** The module's package name, e.g. `'@vendor/crm'`. */
+export interface PackageMigrations {
+  /** The package's name, e.g. `'@vendor/crm'`. */
   name: string;
-  /** The installed version of the module, e.g. `'2.1.4'`. */
+  /** The installed version of the package, e.g. `'2.1.4'`. */
   version: string;
-  /** Where the module's tables live: the module's name (see `namespaces.ts`). */
+  /** Where the package's tables live: the core's name or the plugin's key (see `namespaces.ts`). */
   namespace: string;
   migrations: readonly Migration[];
+  /** The app's key for a plugin, which its columns in the core's tables start with. The core has none. */
+  key?: string;
   /**
-   * The module being developed in this project. Only its unreleased
+   * The package being developed in this project. Only its unreleased
    * migrations (`version: null`) may run; an installed dependency with
-   * unreleased migrations was published without `tradk module version bump`.
+   * unreleased migrations was published without `tradk version bump`.
    */
   local?: boolean;
 }
 
 /** A migration in the overall sequence. */
 export interface SequencedMigration {
-  module: string;
+  package: string;
   migration: Migration;
 }
 
-/** Unique key of a migration across modules. */
-export function migrationKey(module: string, id: string): string {
-  return `${module}/${id}`;
+/** Unique key of a migration across packages. */
+export function migrationKey(pkg: string, id: string): string {
+  return `${pkg}/${id}`;
+}
+
+/** The app's core: the one package without a key. */
+export function coreOf(packages: PackageMigrations[]): PackageMigrations | undefined {
+  return packages.find((pkg) => pkg.key === undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -38,221 +45,124 @@ export function migrationKey(module: string, id: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Orders the migrations of all modules:
- * - each module's migrations in their own order;
- * - a migration with `requires: { '@vendor/crm': '2.1.4' }` after all of
- *   crm's migrations released in 2.1.4 or earlier.
- *
- * When several migrations could run next, the one whose prerequisites
- * finished most recently goes first, so a migration runs right after the
- * dependency migrations it was written against (as it did when generated).
+ * Orders the migrations of the core and its plugins. The core's run in their
+ * own order, and each of a plugin's right after the ones that existed in the
+ * core's version it was written for: later ones may rename or drop what it
+ * uses. Plugins don't depend on each other.
  */
-export function buildMigrationSequence(modules: ModuleMigrations[]): SequencedMigration[] {
-  const byName = indexModules(modules);
+export function buildMigrationSequence(packages: PackageMigrations[]): SequencedMigration[] {
+  checkPackages(packages);
 
-  validateModules(modules, byName);
+  const core = coreOf(packages);
 
-  const nodes = createNodes(modules, byName);
-
-  return orderNodes(nodes).map((node) => ({
-    module: node.module,
-    migration: node.migration,
-  }));
+  return orderMigrations(core, packages.filter((pkg) => pkg !== core));
 }
 
-function indexModules(modules: ModuleMigrations[]): Map<string, ModuleMigrations> {
-  const byName = new Map<string, ModuleMigrations>();
-  const byNamespace = new Map<string, string>();
+/** What ordering needs to know about a package. */
+export type VersionedMigrations = Pick<PackageMigrations, 'name' | 'version' | 'migrations'>;
 
-  for (const module of modules) {
-    if (byName.has(module.name)) {
-      throw new Error(`Module "${module.name}" is listed twice.`);
+/** `buildMigrationSequence()` without checking that the packages fit together in an app. */
+export function orderMigrations(
+  core: VersionedMigrations | undefined,
+  plugins: VersionedMigrations[],
+): SequencedMigration[] {
+  const own = (core?.migrations ?? []).map((migration) => [{ package: core!.name, migration }]);
+
+  // Slot 0 is before the core's first migration, slot 1 right after it, ...
+  const slots: SequencedMigration[][] = [[], ...own];
+
+  for (const plugin of plugins) {
+    let slot = 0;
+
+    for (const migration of plugin.migrations) {
+      slot = Math.max(slot, core ? slotAfter(core, plugin, migration) : 0);
+      slots[slot]!.push({ package: plugin.name, migration });
     }
-
-    checkNamespace(module.namespace, module.name);
-
-    const other = byNamespace.get(module.namespace);
-
-    if (other) {
-      throw new Error(
-        `Modules "${other}" and "${module.name}" are both named "${module.namespace}".`,
-      );
-    }
-
-    byName.set(module.name, module);
-    byNamespace.set(module.namespace, module.name);
   }
 
-  return byName;
+  return slots.flat();
+}
+
+/** How many of the core's migrations existed when the plugin's was written. */
+function slotAfter(core: VersionedMigrations, plugin: VersionedMigrations, migration: Migration): number {
+  const version = requiredCore(core, plugin, migration);
+
+  const existed = core.migrations.map((candidate) => existedFor(candidate, version, migration));
+
+  return existed.lastIndexOf(true) + 1;
+}
+
+/**
+ * Unreleased migrations have no version to tell; ids start with a timestamp,
+ * so the older id was first.
+ */
+function existedFor(candidate: Migration, version: string, dependent: Migration): boolean {
+  if (candidate.version === null) {
+    return candidate.id < dependent.id;
+  }
+
+  return compareVersions(candidate.version, version) <= 0;
 }
 
 // ---------------------------------------------------------------------------
 // Checks
 // ---------------------------------------------------------------------------
 
-function validateModules(
-  modules: ModuleMigrations[],
-  byName: Map<string, ModuleMigrations>,
-): void {
-  for (const module of modules) {
-    for (const migration of module.migrations) {
-      checkReleased(module, migration);
-      checkRequires(module, migration, byName);
-    }
+function checkPackages(packages: PackageMigrations[]): void {
+  const names = new Set<string>();
+  const namespaces = new Map<string, string>();
+
+  for (const pkg of packages) {
+    const { name, namespace } = pkg;
+    const other = namespaces.get(namespace);
+
+    if (names.has(name)) throw new Error(`Package "${name}" is listed twice.`);
+
+    checkNamespace(namespace, name);
+
+    if (other) throw new Error(`Packages "${other}" and "${name}" are both named "${namespace}".`);
+
+    checkReleased(pkg);
+    names.add(name);
+    namespaces.set(namespace, name);
+  }
+
+  checkOneCore(packages);
+}
+
+function checkOneCore(packages: PackageMigrations[]): void {
+  const cores = packages.filter((pkg) => pkg.key === undefined);
+
+  if (cores.length > 1) {
+    throw new Error(`An app has one core, but got ${cores.map((core) => core.name).join(' and ')}.`);
   }
 }
 
-function checkReleased(module: ModuleMigrations, migration: Migration): void {
-  if (migration.version !== null || module.local) return;
+function checkReleased(pkg: PackageMigrations): void {
+  const unreleased = pkg.migrations.find((migration) => migration.version === null);
+
+  if (!unreleased || pkg.local) return;
 
   throw new Error(
-    `${module.name} contains the unreleased migration "${migration.id}": it was published ` +
-      'without `tradk module version bump`.',
+    `${pkg.name} contains the unreleased migration "${unreleased.id}": it was published ` +
+      'without `tradk version bump`.',
   );
 }
 
-function checkRequires(
-  module: ModuleMigrations,
-  migration: Migration,
-  byName: Map<string, ModuleMigrations>,
-): void {
-  for (const [name, required] of Object.entries(migration.requires ?? {})) {
-    const dependency = byName.get(name);
-
-    if (!dependency) {
-      throw new Error(
-        `${module.name}/${migration.id} requires ${name} ${required}, which isn't installed.`,
-      );
-    }
-
-    if (compareVersions(dependency.version, required) < 0) {
-      throw new Error(
-        `${module.name}/${migration.id} requires ${name} ${required}; ` +
-          `${dependency.version} is installed. Upgrade ${name}.`,
-      );
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Graph
-// ---------------------------------------------------------------------------
-
-interface Node {
-  key: string;
-  module: string;
-  migration: Migration;
-  /** Position in the input (module order, then migration order): the final tie-breaker. */
-  position: number;
-  prerequisites: Node[];
-}
-
-function createNodes(
-  modules: ModuleMigrations[],
-  byName: Map<string, ModuleMigrations>,
-): Node[] {
-  const nodes = new Map<string, Node>();
-  let position = 0;
-
-  for (const module of modules) {
-    for (const migration of module.migrations) {
-      const key = migrationKey(module.name, migration.id);
-
-      nodes.set(key, { key, module: module.name, migration, position: position++, prerequisites: [] });
-    }
+/** The core's version a plugin's migration was written for; the installed one can't be older. */
+function requiredCore(core: VersionedMigrations, plugin: VersionedMigrations, migration: Migration): string {
+  if (!migration.core) {
+    throw new Error(`${plugin.name}/${migration.id} needs \`core\`: the version of ${core.name} it was written for.`);
   }
 
-  for (const module of modules) {
-    addPrerequisites(module, byName, nodes);
+  if (compareVersions(core.version, migration.core) < 0) {
+    throw new Error(
+      `${plugin.name}/${migration.id} requires ${core.name} ${migration.core}; ` +
+        `${core.version} is installed. Upgrade ${core.name}.`,
+    );
   }
 
-  return [...nodes.values()];
-}
-
-/** A migration depends on the previous one of its module, and on what it `requires`. */
-function addPrerequisites(
-  module: ModuleMigrations,
-  byName: Map<string, ModuleMigrations>,
-  nodes: Map<string, Node>,
-): void {
-  const migrations = module.migrations;
-
-  migrations.forEach((migration, index) => {
-    const node = nodes.get(migrationKey(module.name, migration.id))!;
-    const previous = migrations[index - 1];
-
-    if (previous) {
-      node.prerequisites.push(nodes.get(migrationKey(module.name, previous.id))!);
-    }
-
-    for (const [name, required] of Object.entries(migration.requires ?? {})) {
-      const last = lastMigrationUpTo(byName.get(name)!, required);
-
-      if (last) node.prerequisites.push(nodes.get(migrationKey(name, last.id))!);
-    }
-  });
-}
-
-/** The dependency's last migration released in `version` or earlier. */
-function lastMigrationUpTo(module: ModuleMigrations, version: string): Migration | undefined {
-  let last: Migration | undefined;
-
-  for (const migration of module.migrations) {
-    if (migration.version !== null && compareVersions(migration.version, version) <= 0) {
-      last = migration;
-    }
-  }
-
-  return last;
-}
-
-/**
- * Topological order (Kahn's algorithm). Among the migrations that are
- * ready, it picks the one that became ready last, then the earliest input
- * position.
- */
-function orderNodes(nodes: Node[]): Node[] {
-  const remaining = new Map(nodes.map((node) => [node, new Set(node.prerequisites)]));
-  const readyAt = new Map<Node, number>();
-  const ordered: Node[] = [];
-
-  for (const node of nodes) {
-    if (node.prerequisites.length === 0) readyAt.set(node, 0);
-  }
-
-  for (let step = 1; readyAt.size > 0; step++) {
-    const next = pickNext(readyAt);
-
-    readyAt.delete(next);
-    remaining.delete(next);
-    ordered.push(next);
-
-    for (const [node, prerequisites] of remaining) {
-      if (prerequisites.delete(next) && prerequisites.size === 0) readyAt.set(node, step);
-    }
-  }
-
-  if (remaining.size > 0) {
-    const stuck = [...remaining.keys()].map((node) => node.key).join(', ');
-
-    throw new Error(`Migrations depend on each other in a cycle: ${stuck}.`);
-  }
-
-  return ordered;
-}
-
-function pickNext(readyAt: Map<Node, number>): Node {
-  let best: Node | undefined;
-
-  for (const [node, at] of readyAt) {
-    const bestAt = best ? readyAt.get(best)! : -1;
-
-    if (!best || at > bestAt || (at === bestAt && node.position < best.position)) {
-      best = node;
-    }
-  }
-
-  return best!;
+  return migration.core;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,153 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq, gt, sql, type DbContext, type NewRowOf } from '@tradk/db';
+
+import { createTestDb, type TestDb } from './helpers/testDb.js';
+import { Products, Reviews, shop } from './fixtures/shop.js';
+
+let testDb: TestDb;
+let db: DbContext;
+
+beforeAll(async () => {
+  testDb = await createTestDb([shop]);
+  db = testDb.db;
+});
+
+afterAll(async () => {
+  await testDb?.drop();
+});
+
+async function insertProduct(values: Partial<NewRowOf<typeof Products>> = {}) {
+  const [product] = await db
+    .insert(Products)
+    .values({ name: 'Mug', price: 9.5, ...values })
+    .returning()
+    .execute();
+
+  return product!;
+}
+
+describe('insert', () => {
+  it('returns the row with database defaults', async () => {
+    const product = await insertProduct();
+
+    expect(product.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(product.stock).toBe(0);
+    expect(product.active).toBe(true);
+    expect(product.createdAt).toBeInstanceOf(Date);
+  });
+
+  it('returns only the picked fields', async () => {
+    const [row] = await db
+      .insert(Products)
+      .values({ name: 'Plate', price: 4 })
+      .returning((p) => ({ id: p.id, name: p.name }))
+      .execute();
+
+    expect(Object.keys(row!).sort()).toEqual(['id', 'name']);
+    expect(row!.name).toBe('Plate');
+  });
+});
+
+describe('values', () => {
+  it('reads decimal as a number', async () => {
+    const product = await insertProduct({ price: 12.34 });
+    const read = await db.query(Products).where((p) => eq(p.id, product.id)).first();
+
+    expect(read!.price).toBe(12.34);
+  });
+
+  it('keeps date as YYYY-MM-DD', async () => {
+    const product = await insertProduct({ releasedOn: '2026-03-01' });
+    const read = await db.query(Products).where((p) => eq(p.id, product.id)).first();
+
+    expect(read!.releasedOn).toBe('2026-03-01');
+  });
+
+  it('round-trips json, arrays included', async () => {
+    const attributes = { colors: ['blue', 'red'], size: { cm: 10 } };
+    const product = await insertProduct({ attributes });
+    const read = await db.query(Products).where((p) => eq(p.id, product.id)).first();
+
+    expect(read!.attributes).toEqual(attributes);
+  });
+});
+
+describe('query', () => {
+  it('filters, orders and limits', async () => {
+    const tag = `filter-${Date.now()}`;
+
+    await insertProduct({ name: `${tag}-a`, stock: 5 });
+    await insertProduct({ name: `${tag}-b`, stock: 1 });
+    await insertProduct({ name: `${tag}-c`, stock: 9 });
+
+    const rows = await db
+      .query(Products)
+      .where((p) => sql`${p.name} like ${`${tag}%`}`)
+      .where((p) => gt(p.stock, 2))
+      .orderBy((p) => p.stock, 'desc')
+      .limit(1)
+      .execute();
+
+    expect(rows.map((row) => row.name)).toEqual([`${tag}-c`]);
+  });
+
+  it('joins another table', async () => {
+    const product = await insertProduct({ name: 'Joined' });
+
+    await db.insert(Reviews).values({ productId: product.id, rating: 4 }).execute();
+
+    const rows = await db
+      .query(Reviews)
+      .join(Products, (r, p) => eq(r.productId, p.id))
+      .where((r) => eq(r.productId, product.id))
+      .select((r, p) => ({ rating: r.rating, productName: p.name }))
+      .execute();
+
+    expect(rows).toEqual([{ rating: 4, productName: 'Joined' }]);
+  });
+});
+
+describe('update', () => {
+  it('updates matching rows and returns them', async () => {
+    const product = await insertProduct({ stock: 1 });
+
+    const [updated] = await db
+      .update(Products)
+      .set({ stock: 7 })
+      .where((p) => eq(p.id, product.id))
+      .returning()
+      .execute();
+
+    expect(updated!.stock).toBe(7);
+  });
+});
+
+describe('transaction', () => {
+  it('rolls back when the function throws', async () => {
+    const name = `rollback-${Date.now()}`;
+
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.insert(Products).values({ name, price: 1 }).execute();
+
+        throw new Error('stop');
+      }),
+    ).rejects.toThrow('stop');
+
+    const rows = await db.query(Products).where((p) => eq(p.name, name)).execute();
+
+    expect(rows).toEqual([]);
+  });
+
+  it('commits when the function returns', async () => {
+    const name = `commit-${Date.now()}`;
+
+    await db.transaction(async (tx) => {
+      await tx.insert(Products).values({ name, price: 1 }).execute();
+    });
+
+    const rows = await db.query(Products).where((p) => eq(p.name, name)).execute();
+
+    expect(rows).toHaveLength(1);
+  });
+});

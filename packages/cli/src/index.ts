@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { generateMigration } from './commands/module/migration/generate.js';
-import { diffMigrations } from './commands/module/migration/diff.js';
-import { unreleasedMigrations } from './commands/module/migration/unreleased.js';
-import { bumpVersion, showVersion } from './commands/module/version.js';
+import { generateMigration } from './commands/migration/generate.js';
+import { diffMigrations } from './commands/migration/diff.js';
+import { unreleasedMigrations } from './commands/migration/unreleased.js';
+import { bumpVersion, showVersion } from './commands/version.js';
 import { applyMigrations } from './commands/migration/apply.js';
+import { removePlugin } from './commands/plugin/remove.js';
+import { renamePlugin } from './commands/plugin/rename.js';
+import type { AppOptions } from './lib/appDatabase.js';
 
 type Options = Record<string, string | string[] | boolean | undefined>;
 
@@ -21,35 +24,56 @@ interface Command {
 const cwd = (options: Options) => (options.cwd as string | undefined) ?? process.cwd();
 const dir = (options: Options) => (options.dir as string | undefined) ?? 'src/migrations';
 
+const app = (options: Options): AppOptions => ({
+  cwd: cwd(options),
+  profile: options.profile as string | undefined,
+  set: options.set as string[] | undefined,
+});
+
 const COMMON_OPTIONS =
-  '  --dir       Migrations directory, relative to the module (default: src/migrations)\n' +
-  '  --cwd       Module directory (default: the current directory)';
+  '  --dir       Migrations directory, relative to the package (default: src/migrations)\n' +
+  '  --cwd       Directory of the core or plugin (default: the current directory)';
 
 const PROFILE_OPTIONS =
-  '  --profile   tradk.cli.yaml profile (default: its `profile`)\n' +
+  '  --profile   tradk.yaml profile (default: its `profile`)\n' +
   '  --set       Override a setting, e.g. --set db.database=scratch (not secrets)\n' +
   '  --cwd       Project directory (default: the current directory)';
 
-/** Commands by their words, e.g. `module migration generate`. */
+/** Commands by their words, e.g. `migration generate`. */
 const commands: Record<string, Command> = {
   'migration apply': {
-    description: "Applies the pending migrations of the app's modules.",
+    description: "Applies the pending migrations of the app's core and plugins.",
     usage:
       'tradk migration apply [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
-      "  Applies the migrations of the project's modules (dependencies with\n" +
-      '  "tradk": { "module": true }) to the database of a tradk.cli.yaml profile.\n\n' +
+      '  Applies them to the database of a tradk.yaml profile. `app` in tradk.yaml is\n' +
+      '  the built file that exports `const tradk = createTradk(...)`, which has the\n' +
+      '  core, the plugins and their keys, e.g. `app: dist/tradk.js`.\n\n' +
       PROFILE_OPTIONS,
-    run: (options) =>
-      applyMigrations({
-        cwd: cwd(options),
-        profile: options.profile as string | undefined,
-        set: options.set as string[] | undefined,
-      }),
+    run: (options) => applyMigrations(app(options)),
   },
-  'module migration generate': {
-    description: 'Generates a new (unreleased) migration for the module.',
+  'plugin rename': {
+    description: "Renames a plugin's schema and columns after its key was changed in the app.",
     usage:
-      'tradk module migration generate [--name <name>] [--dir <dir>] [--cwd <path>]\n\n' +
+      'tradk plugin rename <old key> <new key> [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
+      '  First change the key in createTradk() and build the app. The previous build\n' +
+      "  can't use the plugin's tables and columns once they're renamed.\n\n" +
+      PROFILE_OPTIONS,
+    run: (options, args) => renamePlugin(args[0], args[1], app(options)),
+  },
+  'plugin remove': {
+    description: "Drops a removed plugin's tables and columns, with their data.",
+    usage:
+      'tradk plugin remove <key> [--yes] [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
+      '  First remove the plugin from createTradk(), build and deploy the app; uninstall\n' +
+      '  its package after this command, which needs it. Shows what it drops, and asks.\n\n' +
+      "  --yes, -y   Don't ask\n" +
+      PROFILE_OPTIONS,
+    run: (options, args) => removePlugin(args[0], { ...app(options), yes: options.yes === true }),
+  },
+  'migration generate': {
+    description: 'Generates a new (unreleased) migration for the core or plugin.',
+    usage:
+      'tradk migration generate [--name <name>] [--dir <dir>] [--cwd <path>]\n\n' +
       '  --name, -n  Name of the migration, e.g. add_customer_email (default: migration)\n' +
       COMMON_OPTIONS,
     run: (options) =>
@@ -59,25 +83,25 @@ const commands: Record<string, Command> = {
         name: options.name as string | undefined,
       }),
   },
-  'module migration diff': {
+  'migration diff': {
     description: 'Shows table changes that have no migration yet (exit code 1 if any).',
-    usage: `tradk module migration diff [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+    usage: `tradk migration diff [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
     run: (options) => diffMigrations({ cwd: cwd(options), dir: dir(options) }),
   },
-  'module migration unreleased': {
+  'migration unreleased': {
     description: 'Shows migrations not released in a version yet (exit code 1 if any).',
-    usage: `tradk module migration unreleased [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+    usage: `tradk migration unreleased [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
     run: (options) => unreleasedMigrations({ cwd: cwd(options), dir: dir(options) }),
   },
-  'module version': {
-    description: "Shows the module's version and its unreleased migrations.",
-    usage: `tradk module version [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
+  version: {
+    description: "Shows the package's version and its unreleased migrations.",
+    usage: `tradk version [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
     run: (options) => showVersion({ cwd: cwd(options), dir: dir(options) }),
   },
-  'module version bump': {
+  'version bump': {
     description: 'Bumps the version and releases the unreleased migrations in it.',
     usage:
-      'tradk module version bump <major|minor|patch> [--dir <dir>] [--cwd <path>]\n\n' +
+      'tradk version bump <major|minor|patch> [--dir <dir>] [--cwd <path>]\n\n' +
       '  A breaking migration can only be released with `major`.\n\n' +
       COMMON_OPTIONS,
     run: (options, args) => bumpVersion(args[0], { cwd: cwd(options), dir: dir(options) }),
@@ -114,6 +138,7 @@ async function main(argv: string[]): Promise<number> {
       cwd: { type: 'string' },
       profile: { type: 'string', short: 'p' },
       set: { type: 'string', multiple: true },
+      yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },
   });

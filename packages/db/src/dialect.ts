@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import type { Expression, Kysely, RawBuilder } from 'kysely';
 import type { ColumnType } from './columnTypes.js';
 import type { GeneratedValue } from './generatedDefaults.js';
 import type { QualifiedName } from './namespaces.js';
@@ -13,8 +13,23 @@ export interface Dialect {
   nativeType(type: ColumnType): string;
   /** A native value (as read from the database) → the JS value for the column type. Not called for `null`. */
   fromNative(type: ColumnType, value: unknown): unknown;
+  /**
+   * A value read from a JSON object the database built (relations loaded
+   * with `.with()`) → the JS value for the column type. Not called for `null`.
+   */
+  fromJson(type: ColumnType, value: unknown): unknown;
   /** A JS value → the native value the database client expects. Not called for `null`. */
   toNative(type: ColumnType, value: unknown): unknown;
+  /**
+   * Turns a subquery into one JSON object: its first row, or `null` when it
+   * has none (`jsonObjectFrom` of Kysely's dialect helpers).
+   */
+  jsonObject(subquery: Expression<unknown>): RawBuilder<unknown>;
+  /**
+   * Turns a subquery into a JSON array of its rows, `[]` when it has none
+   * (`jsonArrayFrom` of Kysely's dialect helpers).
+   */
+  jsonArray(subquery: Expression<unknown>): RawBuilder<unknown>;
   /** The SQL expression for a generated default, e.g. `'uuid'` → `gen_random_uuid()`. */
   generatedDefault(value: GeneratedValue): string;
   /**
@@ -25,6 +40,10 @@ export interface Dialect {
   qualify(namespace: string, name: string): QualifiedName;
   /** SQL that creates a namespace if it doesn't exist; `undefined` when there's nothing to create (prefixes). */
   createNamespace(namespace: string): string | undefined;
+  /** SQL that renames a namespace, with everything in it. */
+  renameNamespace(from: string, to: string): string;
+  /** SQL that drops an empty namespace; `undefined` when there's nothing to drop (prefixes). */
+  dropNamespace(namespace: string): string | undefined;
 }
 
 /** @internal What the query builders run with: the engine and the dialect. */

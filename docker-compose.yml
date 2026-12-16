@@ -11,5 +11,18 @@ services:
     volumes:
       - tradk_postgres_data:/var/lib/postgresql/data
 
+  # For tests (`pnpm test`): data in memory, gone when the container stops
+  postgres-test:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tradk
+      POSTGRES_PASSWORD: tradk
+      POSTGRES_DB: tradk
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
 volumes:
   tradk_postgres_data:

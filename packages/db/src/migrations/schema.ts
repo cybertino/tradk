@@ -6,11 +6,22 @@ import type {
   MigrationForeignKey,
   MigrationIndex,
 } from '../migration.js';
-import { recordOperations, type MigrationOperation } from './operations.js';
+import { followForeignKey, type CoreRename } from './coreRenames.js';
+import {
+  recordOperations,
+  type MigrationOperation,
+  type MigrationTableRef,
+} from './operations.js';
 
 /** A table as migrations build it (database names). */
 export interface SchemaTable {
+  /** Its key in the schema: the table name, or `core/<name>` with `coreTable`. */
   name: string;
+  /**
+   * Set when it's a table of the core: its name. Then this is only what the
+   * plugin added to it, named without the plugin's key.
+   */
+  coreTable?: string;
   columns: MigrationColumn[];
   primaryKey?: MigrationConstraint;
   unique: MigrationConstraint[];
@@ -22,24 +33,28 @@ export interface SchemaTable {
 export type Schema = Map<string, SchemaTable>;
 
 /**
- * The schema a module's migrations build, without a database: each
+ * The schema a package's migrations build, without a database: each
  * migration's `up` is recorded and its operations applied in order.
- * `tradk module migration generate` compares it with the module's tables.
+ * `tradk migration generate` compares it with the package's tables.
  */
 export async function replayMigrations(migrations: readonly Migration[]): Promise<Schema> {
   const schema: Schema = new Map();
 
   for (const migration of migrations) {
-    const operations = await recordOperations(migration.up.bind(migration));
-
-    try {
-      for (const operation of operations) applyOperation(schema, operation);
-    } catch (error) {
-      throw new Error(`Migration ${migration.id}: ${(error as Error).message}`);
-    }
+    await replayMigration(schema, migration);
   }
 
   return schema;
+}
+
+export async function replayMigration(schema: Schema, migration: Migration): Promise<void> {
+  const operations = await recordOperations(migration.up.bind(migration));
+
+  try {
+    for (const operation of operations) applyOperation(schema, operation);
+  } catch (error) {
+    throw new Error(`Migration ${migration.id}: ${(error as Error).message}`);
+  }
 }
 
 /**
@@ -168,8 +183,49 @@ function renameTable(schema: Schema, from: string, to: string): void {
 
   for (const other of schema.values()) {
     for (const foreignKey of other.foreignKeys) {
-      if (ownTable(foreignKey, from)) foreignKey.references.table = to;
+      if (pointsTo(foreignKey, table)) foreignKey.references.table = to;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The core's own changes
+// ---------------------------------------------------------------------------
+
+/**
+ * What one of the core's operations does to a plugin's schema: what the
+ * plugin added to a table, and its foreign keys, follow the core's renames,
+ * and go away with a dropped table.
+ */
+export function applyCoreOperation(schema: Schema, operation: MigrationOperation): void {
+  switch (operation.kind) {
+    case 'renameTable':
+      moveCoreTable(schema, operation.from, operation.to);
+
+      return renameReferences(schema, operation);
+
+    case 'renameColumn':
+      return renameReferences(schema, operation);
+
+    case 'dropTable':
+      schema.delete(coreSchemaTable(operation.name).name);
+  }
+}
+
+function moveCoreTable(schema: Schema, from: string, to: string): void {
+  const table = schema.get(coreSchemaTable(from).name);
+
+  if (!table) return;
+
+  const { name, coreTable } = coreSchemaTable(to);
+
+  schema.delete(table.name);
+  schema.set(name, { ...table, name, coreTable });
+}
+
+function renameReferences(schema: Schema, rename: CoreRename): void {
+  for (const table of schema.values()) {
+    table.foreignKeys = table.foreignKeys.map((foreignKey) => followForeignKey(foreignKey, [rename]));
   }
 }
 
@@ -212,12 +268,12 @@ function alterColumn(table: SchemaTable, name: string, changes: MigrationColumnC
 }
 
 /** Renames the column everywhere it's used, including other tables' foreign keys. */
-function renameColumn(schema: Schema, tableName: string, from: string, to: string): void {
-  const table = tableOf(schema, tableName, 'renameColumn');
+function renameColumn(schema: Schema, ref: MigrationTableRef, from: string, to: string): void {
+  const table = tableOf(schema, ref, 'renameColumn');
   const rename = (columns: string[]) => columns.map((column) => (column === from ? to : column));
 
   if (findColumn(table, to)) {
-    throw new Error(`renameColumn: "${tableName}.${to}" already exists.`);
+    throw new Error(`renameColumn: "${table.name}.${to}" already exists.`);
   }
 
   columnOf(table, from, 'renameColumn').name = to;
@@ -228,7 +284,7 @@ function renameColumn(schema: Schema, tableName: string, from: string, to: strin
 
   for (const other of schema.values()) {
     for (const foreignKey of other.foreignKeys) {
-      if (ownTable(foreignKey, tableName)) {
+      if (pointsTo(foreignKey, table)) {
         foreignKey.references.columns = rename(foreignKey.references.columns);
       }
     }
@@ -255,17 +311,28 @@ function dropPrimaryKey(table: SchemaTable, name: string): void {
   table.primaryKey = undefined;
 }
 
-function addNamed<T extends { name: string }>(
+function addNamed<T extends MigrationConstraint>(
   table: SchemaTable,
   list: T[],
   item: T,
   what: string,
 ): void {
+  checkOwnColumns(table, item);
+
   if (list.some((existing) => existing.name === item.name)) {
     throw new Error(`"${table.name}" already has the ${what} "${item.name}".`);
   }
 
   list.push(item);
+}
+
+/** In the core's tables, constraints are only for the columns the plugin added. */
+function checkOwnColumns(table: SchemaTable, constraint: MigrationConstraint): void {
+  if (!table.coreTable) return;
+
+  for (const name of constraint.columns) {
+    columnOf(table, name, constraint.name);
+  }
 }
 
 function dropNamed<T extends { name: string }>(
@@ -303,17 +370,45 @@ function renameIndex(table: SchemaTable, from: string, to: string): void {
 // Lookups
 // ---------------------------------------------------------------------------
 
-/** A foreign key to the module's own table `name` (not to another module's table of that name). */
-function ownTable(foreignKey: MigrationForeignKey, name: string): boolean {
-  return foreignKey.references.table === name && foreignKey.references.module === undefined;
+/** Whether a foreign key references `table` (and not one of the core's with the same name). */
+function pointsTo(foreignKey: MigrationForeignKey, table: SchemaTable): boolean {
+  const { core = false, table: name } = foreignKey.references;
+
+  return name === (table.coreTable ?? table.name) && core === (table.coreTable !== undefined);
 }
 
-function tableOf(schema: Schema, name: string, operation: string): SchemaTable {
-  const table = schema.get(name);
+function tableOf(schema: Schema, ref: MigrationTableRef, operation: string): SchemaTable {
+  if (typeof ref !== 'string') {
+    return coreTableOf(schema, ref.coreTable);
+  }
 
-  if (!table) throw new Error(`${operation}: table "${name}" doesn't exist.`);
+  const table = schema.get(ref);
+
+  if (!table) throw new Error(`${operation}: table "${ref}" doesn't exist.`);
 
   return table;
+}
+
+/** A table of the core: the core's migrations create it, so here it starts out empty. */
+function coreTableOf(schema: Schema, name: string): SchemaTable {
+  const empty = coreSchemaTable(name);
+  const table = schema.get(empty.name) ?? empty;
+
+  schema.set(table.name, table);
+
+  return table;
+}
+
+/** What a plugin added to a table of the core, before it added anything. */
+export function coreSchemaTable(name: string): SchemaTable {
+  return {
+    name: `core/${name}`,
+    coreTable: name,
+    columns: [],
+    unique: [],
+    indexes: [],
+    foreignKeys: [],
+  };
 }
 
 function findColumn(table: SchemaTable, name: string): MigrationColumn | undefined {
@@ -322,6 +417,10 @@ function findColumn(table: SchemaTable, name: string): MigrationColumn | undefin
 
 function columnOf(table: SchemaTable, name: string, operation: string): MigrationColumn {
   const column = findColumn(table, name);
+
+  if (!column && table.coreTable) {
+    throw new Error(`${operation}: this plugin's migrations didn't add "${name}" to "${table.name}".`);
+  }
 
   if (!column) throw new Error(`${operation}: column "${table.name}.${name}" doesn't exist.`);
 

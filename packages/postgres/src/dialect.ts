@@ -1,3 +1,5 @@
+import type { Expression, RawBuilder } from 'kysely';
+import { jsonArrayFrom, jsonObjectFrom } from 'kysely/helpers/postgres';
 import type { ColumnType, Dialect, GeneratedValue, QualifiedName } from '@tradk/db';
 import { PgDataType } from './dataTypes.js';
 
@@ -26,6 +28,15 @@ export const postgresDialect: Dialect = {
 
   createNamespace(namespace: string): string {
     return `create schema if not exists "${namespace}"`;
+  },
+
+  renameNamespace(from: string, to: string): string {
+    return `alter schema "${from}" rename to "${to}"`;
+  },
+
+  /** Without `cascade`, so it fails if something is left in the schema. */
+  dropNamespace(namespace: string): string {
+    return `drop schema "${namespace}"`;
   },
 
   generatedDefault(value: GeneratedValue): string {
@@ -85,6 +96,27 @@ export const postgresDialect: Dialect = {
         // json / jsonb are already parsed by node-postgres.
         return value;
     }
+  },
+
+  /** `to_json` writes timestamps as ISO strings and numbers as JSON numbers. */
+  fromJson(type: ColumnType, value: unknown): unknown {
+    switch (type.kind) {
+      case 'timestamp':
+        return new Date(value as string);
+      case 'bigint':
+      case 'decimal':
+        return toNumber(value);
+      default:
+        return value;
+    }
+  },
+
+  jsonObject(subquery: Expression<unknown>): RawBuilder<unknown> {
+    return jsonObjectFrom(subquery);
+  },
+
+  jsonArray(subquery: Expression<unknown>): RawBuilder<unknown> {
+    return jsonArrayFrom(subquery);
   },
 
   toNative(type: ColumnType, value: unknown): unknown {

@@ -1,77 +1,29 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import type { ModuleMigrations } from '@tradk/db';
-import { loadModule, type LoadedModule } from './loadModule.js';
-import { readPackageJson, type PackageJson } from './packageJson.js';
-
-// ---------------------------------------------------------------------------
-// Modules
-// ---------------------------------------------------------------------------
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { PackageMigrations } from '@tradk/db';
+import { CONFIG_FILE } from './cliConfig.js';
 
 /**
- * The migrations of the modules the app depends on: its dependencies whose
- * package.json has `"tradk": { "module": true }`, and theirs, recursively.
+ * The migrations of the app's core and plugins. Only the app knows the keys
+ * of its plugins, so they come from its `createTradk()`: `app` (in
+ * `tradk.yaml`) is the built file that exports it as `tradk`. The app isn't
+ * started, and its database isn't used.
  */
-export async function loadModuleMigrations(appDir: string): Promise<ModuleMigrations[]> {
-  const lists: ModuleMigrations[] = [];
+export async function loadAppMigrations(appDir: string, app: string): Promise<PackageMigrations[]> {
+  const file = resolve(appDir, app);
 
-  for (const { module } of await loadDependencyModules(appDir)) {
-    if (module.migrations) lists.push({ ...module.migrations, namespace: module.name as string });
+  if (!existsSync(file)) {
+    throw new Error(`The app isn't built: ${file} (\`app\` in ${CONFIG_FILE}) doesn't exist. Build it first.`);
   }
 
-  return lists;
-}
+  const { tradk } = (await import(pathToFileURL(file).href)) as {
+    tradk?: { migrations?: () => PackageMigrations[] };
+  };
 
-/** A module package and its definition. */
-export interface DependencyModule {
-  name: string;
-  module: LoadedModule;
-}
-
-/**
- * The modules a package depends on (dependencies marked as modules, and
- * theirs, recursively), dependencies first. They have to be built.
- */
-export async function loadDependencyModules(fromDir: string): Promise<DependencyModule[]> {
-  const modules: DependencyModule[] = [];
-
-  for (const dir of findModuleDirs(fromDir, new Set())) {
-    const pkg = readPackageJson(dir)!;
-
-    modules.push({ name: pkg.name as string, module: await loadModule(dir, pkg) });
+  if (typeof tradk?.migrations !== 'function') {
+    throw new Error(`${file} (\`app\` in ${CONFIG_FILE}) has to export \`const tradk = createTradk(...)\`.`);
   }
 
-  return modules;
-}
-
-/** Module package directories, dependencies first. */
-function findModuleDirs(fromDir: string, seen: Set<string>): string[] {
-  const dirs: string[] = [];
-
-  for (const name of Object.keys(readPackageJson(fromDir)?.dependencies ?? {})) {
-    const dir = packageDir(fromDir, name);
-    const pkg = dir ? readPackageJson(dir) : undefined;
-
-    if (!dir || !isModule(pkg) || seen.has(name)) continue;
-
-    seen.add(name);
-    dirs.push(...findModuleDirs(dir, seen), dir);
-  }
-
-  return dirs;
-}
-
-function isModule(pkg: PackageJson | undefined): boolean {
-  return pkg?.tradk?.module === true;
-}
-
-/** Where `name` is installed, as seen from `fromDir` (`node_modules`, walking up). */
-function packageDir(fromDir: string, name: string): string | undefined {
-  for (let dir = fromDir; ; dir = dirname(dir)) {
-    const candidate = join(dir, 'node_modules', name);
-
-    if (existsSync(join(candidate, 'package.json'))) return realpathSync(candidate);
-
-    if (dirname(dir) === dir) return undefined;
-  }
+  return tradk.migrations();
 }

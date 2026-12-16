@@ -1,3 +1,4 @@
+import { snakeCase } from './internal/databaseNames.js';
 import type { SqlExpression } from './types.js';
 import type { AnyTable } from './tableSchema.js';
 import type { ColumnType } from './columnTypes.js';
@@ -56,7 +57,7 @@ export interface ColumnReference {
 }
 
 export interface ColumnConfig<V = unknown> {
-  /** Database column name. Defaults to the key in `defineTable()`. */
+  /** Database column name. Defaults to the key in snake_case: `categoryId` is `category_id`. Always in snake_case. */
   name?: string;
   /** The generic column type; the dialect maps it to a native type. */
   type: ColumnType;
@@ -185,7 +186,7 @@ export class ColumnSchema<V = unknown> {
   /** @internal Called by `defineTable()`. */
   bind(table: AnyTable, key: string): void {
     this.table = table;
-    this.config.name ??= key;
+    this.config.name ??= snakeCase(key);
   }
 }
 

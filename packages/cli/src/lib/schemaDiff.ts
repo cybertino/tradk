@@ -3,6 +3,7 @@ import type {
   MigrationColumnChanges,
   MigrationConstraint,
   MigrationOperation,
+  MigrationTableRef,
   Schema,
   SchemaTable,
 } from '@tradk/db';
@@ -17,7 +18,7 @@ export interface SchemaChange {
   description: string;
   up: string;
   down: string;
-  /** Removes or changes something other modules may rely on. */
+  /** Removes or changes something other packages may rely on. */
   breaking?: boolean;
 }
 
@@ -102,7 +103,9 @@ function renameStep(db: DbLibrary, schema: Schema, desired: Schema, renames: Ren
   };
 
   const tables = renames.tables.map((rename) => apply(renameTableChange(rename)));
-  const columns = renames.columns.map((rename) => apply(renameColumnChange(rename)));
+  const columns = renames.columns.map((rename) =>
+    apply(renameColumnChange(schema.get(rename.table)!, rename)),
+  );
   const constraints = keptTables(schema, desired).flatMap(constraintRenames).map(apply);
 
   return [...tables, ...columns, ...constraints];
@@ -118,13 +121,18 @@ function renameTableChange({ from, to }: Renames['tables'][number]): RenameChang
   };
 }
 
-function renameColumnChange({ table, from, to }: Renames['columns'][number]): RenameChange {
+function renameColumnChange(
+  table: SchemaTable,
+  { from, to }: Renames['columns'][number],
+): RenameChange {
+  const ref = tableRef(table);
+
   return {
-    description: `${table}: rename column ${from} to ${to}`,
-    up: call('renameColumn', table, from, to),
-    down: call('renameColumn', table, to, from),
+    description: `${table.name}: rename column ${from} to ${to}`,
+    up: call('renameColumn', ref, from, to),
+    down: call('renameColumn', ref, to, from),
     breaking: true,
-    operation: { kind: 'renameColumn', table, from, to },
+    operation: { kind: 'renameColumn', table: ref, from, to },
   };
 }
 
@@ -136,20 +144,21 @@ function constraintRenames({ from, to }: TablePair): RenameChange[] {
   const keys = (table: SchemaTable) => (table.primaryKey ? [table.primaryKey] : []);
 
   return [
-    ...namedRenames(to.name, keys(from), keys(to), 'renameConstraint'),
-    ...namedRenames(to.name, from.unique, to.unique, 'renameConstraint'),
-    ...namedRenames(to.name, from.foreignKeys, to.foreignKeys, 'renameConstraint'),
-    ...namedRenames(to.name, from.indexes, to.indexes, 'renameIndex'),
+    ...namedRenames(to, keys(from), keys(to), 'renameConstraint'),
+    ...namedRenames(to, from.unique, to.unique, 'renameConstraint'),
+    ...namedRenames(to, from.foreignKeys, to.foreignKeys, 'renameConstraint'),
+    ...namedRenames(to, from.indexes, to.indexes, 'renameIndex'),
   ];
 }
 
 function namedRenames(
-  table: string,
+  table: SchemaTable,
   before: MigrationConstraint[],
   after: MigrationConstraint[],
   kind: 'renameConstraint' | 'renameIndex',
 ): RenameChange[] {
   const renames: RenameChange[] = [];
+  const ref = tableRef(table);
   const named = (list: MigrationConstraint[], name: string) => list.some((item) => item.name === name);
 
   for (const item of before) {
@@ -160,10 +169,10 @@ function namedRenames(
     if (!match) continue;
 
     renames.push({
-      description: `${table}: rename ${kind === 'renameIndex' ? 'index' : 'constraint'} ${item.name} to ${match.name}`,
-      up: call(kind, table, item.name, match.name),
-      down: call(kind, table, match.name, item.name),
-      operation: { kind, table, from: item.name, to: match.name },
+      description: `${table.name}: rename ${kind === 'renameIndex' ? 'index' : 'constraint'} ${item.name} to ${match.name}`,
+      up: call(kind, ref, item.name, match.name),
+      down: call(kind, ref, match.name, item.name),
+      operation: { kind, table: ref, from: item.name, to: match.name } as MigrationOperation,
     });
   }
 
@@ -236,27 +245,27 @@ function columnChanges(pair: TablePair, notes: string[]): SchemaChange[] {
     const before = findColumn(pair.from, column.name);
 
     if (!before) {
-      changes.push(addColumnChange(pair.to.name, column, notes));
+      changes.push(addColumnChange(pair.to, column, notes));
     } else if (!same(before, column)) {
-      changes.push(alterColumnChange(pair.to.name, before, column));
+      changes.push(alterColumnChange(pair.to, before, column));
     }
   }
 
   return changes;
 }
 
-function addColumnChange(table: string, column: MigrationColumn, notes: string[]): SchemaChange {
+function addColumnChange(table: SchemaTable, column: MigrationColumn, notes: string[]): SchemaChange {
   if (column.notNull && column.default === undefined) {
     notes.push(
-      `${table}.${column.name} is added as not null without a default: this fails if ` +
-        `${table} has rows. Add a default, or add it nullable and fill it first.`,
+      `${table.name}.${column.name} is added as not null without a default: this fails if ` +
+        `${table.name} has rows. Add a default, or add it nullable and fill it first.`,
     );
   }
 
   return {
-    description: `${table}: add column ${column.name}`,
-    up: call('addColumn', table, column),
-    down: call('dropColumn', table, column.name),
+    description: `${table.name}: add column ${column.name}`,
+    up: call('addColumn', tableRef(table), column),
+    down: call('dropColumn', tableRef(table), column.name),
   };
 }
 
@@ -265,14 +274,14 @@ function dropColumnChanges(pair: TablePair): SchemaChange[] {
     .filter((column) => !findColumn(pair.to, column.name))
     .map((column) => ({
       description: `${pair.to.name}: drop column ${column.name}`,
-      up: call('dropColumn', pair.to.name, column.name),
-      down: call('addColumn', pair.to.name, column),
+      up: call('dropColumn', tableRef(pair.to), column.name),
+      down: call('addColumn', tableRef(pair.to), column),
       breaking: true,
     }));
 }
 
 function alterColumnChange(
-  table: string,
+  table: SchemaTable,
   before: MigrationColumn,
   after: MigrationColumn,
 ): SchemaChange {
@@ -281,9 +290,9 @@ function alterColumnChange(
   const what = Object.keys(up).map((key) => (key === 'dropDefault' ? 'default' : key));
 
   return {
-    description: `${table}: alter column ${after.name} (${[...new Set(what)].join(', ')})`,
-    up: call('alterColumn', table, after.name, up),
-    down: call('alterColumn', table, after.name, down),
+    description: `${table.name}: alter column ${after.name} (${[...new Set(what)].join(', ')})`,
+    up: call('alterColumn', tableRef(table), after.name, up),
+    down: call('alterColumn', tableRef(table), after.name, down),
     breaking: up.type !== undefined || undefined,
   };
 }
@@ -371,8 +380,8 @@ function dropNamedChanges({ from, to }: TablePair, lists: NamedList[]): SchemaCh
 
         return {
           description: `${to.name}: drop ${what} ${item.name}`,
-          up: call(drop, to.name, item.name),
-          down: call(add, to.name, item),
+          up: call(drop, tableRef(to), item.name),
+          down: call(add, tableRef(to), item),
         };
       }),
   );
@@ -388,8 +397,8 @@ function addNamedChanges({ from, to }: TablePair, lists: NamedList[]): SchemaCha
 
         return {
           description: `${to.name}: ${add === 'createIndex' ? 'create' : 'add'} ${what} ${item.name}`,
-          up: call(add, to.name, item),
-          down: call(drop, to.name, item.name),
+          up: call(add, tableRef(to), item),
+          down: call(drop, tableRef(to), item.name),
         };
       }),
   );
@@ -403,9 +412,25 @@ function findNamed<T extends MigrationConstraint>(list: T[], name: string): T | 
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** `await ctx.method(arg, ...);` */
-function call(method: string, ...args: unknown[]): string {
-  return `await ctx.${method}(${args.map((arg) => tsLiteral(arg)).join(', ')});`;
+/** The table an operation changes, also for `call()`. */
+function tableRef(table: SchemaTable): MigrationTableRef {
+  return table.coreTable ? { coreTable: table.coreTable } : table.name;
+}
+
+/**
+ * `await ctx.method('table', arg, ...);`, or for a table of the core
+ * `await ctx.coreTable('table').method(arg, ...);`
+ */
+function call(method: string, table: MigrationTableRef, ...args: unknown[]): string {
+  if (typeof table === 'string') {
+    return `await ctx.${method}(${literals([table, ...args])});`;
+  }
+
+  return `await ctx.coreTable(${literals([table.coreTable])}).${method}(${literals(args)});`;
+}
+
+function literals(args: unknown[]): string {
+  return args.map((arg) => tsLiteral(arg)).join(', ');
 }
 
 /** Deep equality that ignores key order and `undefined` keys. */

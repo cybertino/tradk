@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CreateDriver, DbConnectionOptions, DbDriver } from '@tradk/db';
-import { CLI_CONFIG_FILE, configSection, type CliConfig } from './cliConfig.js';
+import { CONFIG_FILE, configSection, type CliConfig } from './cliConfig.js';
 
 /**
  * The project's database driver, from the profile's `db` section:
@@ -14,7 +14,7 @@ export async function createDbDriver(projectDir: string, config: CliConfig): Pro
 
   if (typeof driver !== 'string') {
     throw new Error(
-      `db.driver (profile "${config.profile}") in ${CLI_CONFIG_FILE} is missing, e.g. \`driver: postgres\`.`,
+      `db.driver (profile "${config.profile}") in ${CONFIG_FILE} is missing, e.g. \`driver: postgres\`.`,
     );
   }
 

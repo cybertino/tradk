@@ -1,18 +1,23 @@
 # TODO
 
-Open work on the data layer (`@tradk/db`, `@tradk/postgres`) and the module
-system (`@tradk/core`). Grouped by area; "Decide" items are open questions,
+Open work on the data layer (`@tradk/db`, `@tradk/postgres`), and cores and
+plugins (`@tradk/framework`). Grouped by area; "Decide" items are open questions,
 not tasks.
 
 ## Queries (`@tradk/db`)
 
-- [ ] **Load relations in `.with()`.** Fully typed, but running a query with
-      `.with()` throws "not implemented yet". Build it from
-      `getRelations()` and Kysely's `jsonArrayFrom` / `jsonObjectFrom`
-      (one query, nested subqueries). These helpers are dialect-specific
-      (`kysely/helpers/postgres`, `/mysql`, `/sqlite`), so the dialect
-      package has to provide them. Must cover `one`, `many`, `inverseOf` and
-      `through` (many-to-many via a join table), and nested `with`.
+- [x] **Load relations in `.with()`**: `one()` and `many()` (explicit
+      joins, `inverseOf`, `through`), nested to any depth
+      (`queryBuilders/withRelations.ts`). Each relation is a correlated
+      subquery turned into JSON by the dialect (`Dialect.jsonObject()` /
+      `jsonArray()`, Kysely's helpers); values are decoded with
+      `Dialect.fromJson()`. `many()` rows come in primary key order.
+- [ ] **Options for `many()` in `.with()`**: `where`, `orderBy`, `limit`
+      per relation (e.g. the 5 latest reviews).
+- [ ] **Self-referencing `many()` with an explicit join** isn't typed:
+      `children = many(() => Categories, (c) => ({ from: [this.id], to:
+      [c.parentId] }))` inside `Categories` makes the field `any` (TS7022,
+      the class is still being inferred). `.inverseOf('parent')` works.
 - [ ] **`db.delete(source).where(...)`**, with `returning()` like insert/update.
 - [ ] **Join along a relation**: `db.query(Order).join((o) => o.customer)`,
       taking the join condition from the model instead of writing `on`.
@@ -33,14 +38,16 @@ not tasks.
 
 ## Verification
 
-- [ ] **Run against a real database.** So far only generated SQL was checked
-      (`toSQL()`); execution, `returning()`, transactions and the value
-      decoders are untested. `docker-compose.yml` already has a Postgres 16
-      service (`docker compose up postgres`).
-- [ ] **Automated tests** for the builders (SQL output and types), instead of
-      the throwaway scripts used so far. Include the model internals: one
-      table per class, subclasses sharing the parent's table, self-references,
-      models in files that import each other (both load orders).
+- [x] **Run against a real database.** `pnpm test:db` starts a Postgres for
+      tests (docker-compose `postgres-test`, port 5433, data in memory);
+      `pnpm test` runs vitest, each test file in its own database
+      (`packages/postgres/test/helpers/testDb.ts`). Covered: insert /
+      update with `returning()`, defaults, decimal / date / json values,
+      where / orderBy / limit, joins, transactions.
+- [ ] **More automated tests**: upsert, `groupBy`, nested transactions, and
+      the model internals: one table per class, subclasses sharing the
+      parent's table, self-references, models in files that import each
+      other (both load orders).
 
 ## Columns and values
 
@@ -62,10 +69,10 @@ values (`@tradk/postgres`: `dialect.ts`).
 - [ ] **More abstract types**: binary data, intervals, arrays, enums.
 - [ ] **Other dialects** (MySQL, SQLite): their `Dialect` (native types,
       value conversion) and `create...Db()`.
-- [ ] **Decide: database column names.** Without an explicit name, the DB name
-      is the key (`"customerId"`). Either always pass names
-      (`uuid('customer_id')`) or add an automatic camelCase → snake_case
-      option.
+- [x] **Database column names**: the key in snake_case (`customerId` is
+      `customer_id`). Table names and explicit column names have to be in
+      snake_case too. It's one rule for all packages: their migrations
+      contain the names, so an app can't choose another.
 
 ## Models, tables and constraints
 
@@ -82,12 +89,6 @@ values (`@tradk/postgres`: `dialect.ts`).
 - [ ] Table class field checks that only happen when the class is first read
       (not at compile time): a constraint using another model's column, a
       relation declared before its column, a subclass adding columns.
-- [ ] **`getTableConfig().foreignKeys` misses column-level foreign keys.**
-      Only table-level `foreignKey(...)` fields / `table.foreignKey()` are
-      listed; single-column `.references(...)` aren't (they still work for
-      relations). The migration generator collects them itself
-      (`createTablesChanges()` in the CLI); `getTableConfig()` should
-      include them too.
 - [ ] **Self-referencing `foreignKey()` with a column picker** isn't typed:
       in `foreignKey(cols, () => PurchaseLines, (line) => [...])` inside
       `PurchaseLines`, `line` falls back to `any` (the class is still being
@@ -102,7 +103,30 @@ values (`@tradk/postgres`: `dialect.ts`).
 
 ## Relations and models
 
-- [ ] **Many-to-many example in `core`**: add `Product` and an `OrderItem`
+- [x] **Extension columns**: a plugin adds columns to its core's tables with
+      `TableExtension(shop.tables.Orders, 'delivery')`. The plugin queries them
+      through that class, under its own prefix; the app has them in
+      `tradk.tables` under the key it gives the plugin, which is also the
+      prefix in the database. The core's table class stays as it is.
+- [x] **Migrations for extension columns**: `ctx.coreTable('orders')` has the
+      column, unique and foreign key operations for a core's table. They only work on what the plugin's own migrations added.
+- [x] **Plugin columns in relations**: the relations of `tradk.tables.X` load the
+      app's tables, so `.with()` has the plugins' columns at any depth. The
+      core's and the plugins' own classes don't: a plugin sees its own columns
+      only. A core declares the relations between its tables in both directions,
+      so an app doesn't need a second class for a table to add one.
+- [ ] **Foreign keys to an extension's column** have its final name
+      (`delivery_code`) in the migration, so they break with another key.
+- [x] **Renaming an extended table**: a plugin's migrations are replayed with
+      its core's, so its columns and foreign keys follow the core's renames. At
+      most, `diff` renames the plugin's constraints after the new table name.
+      A migration written for the old name runs on the new one if the core
+      renamed it first (a plugin installed later). Its constraints are named
+      after its key and the name in its migration
+      (`reviews_products_code_key`), not the table's current name.
+- [ ] **Indexes and relations in extensions**: only columns for now. An app's
+      own relation should also go into the table itself, not into a subclass.
+- [ ] **Many-to-many example**: add `Product` and an `OrderItem`
       join model, with
       `many(() => Product).through(columnsOf(OrderItem).orderId, columnsOf(OrderItem).productId)`.
       (Parked; `.through()` itself is implemented.)
@@ -114,27 +138,30 @@ values (`@tradk/postgres`: `dialect.ts`).
 
 ## Migrations
 
-Each module owns the migrations for its own tables. `tradk module migration
-generate` (`@tradk/cli`) writes `src/migrations/<timestamp>_<name>.ts` (with
-`id` and `version: null`) and an index; `defineMigration()` /
-`defineMigrations()` are in `@tradk/db`. `tradk module version bump
-<major|minor|patch>` bumps the module version and stamps it on unreleased
-migrations (breaking ones need `major`). The module's `prepack` script runs
-`tradk module migration diff && tradk module migration unreleased`, which
-blocks publishing tables without a migration, or unreleased migrations.
-`generate` and `diff` replay the module's migrations (no database) and
-compare the result with its table classes. A migration's
-`requires` binds it to the versions of the modules it depends on (stamped from
-the installed versions), not to their internal migration ids.
+A core and each plugin own the migrations for their tables, and a plugin also
+for its columns in the core's tables. `tradk migration generate`
+(`@tradk/cli`) writes `src/migrations/<timestamp>_<name>.ts` (with `id` and
+`version: null`) and an index; `defineMigration()` / `defineMigrations()` are in
+`@tradk/db`. `tradk version bump <major|minor|patch>` bumps the package
+version and stamps it on unreleased migrations (breaking ones need `major`).
+The `prepack` script runs `tradk migration diff && tradk migration
+unreleased`, which blocks publishing tables without a migration, or unreleased
+migrations. `generate` and `diff` replay the migrations (no database) and
+compare the result with the table classes. A plugin's migration has the version
+of the core it was written for in `core`, and runs right after the core's
+migrations of that version: later ones may rename or drop what it uses. Plugins
+don't depend on each other, so nothing else affects the order.
 
-Namespaces: each module's tables live in a namespace, its name
-(`defineModule({ name: 'shop' })`). Postgres puts its tables in that schema (`"shop"."products"`);
-migrations and table classes keep plain names, and the runner and queries
-qualify them (the app binds each module's tables to its namespace on
-`start()`). Foreign keys to another module's tables record its package
-name (`references.module`). The runner creates the schema before a
-module's first migration, records it in `tradk.migrations`, and refuses
-to run if a module's namespace changed.
+`tradk migration apply` takes the core, the plugins and their keys from the app:
+`app` in `tradk.yaml` is the built file that exports `const tradk = createTradk(...)`.
+
+Namespaces: the core's tables live in a namespace with its name, a plugin's in
+one with the app's key for it (`yoyoDelivery`: `yoyo_delivery`). On Postgres
+that's the schema (`"shop"."products"`); migrations and table classes keep plain
+names, and the runner and queries qualify them. In a plugin's
+migrations, foreign keys to the core's tables have `references.core`. The runner creates the
+schema before the first migration, records it in `tradk.migrations`, and refuses
+to run if it changed.
 
 - [ ] **Prefix namespaces**: dialects without schemas (SQLite, MySQL) store
       the namespace as a prefix (`shop_products`). `Dialect.qualify()`
@@ -142,80 +169,92 @@ to run if a module's namespace changed.
       column references (`products.id`) need another way to name the table.
       Maybe also a driver option (`usePostgres({ namespaces: 'prefix' })`)
       for a schema per tenant.
-- [ ] **Changing a namespace**: the runner only refuses. A command that
-      moves the tables (`alter table ... set schema`) and updates the
-      tracking rows.
+Changing a plugin's key: change it in `createTradk()`, build, then `tradk plugin
+rename <old key> <new key>` (until then the runner refuses to run). Removing a
+plugin: remove it from `createTradk()`, build and deploy, then `tradk plugin
+remove <key>`, then uninstall the package. Both replay the plugin's applied
+migrations to know what it has, and run in one transaction. `remove` never
+cascades, so it fails if something else uses the plugin's tables or columns.
+
+- [ ] **Changing a core's name**: the runner only refuses and explains.
+- [ ] **Plugins and dropped core tables**: a plugin whose older migrations
+      extend a table that the core has dropped since can't be installed.
+- [ ] **Order within a second**: unreleased migrations are ordered by the
+      timestamp in their ids, so a plugin's that was generated in the same
+      second as its core's can run first.
 - [ ] **Dropping a namespace**: `dropMigrations()` leaves empty schemas.
 - [ ] **Tables in `sql` templates**: columns work (they're aliased), but
       a table can't be interpolated, so raw SQL has to spell out
       `"shop"."products"`. Interpolate tables as their qualified name.
 
 - [ ] **Drift check against a database** (e.g. `tradk migration status`):
-      compare a live database (a `tradk.cli.yaml` profile) with what its
+      compare a live database (a `tradk.yaml` profile) with what its
       applied migrations should have built, and report differences.
 - [ ] **Diff ordering edge case**: changing a primary key that an
       unchanged foreign key of another table references fails in Postgres
       (the foreign key has to be dropped and added around it).
 - [ ] **Migration checksums**: record a checksum of each applied migration's
       operations and warn when an applied (unreleased) migration was edited.
-- [ ] **Breaking-migration check**: refuse a dependency's breaking
-      migration (new major) while an installed module's `peerDependencies`
-      don't allow that major. (The other runner checks are done: required
-      version too new, dependency missing, unreleased dependency migrations,
-      cycles.)
+- [ ] **Breaking-migration check**: refuse a core's breaking
+      migration (new major) while an installed plugin's `peerDependencies`
+      don't allow that major. (The other runner checks are done: a core
+      older than a plugin's migration needs, unreleased migrations in an
+      installed package, two cores.)
 - [ ] **`tradk migration revert`**: CLI command calling
       `revertMigrations()` (reverts the last batch), next to `tradk
-      migration apply` (same loading: `tradk.cli.yaml` profile + modules).
+      migration apply` (same loading: `app` and the profile in `tradk.yaml`).
 - [ ] **`dropMigrations()` options**: it reverts all applied migrations of
-      the given modules. Add "back to version" / single module.
+      the given packages. Add "back to version" / single package.
 - [ ] **`version bump --commit`** (optional): commit package.json and the
       stamped migrations, like `npm version` does. Pre-release versions
       (`1.0.0-beta.1`) aren't supported by `bump` yet.
-- [ ] **Module marker**: `requires` and `tradk migration apply` only see
-      dependencies whose package.json has `"tradk": { "module": true }`.
-      `generate` could add it to the module's package.json, like `prepack`.
 - [ ] **Baselines**: a migration that `replaces` older ones, for fresh
-      installs of modules with a long history.
+      installs of packages with a long history.
 
-## Modules (`@tradk/module`)
+## Cores and plugins (`@tradk/framework`)
 
-A module is its `defineModule({ name, tables, functions, migrations })`,
-the package's default export. Other modules reach its tables and functions
-with `use(module)` (migrations and routes are left out). Functions are
-defined with `defineFn((context, ...args) => ...)` and called without the
-context, which comes from `AsyncLocalStorage`: the app runs each module
-route in a context with the request's `db`. Functions get request data
-(the user, ...) as arguments.
+A core is its `defineCore({ name, tables, actions, migrations })`, the
+package's default export, with `"tradk": { "core": true }` in its package.json.
+It also exports its table classes and its actions' input types by name:
+TypeScript needs them to write the types of plugins and apps.
 
-What a module's routes need from the request is its route context,
-`defineRouteContext({ user: z.object(...) })`; its `handleRoute()` is typed
-from it (every value may be `undefined`), and it can `extend()` a
-dependency's. The app provides it: `createApp({ routeContext: (request) =>
-...})`, typed from the server's native request and the modules (required
-only when a module needs something). Reusable checks are
-`routeContext.rule(...)`, applied with `routeContext.check(rule, ...)`,
-which narrows the values. An app's own routes are a small local module.
+An app takes its tables and actions out of `tradk` once, and imports them from
+there: `export const { Products } = tradk.tables;` in `src/tables.ts`, `export
+const { createProduct } = tradk.actions;` in `src/actions.ts` (see the sandbox).
 
-The app serves each module's routes under its name: a contract's
-`path: '/products'` is `/shop/products`. Contracts don't know their module,
-so a client calls a module with its URL: `createClient(routes,
-'http://host/shop')`.
+A plugin is `definePlugin((core: Shop) => ({ ... }))`: its own tables and actions,
+and what it adds to the core's tables and actions. The core is its peer
+dependency. Plugins don't depend on each other.
 
-- [ ] **Hooks**: `addHookTo(module).before/after` are no-ops. `defineFn`'s
-      wrapper is where they'd run (every call goes through it).
-- [ ] **Express adapter** (`@tradk/express`): like `@tradk/fastify`; its
-      native request is `express.Request`, so `routeContext` reads
-      `req.user` (passport) and the like.
-- [ ] **Context rules**: `ContextRequiredError` (401) and `ForbiddenError`
-      (403) are the only built-in errors for rules; more (or a way for
-      modules to declare rule errors in route contracts, so clients see
-      them) when needed.
-- [ ] **`app.run(fn)`**: call module functions outside a request (seed
-      scripts, jobs, tests, startup tasks), in a context with the app's `db`.
-- [ ] **Transactions**: a way to run a block of module calls in one
-      transaction (`runInContext` with a transaction's `db`).
+Actions are defined with `defineAction((context, input) => ...)` and called
+without the context, which comes from `AsyncLocalStorage`. Each runs in a
+transaction with the actions it calls and the plugins' `after`.
+
+There's no HTTP: the app serves its own endpoints, shaped for its front end,
+with its own framework. `createTradk({ db, core, plugins })` assembles them, and
+`tradk.run(fn)` opens an execution context. Each framework integration is its
+own package that does this for every request (`@tradk/fastify`).
+
+- [ ] **Reads in transactions**: every action opens one, also those that only
+      read. A way to opt out if it costs too much.
+- [ ] **One insert**: `after` writes a plugin's columns with a second query; the
+      core's insert doesn't set them.
+- [ ] **The same plugin twice**: not possible in one process, since its table
+      classes are bound to one key.
+- [ ] **Actions without input** take `undefined` before the plugins' data.
+- [ ] **One copy of `@tradk/framework` and `@tradk/db`**: cores and plugins that
+      are published should have them as peer dependencies, like the core.
+- [ ] **More integrations**, each its own package, when needed: Express
+      (middleware), Next.js (handler wrapper).
+- [ ] **Request data in the context**: the context only has `db`. If nearly
+      every action needs something else (current store, locale), let the
+      integration provide it (`context: (request) => ({ ... })`).
+- [ ] **Action errors**: errors with a code and no HTTP status (e.g.
+      `PRODUCT_NOT_FOUND`), which the app maps to its responses.
+- [ ] **Endpoint scaffolding**: generate an app's endpoints from actions for
+      its framework, so they aren't all written by hand.
 
 ## Cleanup
 
-- [ ] The `"./schema"` export in the `db` / `postgres` / `module`
+- [ ] The `"./schema"` export in the `db` / `postgres`
       `package.json` files points to `dist/schema.js`, which doesn't exist.

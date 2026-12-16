@@ -1,6 +1,7 @@
 import { expressionBuilder } from 'kysely';
 import type { AnyColumn } from '../columnSchema.js';
-import { getTableColumns, getTableName, type AnyTable } from '../tableSchema.js';
+import { flattenFields, getPath, isColumn, setPath, type FlatField } from './fields.js';
+import { baseTable, getTableColumns, getTableName, type AnyTable } from '../tableSchema.js';
 import type { SelectedFields } from '../types.js';
 import type { SqlExpression } from '../sql.js';
 import type { Dialect } from '../dialect.js';
@@ -34,12 +35,13 @@ export function aliasedColumns(
   table: AnyTable,
   alias: string,
 ): Record<string, AnyColumn> {
-  const out: Record<string, AnyColumn> = {};
-  const columns = getTableColumns(table) as Record<string, AnyColumn>;
-  for (const [key, column] of Object.entries(columns)) {
-    out[key] = Object.create(column, { [AliasKey]: { value: alias } });
+  const out: Record<string, unknown> = {};
+
+  for (const { path, column } of flattenFields(getTableColumns(table))) {
+    setPath(out, path, Object.create(column, { [AliasKey]: { value: alias } }));
   }
-  return out;
+
+  return out as Record<string, AnyColumn>;
 }
 
 /** A JS value → what the driver expects for this column. */
@@ -62,6 +64,19 @@ export function decodeValue(
   return ctx.dialect.fromNative(column.config.type, value);
 }
 
+/** A value from a JSON object the database built (`.with()`) → the JS value for this column. */
+export function decodeJsonValue(
+  column: AnyColumn,
+  value: unknown,
+  ctx: EncodingContext,
+): unknown {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  return ctx.dialect.fromJson(column.config.type, value);
+}
+
 /**
  * A value for insert/update: SQL expressions are built, columns become
  * column references (e.g. `excluded.name` in an upsert), others are encoded.
@@ -80,16 +95,6 @@ export function writeValue(
   return encodeValue(column, value, ctx);
 }
 
-/** Whether a value is a column (including aliased columns). */
-export function isColumn(value: unknown): value is AnyColumn {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'config' in value &&
-    'table' in value
-  );
-}
-
 function isSqlExpressionLike(v: unknown): v is SqlExpression {
   // Avoid a runtime import cycle with sql.ts: check the shape.
   return (
@@ -104,31 +109,6 @@ function isSqlExpressionLike(v: unknown): v is SqlExpression {
 // Selections
 // ---------------------------------------------------------------------------
 
-export interface FlatField {
-  /** Path of keys in the result object, e.g. ['customer', 'name']. */
-  path: string[];
-  /** Column alias in SQL (unique per query). */
-  alias: string;
-  column: AnyColumn;
-}
-
-/** Flattens `{ a: col, b: { c: col } }` into fields with paths and aliases. */
-export function flattenFields(
-  fields: SelectedFields,
-  prefix: string[] = [],
-): FlatField[] {
-  const out: FlatField[] = [];
-  for (const [key, value] of Object.entries(fields)) {
-    const path = [...prefix, key];
-    if (value && typeof value === 'object' && 'config' in value) {
-      out.push({ path, alias: path.join('.'), column: value as AnyColumn });
-    } else {
-      out.push(...flattenFields(value as SelectedFields, path));
-    }
-  }
-  return out;
-}
-
 /** Builds the nested result object from a flat row, decoding each value. */
 export function buildRow(
   fields: FlatField[],
@@ -137,15 +117,7 @@ export function buildRow(
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const field of fields) {
-    let node = result;
-    for (const key of field.path.slice(0, -1)) {
-      node = (node[key] ??= {}) as Record<string, unknown>;
-    }
-    node[field.path[field.path.length - 1]!] = decodeValue(
-      field.column,
-      row[field.alias],
-      ctx,
-    );
+    setPath(result, field.path, decodeValue(field.column, row[field.alias], ctx));
   }
   return result;
 }
@@ -155,7 +127,7 @@ export function checkFieldsFrom(
   fields: FlatField[],
   tables: AnyTable | AnyTable[],
 ): void {
-  const allowed = Array.isArray(tables) ? tables : [tables];
+  const allowed = (Array.isArray(tables) ? tables : [tables]).map(baseTable);
   for (const field of fields) {
     const table = field.column.table;
     if (!table || !allowed.includes(table)) {
@@ -181,27 +153,54 @@ export function selectionOf(fields: FlatField[]) {
 // ---------------------------------------------------------------------------
 
 /**
- * Maps `{ key: value }` (column keys) to `{ db_name: encoded }`, rejecting
- * unknown keys. `fill` adds values for columns that weren't given (e.g.
- * `.default(() => ...)` on insert, `.onUpdate(() => ...)` on update).
+ * Maps `{ key: value }` (column keys, nested for groups) to `{ db_name:
+ * encoded }`, rejecting unknown keys. `fill` adds values for columns that
+ * weren't given (e.g. `.default(() => ...)` on insert, `.onUpdate(() => ...)`
+ * on update).
  */
 export function encodeRow(
   table: AnyTable,
-  columns: Record<string, AnyColumn>,
+  columns: SelectedFields,
   row: Record<string, unknown>,
   fill: (column: AnyColumn) => unknown,
   ctx: EncodingContext,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(row)) {
-    if (!(key in columns)) {
-      throw new Error(`"${getTableName(table)}" has no column "${key}".`);
-    }
-  }
-  for (const [key, column] of Object.entries(columns)) {
-    let value = row[key];
-    if (value === undefined) value = fill(column);
+
+  checkKeys(table, columns, row);
+
+  for (const { path, column } of flattenFields(columns)) {
+    const given = getPath(row, path);
+    const value = given === undefined ? fill(column) : given;
+
     if (value !== undefined) out[column.name] = writeValue(column, value, ctx);
   }
+
   return out;
+}
+
+/** Throws if a row has a key that isn't a column, also within a group. */
+function checkKeys(
+  table: AnyTable,
+  columns: SelectedFields,
+  row: Record<string, unknown>,
+  prefix = '',
+): void {
+  for (const [key, value] of Object.entries(row)) {
+    const column = Object.hasOwn(columns, key) ? columns[key] : undefined;
+
+    if (column === undefined) {
+      throw new Error(`"${getTableName(table)}" has no column "${prefix}${key}".`);
+    }
+
+    if (isColumn(column) || value === undefined) {
+      continue;
+    }
+
+    if (typeof value !== 'object' || value === null) {
+      throw new Error(`"${getTableName(table)}": "${prefix}${key}" must be an object with its columns.`);
+    }
+
+    checkKeys(table, column, value as Record<string, unknown>, `${prefix}${key}.`);
+  }
 }
