@@ -8,6 +8,7 @@ export { bindNamespace, type QualifiedName } from './namespaces.js';
 export { now, randomUuid, type DbGenerated, type GeneratedValue } from './generatedDefaults.js';
 export { extensionColumnName, snakeCase } from './internal/databaseNames.js';
 export * from './migration.js';
+export * from './queryBuilders/deleteQuery.js';
 export * from './queryBuilders/insertQuery.js';
 export * from './queryBuilders/query.js';
 export * from './queryBuilders/updateQuery.js';

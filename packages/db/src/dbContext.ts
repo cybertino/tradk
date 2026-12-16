@@ -1,5 +1,6 @@
 import type { Kysely } from 'kysely';
 import type { DbRuntime, Dialect } from './dialect.js';
+import { DeleteBuilder } from './queryBuilders/deleteQuery.js';
 import {
   InsertBuilder,
   UpsertBuilder,
@@ -69,6 +70,11 @@ export class DbContext {
     target: T,
   ): UpdateBuilder<TableOf<T>> {
     return new UpdateBuilder(this.runtime, toTable(target));
+  }
+
+  /** Accepts a table or a model: `db.delete(Customer).where((c) => eq(c.id, id))`. */
+  delete<T extends TableSource>(target: T): DeleteBuilder<TableOf<T>> {
+    return new DeleteBuilder(this.runtime, toTable(target));
   }
 
   /**

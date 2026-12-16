@@ -22,7 +22,7 @@ not tasks.
       [c.parentId] }))` inside `Categories` makes the field `any` (TS7022,
       the class is still being inferred). `.inverseOf('parent')` works. Same for
       `orderBy()`: there it has to be `.orderBy(this.sortOrder).inverseOf('parent')`.
-- [ ] **`db.delete(source).where(...)`**, with `returning()` like insert/update.
+- [x] **`db.delete(source).where(...)`**, with `returning()` like insert/update.
 - [ ] **Join along a relation**: `db.query(Order).join((o) => o.customer)`,
       taking the join condition from the model instead of writing `on`.
 - [ ] **`rightJoin` / `fullJoin`** (they make the tables *before* them nullable).

@@ -122,6 +122,33 @@ describe('update', () => {
   });
 });
 
+describe('delete', () => {
+  it('deletes matching rows only, and returns them', async () => {
+    const product = await insertProduct({ name: 'Deleted' });
+    const other = await insertProduct({ name: 'Kept' });
+
+    const deleted = await db
+      .delete(Products)
+      .where((p) => eq(p.id, product.id))
+      .returning((p) => ({ name: p.name, price: p.price }));
+
+    expect(deleted).toEqual([{ name: 'Deleted', price: 9.5 }]);
+    expect(await db.query(Products).where((p) => eq(p.id, product.id))).toEqual([]);
+    expect(await db.query(Products).where((p) => eq(p.id, other.id))).toHaveLength(1);
+  });
+
+  it('resolves to nothing without returning()', async () => {
+    const product = await insertProduct();
+
+    expect(await db.delete(Products).where((p) => eq(p.id, product.id))).toBeUndefined();
+  });
+
+  it("can't run without a condition", () => {
+    // @ts-expect-error where() comes first
+    expect(db.delete(Products).execute).toBeUndefined();
+  });
+});
+
 describe('transaction', () => {
   it('rolls back when the function throws', async () => {
     const name = `rollback-${Date.now()}`;
