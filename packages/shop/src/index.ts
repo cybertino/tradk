@@ -14,6 +14,8 @@ export * from './features/categories/tables/index.js';
 export * from './features/customers/tables/index.js';
 export * from './features/facets/tables/index.js';
 export * from './features/products/tables/index.js';
+export type { CartItemChanges, NewCart, NewCartItem } from './features/carts/actions/index.js';
+export type { CartItemProblem } from './features/carts/cartProblems.js';
 export type {
   CategoryChanges,
   CategoryOrder,
@@ -42,6 +44,7 @@ const shop = defineCore({
     ...products.tables,
   },
   actions: {
+    ...carts.actions,
     ...categories.actions,
     ...customers.actions,
     ...facets.actions,
