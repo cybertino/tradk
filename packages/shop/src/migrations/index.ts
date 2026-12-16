@@ -2,8 +2,10 @@
 import { defineMigrations } from '@tradk/db';
 import m20261216142957_create_tables from './20261216142957_create_tables.js';
 import m20261216144045_add_customers from './20261216144045_add_customers.js';
+import m20261216144107_add_carts from './20261216144107_add_carts.js';
 
 export default defineMigrations(import.meta.url, [
   m20261216142957_create_tables,
   m20261216144045_add_customers,
+  m20261216144107_add_carts,
 ]);

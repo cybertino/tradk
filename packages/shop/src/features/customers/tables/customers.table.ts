@@ -1,6 +1,7 @@
-import { Table, randomUuid, uuid, string } from '@tradk/db';
+import { Table, many, randomUuid, uuid, string } from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { Carts } from '../../carts/tables/index.js';
 
 /** Who buys. Signing in is up to the app: guests don't have to be customers. */
 export class Customers extends Table('customers') {
@@ -11,4 +12,6 @@ export class Customers extends Table('customers') {
   phone = string();
   createdAt = createdAt();
   updatedAt = updatedAt();
+
+  carts = many(() => Carts).inverseOf('customer');
 }
