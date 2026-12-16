@@ -1,11 +1,9 @@
-import { columnsOf, eq, inArray, type DbContext, type RowOf } from '@tradk/db';
+import { columnsOf, eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { sortOrderAfter } from '../../../shared/sortOrder.js';
-import { FacetValues } from '../../facets/tables/index.js';
-import { ProductOptions, ProductVariants, VariantFacetValues } from '../tables/index.js';
-
-type FacetValue = RowOf<typeof FacetValues>;
+import { addOptionValues, findOptionValues, optionsKeyOf } from '../optionValues.js';
+import { ProductVariants } from '../tables/index.js';
 
 export interface NewProductVariant {
   productId: string;
@@ -43,35 +41,10 @@ export const createProductVariant = defineAction(async ({ db }, params: NewProdu
     throw new Error(`Can't create variant "${sku}": the product already has one with the same options.`);
   }
 
-  if (values.length > 0) {
-    await db
-      .insert(VariantFacetValues)
-      .values(values.map((value) => ({ variantId: variant.id, facetValueId: value.id })));
-  }
+  await addOptionValues(db, variant.id, values);
 
   return variant;
 });
-
-/** The option values, after checking that there's exactly one for each of the product's options. */
-async function findOptionValues(db: DbContext, productId: string, ids: string[]): Promise<FacetValue[]> {
-  const options = await db.query(ProductOptions).where((option) => eq(option.productId, productId));
-  const values = await db.query(FacetValues).where((value) => inArray(value.id, ids));
-
-  const complete = options.every((option) => values.some((value) => value.facetId === option.facetId));
-
-  if (!complete || ids.length !== options.length || values.length !== options.length) {
-    throw new Error("A variant needs exactly one value for each of its product's options.");
-  }
-
-  return values;
-}
-
-function optionsKeyOf(values: FacetValue[]): string {
-  return values
-    .map((value) => value.id)
-    .sort()
-    .join(',');
-}
 
 async function nextSortOrder(db: DbContext, productId: string): Promise<number> {
   const last = await db

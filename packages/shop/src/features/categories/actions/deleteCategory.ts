@@ -1,0 +1,24 @@
+import { eq } from '@tradk/db';
+import { defineAction } from '@tradk/framework';
+
+import { found } from '../../../shared/found.js';
+import { Categories } from '../tables/index.js';
+
+/** Deletes a category without children. Its products stay, in their other categories. */
+export const deleteCategory = defineAction(async ({ db }, id: string) => {
+  const child = await db
+    .query(Categories)
+    .where((t) => eq(t.parentId, id))
+    .first();
+
+  if (child) {
+    throw new Error(`Category "${id}" has other categories in it, so it can't be deleted.`);
+  }
+
+  const [deleted] = await db
+    .delete(Categories)
+    .where((t) => eq(t.id, id))
+    .returning((t) => ({ id: t.id }));
+
+  return found(deleted, 'Category', id);
+});

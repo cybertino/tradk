@@ -10,8 +10,22 @@ import migrations from './migrations/index.js';
 export * from './features/categories/tables/index.js';
 export * from './features/facets/tables/index.js';
 export * from './features/products/tables/index.js';
-export type { NewFacet } from './features/facets/actions/index.js';
-export type { NewProduct, NewProductVariant } from './features/products/actions/index.js';
+export type {
+  CategoryChanges,
+  CategoryOrder,
+  CategoryProduct,
+  CategoryProductOrder,
+  NewCategory,
+} from './features/categories/actions/index.js';
+export type { FacetChanges, FacetValueChanges, NewFacet, NewFacetValue } from './features/facets/actions/index.js';
+export type {
+  NewProduct,
+  NewProductImage,
+  NewProductVariant,
+  ProductChanges,
+  ProductImageChanges,
+  ProductVariantChanges,
+} from './features/products/actions/index.js';
 
 const shop = defineCore({
   name: 'shop',
@@ -21,6 +35,7 @@ const shop = defineCore({
     ...products.tables,
   },
   actions: {
+    ...categories.actions,
     ...facets.actions,
     ...products.actions,
   },
