@@ -1,0 +1,33 @@
+import type { DbContext } from '@tradk/db';
+import { createTradk, type Tradk } from '@tradk/framework';
+import { vi } from 'vitest';
+
+import { createTestDb } from '../../../postgres/test/helpers/testDb.js';
+import shop, { type Shop } from '../../src/index.js';
+
+export type Actions = Tradk<Shop, {}>['actions'];
+
+export interface TestShop {
+  db: DbContext;
+  /** Runs actions as a request would. */
+  run<T>(fn: (actions: Actions) => Promise<T>): Promise<T>;
+  drop(): Promise<void>;
+}
+
+/** A shop without plugins, in a database of its own. */
+export async function createTestShop(): Promise<TestShop> {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+
+  const testDb = await createTestDb([]);
+  const tradk: Tradk<Shop, {}> = createTradk({ db: testDb.driver, core: shop, plugins: {} });
+
+  await tradk.start();
+
+  return {
+    db: testDb.db,
+    run: (fn) => tradk.run(() => fn(tradk.actions)),
+    drop: () => testDb.drop(),
+  };
+}
+
+export const unknownId = '00000000-0000-4000-8000-000000000099';
