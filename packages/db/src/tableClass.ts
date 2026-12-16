@@ -1,5 +1,6 @@
 import { ColumnSchema, type AnyColumn } from './columnSchema.js';
-import { isRelation, One, type AnyRelation } from './relations.js';
+import type { OrderDirection } from './queryBuilders/query.js';
+import { isRelation, One, type AnyRelation, type Many } from './relations.js';
 import {
   ForeignKey,
   Index,
@@ -308,6 +309,8 @@ export interface ResolvedRelation {
     /** Join table columns matching `to` (pointing to the target). */
     to: AnyColumn[];
   };
+  /** `many()` only: columns of the target's table or the join table to sort by. */
+  orderBy: { column: AnyColumn; direction: OrderDirection }[];
 }
 
 const resolvedCache = new WeakMap<AnyTableClass, Record<string, ResolvedRelation>>();
@@ -364,6 +367,7 @@ export function getRelations(
         from,
         to,
         nullable: from.some((c) => !c.config.notNull),
+        orderBy: [],
       };
       continue;
     }
@@ -398,19 +402,19 @@ export function getRelations(
         from: join.to,
         to: join.from,
         nullable: false,
+        orderBy: checkedOrder(rel, [targetTable], where),
       };
       continue;
     }
 
     if ('through' in rel.join) {
-      const { from, to } = rel.join.through;
-      const joinTable = from[0].table;
-      if (!joinTable || [...from, ...to].some((c) => c.table !== joinTable)) {
-        throw new Error(
-          `Relation "${where}": through() columns must all belong to one join table.`,
-        );
-      }
+      const { table: joinTable, from, to } = withContext(where, () => rel.resolveThrough()!);
       const joinName = getTableName(joinTable);
+
+      if ([...from, ...to].some((c) => c?.table !== joinTable)) {
+        throw new Error(`Relation "${where}": through() needs columns of "${joinName}".`);
+      }
+
       const sourceColumns = getForeignKeyTarget(joinTable, from);
       const targetColumns = getForeignKeyTarget(joinTable, to);
       const describe = (cols: AnyColumn[]) =>
@@ -441,6 +445,7 @@ export function getRelations(
         to: targetColumns,
         nullable: false,
         through: { table: joinTable, from, to },
+        orderBy: checkedOrder(rel, [targetTable, joinTable], where),
       };
       continue;
     }
@@ -451,7 +456,15 @@ export function getRelations(
       target,
       where,
     );
-    out[key] = { kind: 'many', target, table: targetTable, from, to, nullable: false };
+    out[key] = {
+      kind: 'many',
+      target,
+      table: targetTable,
+      from,
+      to,
+      nullable: false,
+      orderBy: checkedOrder(rel, [targetTable], where),
+    };
   }
 
   const resolved = withExtendedTargets(model, out);
@@ -506,6 +519,22 @@ function withContext<T>(where: string, fn: () => T): T {
     }
     throw e;
   }
+}
+
+/** The columns a `many()` is sorted by, which have to belong to one of `tables`. */
+function checkedOrder(relation: Many<any, any>, tables: AnyTable[], where: string): ResolvedRelation['orderBy'] {
+  const order = withContext(where, () => relation.resolveOrder());
+  const allowed = tables.map(baseTable);
+
+  for (const { column } of order) {
+    if (!column?.table || !allowed.includes(baseTable(column.table))) {
+      throw new Error(
+        `Relation "${where}": orderBy() needs a column of ${tables.map((t) => `"${getTableName(t)}"`).join(' or ')}.`,
+      );
+    }
+  }
+
+  return order;
 }
 
 function checkedJoin(

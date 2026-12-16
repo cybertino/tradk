@@ -1,5 +1,4 @@
 import {
-  columnsOf,
   date,
   defineMigration,
   eq,
@@ -29,7 +28,7 @@ class Orders extends Table('orders') {
 
   previous = one(() => Orders, this.previousId);
   lines = many(() => Lines).inverseOf('order');
-  products = many(() => Products).through(columnsOf(Lines).orderId, columnsOf(Lines).productId);
+  products = many(() => Products).through(() => Lines, (link) => [link.orderId, link.productId]);
 }
 
 /** No plugin extends it. */
@@ -202,7 +201,7 @@ describe("relations in the app's tables", () => {
     class OrdersInApp extends tradk.tables.Orders {
       replacedBy = many(() => tradk.tables.Orders, (next) => ({ from: [this.id], to: [next.previousId] }));
       appLines = many(() => LinesInApp).inverseOf('appOrder');
-      appProducts = many(() => tradk.tables.Products).through(columnsOf(Lines).orderId, columnsOf(Lines).productId);
+      appProducts = many(() => tradk.tables.Products).through(() => Lines, (link) => [link.orderId, link.productId]);
     }
 
     const [previous, order] = await testDb.db

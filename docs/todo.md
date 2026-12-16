@@ -12,12 +12,16 @@ not tasks.
       subquery turned into JSON by the dialect (`Dialect.jsonObject()` /
       `jsonArray()`, Kysely's helpers); values are decoded with
       `Dialect.fromJson()`. `many()` rows come in primary key order.
-- [ ] **Options for `many()` in `.with()`**: `where`, `orderBy`, `limit`
-      per relation (e.g. the 5 latest reviews).
+- [x] **Order of `many()` rows**: `many(...).orderBy((row) => row.sortOrder)` on the
+      relation, by columns of the target or of the `through()` join table, then
+      by primary key.
+- [ ] **Options for `many()` in `.with()`**: `where`, `limit`, and another
+      `orderBy` than the relation's, per query (e.g. the 5 latest reviews).
 - [ ] **Self-referencing `many()` with an explicit join** isn't typed:
       `children = many(() => Categories, (c) => ({ from: [this.id], to:
       [c.parentId] }))` inside `Categories` makes the field `any` (TS7022,
-      the class is still being inferred). `.inverseOf('parent')` works.
+      the class is still being inferred). `.inverseOf('parent')` works. Same for
+      `orderBy()`: there it has to be `.orderBy(this.sortOrder).inverseOf('parent')`.
 - [ ] **`db.delete(source).where(...)`**, with `returning()` like insert/update.
 - [ ] **Join along a relation**: `db.query(Order).join((o) => o.customer)`,
       taking the join condition from the model instead of writing `on`.
@@ -128,7 +132,7 @@ values (`@tradk/postgres`: `dialect.ts`).
       own relation should also go into the table itself, not into a subclass.
 - [ ] **Many-to-many example**: add `Product` and an `OrderItem`
       join model, with
-      `many(() => Product).through(columnsOf(OrderItem).orderId, columnsOf(OrderItem).productId)`.
+      `many(() => Product).through(() => OrderItem, (link) => [link.orderId, link.productId])`.
       (Parked; `.through()` itself is implemented.)
 - [ ] Some relation checks only happen at startup / when relations resolve
       (`getRelations()`), not at compile time: `one(() => X, column)`

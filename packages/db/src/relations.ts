@@ -1,4 +1,5 @@
 import { ColumnSchema, type AnyColumn } from './columnSchema.js';
+import type { OrderDirection } from './queryBuilders/query.js';
 import { toTable, type AnyTableClass, type RelationKeys, type TableOf } from './tableClass.js';
 import type { AnyTableExtension, ExtendedTableClass } from './tableExtension.js';
 import {
@@ -131,23 +132,54 @@ type ColumnOrColumns<TName extends string> =
   | ColumnOfTable<TName>
   | NonEmpty<ColumnOfTable<TName>>;
 
+/** The join table's columns pointing to this model, then those pointing to the target. */
+type ThroughColumns<TJoinTable extends AnyTableClass> = [
+  from: ColumnOrColumns<TJoinTable['tableName']>,
+  to: ColumnOrColumns<TJoinTable['tableName']>,
+];
+
+/** The join table of a many-to-many relation, which is only read when relations resolve. */
+interface ThroughConfig {
+  table: () => AnyTableClass;
+  columns: (link: any) => ThroughColumns<any>;
+}
+
+/** A column, or a callback picking one from the target's table (and the join table). */
+type OrderColumn<TTables extends AnyTable[]> = AnyColumn | ((...tables: TTables) => AnyColumn);
+
+/** What `orderBy()` callbacks get: the target's table and, after `through()`, the join table. */
+type OrderTables<TTarget extends RelationModel, TJoinTable extends AnyTableClass | null> =
+  TJoinTable extends AnyTableClass ? [TableOf<TTarget>, TableOf<TJoinTable>] : [TableOf<TTarget>];
+
+/** One `.orderBy()` of a `many()`. */
+export interface ManyOrder {
+  column: OrderColumn<any[]>;
+  direction: OrderDirection;
+}
+
 /**
  * Loads all matching rows of the target model. The join is one of:
  * - explicit `{ from, to }`;
  * - `.inverseOf(key)`: taken from a `one()` on the target;
- * - `.through(fromColumn, toColumn)`: many-to-many via a join table.
+ * - `.through(table, columns)`: many-to-many via a join table.
+ *
+ * Rows come in the order of `.orderBy()`, then of the target's primary key.
  */
-export class Many<TTarget extends RelationModel = RelationModel> {
+export class Many<
+  TTarget extends RelationModel = RelationModel,
+  TJoinTable extends AnyTableClass | null = null,
+> {
   readonly kind = 'many';
-  declare readonly _: { target: TTarget };
+  declare readonly _: { target: TTarget; joinTable: TJoinTable };
 
   constructor(
     readonly target: () => TTarget,
     readonly join:
       | { explicit: JoinConfig<any> }
       | { inverseOf: string }
-      | { through: Join }
+      | { through: ThroughConfig }
       | undefined,
+    readonly order: readonly ManyOrder[] = [],
   ) {}
 
   /** The explicit join, if any (calls the join callback with the target's table). */
@@ -157,32 +189,74 @@ export class Many<TTarget extends RelationModel = RelationModel> {
       : undefined;
   }
 
+  /** The join table and its columns, if it has one (calls the callback with the table). */
+  resolveThrough(): (Join & { table: AnyTable }) | undefined {
+    if (!this.join || !('through' in this.join)) {
+      return undefined;
+    }
+
+    const table = toTable(this.join.through.table());
+    const [from, to] = this.join.through.columns(table);
+
+    return { table: baseTable(table), from: toColumns(from), to: toColumns(to) };
+  }
+
+  /** The columns to sort by (calls the callbacks with the target's table and the join table). */
+  resolveOrder(): { column: AnyColumn; direction: OrderDirection }[] {
+    const tables: AnyTable[] = [toTable(this.target())];
+
+    if (this.join && 'through' in this.join) {
+      tables.push(toTable(this.join.through.table()));
+    }
+
+    return this.order.map(({ column, direction }) => ({
+      column: typeof column === 'function' ? column(...tables) : column,
+      direction,
+    }));
+  }
+
   /**
    * Uses the target's `one()` relation `key` (pointing back to this model)
    * for the join, so it's only written once.
    */
   inverseOf(key: RelationKeys<InstanceType<ModelOf<TTarget>>> & string): Many<TTarget> {
-    return new Many(this.target, { inverseOf: key });
+    return new Many(this.target, { inverseOf: key }, this.order);
   }
 
   /**
-   * Many-to-many through a join table. Pass the join table's foreign key
-   * column(s) pointing to this model, then those pointing to the target;
-   * the join conditions come from their foreign keys (`.references()` or
-   * the table's `foreignKey()`):
+   * Many-to-many through a join table. Pick its foreign key column(s) pointing
+   * to this model, then those pointing to the target; the join conditions come
+   * from their foreign keys (`.references()` or the table's `foreignKey()`):
    *
-   *   products = many(() => Product).through(orderItems.orderId, orderItems.productId);
-   *
-   * Both must be columns of the same table. No model is needed for the join
-   * table; add one only if you want to load its own columns.
+   *   products = many(() => Products)
+   *     .through(() => ProductCategories, (link) => [link.categoryId, link.productId]);
    */
-  through<TJoinTable extends string>(
-    from: ColumnOrColumns<TJoinTable>,
-    to: ColumnOrColumns<NoInfer<TJoinTable>>,
-  ): Many<TTarget> {
-    return new Many(this.target, {
-      through: { from: toColumns(from), to: toColumns(to) },
-    });
+  through<TLink extends AnyTableClass>(
+    table: () => TLink,
+    columns: (link: TableOf<TLink>) => ThroughColumns<TLink>,
+  ): Many<TTarget, TLink> {
+    return new Many<TTarget, TLink>(this.target, { through: { table, columns } }, this.order);
+  }
+
+  /**
+   * The order its rows are loaded in. Call it again to sort equal rows further:
+   *
+   *   values = many(() => FacetValues).inverseOf('facet').orderBy((value) => value.sortOrder);
+   *
+   * After `through()`, the callback also gets the join table:
+   *
+   *   .orderBy((product, link) => link.sortOrder)
+   *
+   * A table's relation to itself is only typed with the column itself, before
+   * `inverseOf()`:
+   *
+   *   children = many(() => Categories).orderBy(this.sortOrder).inverseOf('parent');
+   */
+  orderBy(
+    column: OrderColumn<OrderTables<TTarget, TJoinTable>>,
+    direction: OrderDirection = 'asc',
+  ): Many<TTarget, TJoinTable> {
+    return new Many(this.target, this.join, [...this.order, { column, direction }]);
   }
 }
 
@@ -190,11 +264,11 @@ function toColumns(value: AnyColumn | Columns): Columns {
   return Array.isArray(value) ? value : [value];
 }
 
-export type AnyRelation = One<any, boolean> | Many<any>;
+export type AnyRelation = One<any, boolean> | Many<any, any>;
 
 /** The model class a relation points to; an extension's has the extension's columns. */
 export type RelationTarget<R> =
-  R extends One<infer C, any> ? ModelOf<C> : R extends Many<infer C> ? ModelOf<C> : never;
+  R extends One<infer C, any> ? ModelOf<C> : R extends Many<infer C, any> ? ModelOf<C> : never;
 
 /** The join, typed: `to` must be columns of the target model's table. */
 type TypedJoin<TTarget extends RelationModel, TFrom extends Columns> = {

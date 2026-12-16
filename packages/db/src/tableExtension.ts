@@ -82,8 +82,8 @@ type AppFields<I, G> = { [K in keyof I]: AppField<I[K], G> };
 
 type AppField<F, G> = F extends AnyColumn
   ? F
-  : F extends Many<infer T>
-    ? Many<AppTarget<T, G>>
+  : F extends Many<infer T, infer L>
+    ? Many<AppTarget<T, G>, L>
     : F extends One<infer T, infer N>
       ? One<AppTarget<T, G>, N>
       : F;

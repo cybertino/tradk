@@ -1,7 +1,6 @@
 import {
   Table,
   boolean,
-  columnsOf,
   date,
   decimal,
   defineMigration,
@@ -50,7 +49,7 @@ export class Products extends Table('products') {
 
   category = one(() => Categories, this.categoryId);
   reviews = many(() => Reviews).inverseOf('product');
-  tags = many(() => Tags).through(columnsOf(ProductTags).productId, columnsOf(ProductTags).tagId);
+  tags = many(() => Tags).through(() => ProductTags, (link) => [link.productId, link.tagId]);
 }
 
 export class Reviews extends Table('reviews') {

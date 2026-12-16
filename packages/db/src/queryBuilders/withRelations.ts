@@ -74,8 +74,8 @@ function wrapRelated(
 
 /**
  * The related rows of one outer row: the target's columns (by path) and its
- * nested relations. `many()` rows come in primary key order, so results
- * are stable.
+ * nested relations. `many()` rows come in the relation's order, then in
+ * primary key order, so results are stable.
  */
 function relatedRows(
   runtime: DbRuntime,
@@ -105,10 +105,28 @@ function relatedRows(
     return scoped;
   }
 
+  return orderRows(scoped, relation, alias);
+}
+
+/** Sorts by the relation's `orderBy()` columns, then by primary key. */
+function orderRows(query: AnySelect, relation: ResolvedRelation, alias: string): AnySelect {
+  const { target, through, orderBy } = relation;
+
+  const sorted = orderBy.reduce((ordered, { column, direction }) => {
+    const source = column.table === through?.table ? throughAliasOf(alias) : alias;
+
+    return ordered.orderBy(sql.ref(`${source}.${column.name}`), direction);
+  }, query);
+
   return getPrimaryKey(target.table).reduce(
     (ordered, column) => ordered.orderBy(sql.ref(`${alias}.${column.name}`)),
-    scoped,
+    sorted,
   );
+}
+
+/** The alias of the join table in a many-to-many subquery. */
+function throughAliasOf(alias: string): string {
+  return `${alias}_through`;
 }
 
 /**
@@ -123,7 +141,7 @@ function throughOuterRow(
   outerAlias: string,
 ): AnySelect {
   const through = relation.through!;
-  const throughAlias = `${alias}_through`;
+  const throughAlias = throughAliasOf(alias);
 
   return query
     .innerJoin(tableSource(runtime.dialect, through.table, throughAlias), (join) =>
