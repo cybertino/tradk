@@ -36,7 +36,8 @@ export async function cartContents(db: DbContext, id: string) {
       quantity: item.quantity,
       price: variant.price,
       total: variant.price * item.quantity,
-      problem: problemOf(variant, totalQuantity(sameVariant), kept.get(variant.id)),
+      // Once ordered, its own items are among the reserved ones
+      problem: cart.checkedOutAt ? null : problemOf(variant, totalQuantity(sameVariant), kept.get(variant.id)),
     };
   });
 

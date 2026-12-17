@@ -107,6 +107,14 @@ describe('placeOrder', () => {
     await expect(quoteCart(cartId)).rejects.toThrow('is ordered already');
   });
 
+  it("leaves no problem in the cart when it took the last ones", async () => {
+    const { cartId, quoteId } = await createQuote(await createMug(1));
+
+    await place(quoteId);
+
+    expect((await getCart(cartId)).items[0]!.problem).toBeNull();
+  });
+
   it('reserves all items of a variant, once', async () => {
     const variantId = await createMug(5);
     const { id: cartId } = await shop.run((actions) => actions.createCart({}));
