@@ -4,8 +4,10 @@ import { fastifyTradk } from '@tradk/fastify';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 
+import { cartRoutes } from './carts/carts.routes.js';
 import { auth } from './plugins/auth.js';
 import { productRoutes } from './products/products.routes.js';
+import { quoteRoutes } from './quotes/quotes.routes.js';
 import { tradk } from './tradk.js';
 
 /** The app's HTTP server: plain Fastify, with an execution context for actions in each request. */
@@ -26,6 +28,8 @@ export async function createServer(): Promise<FastifyInstance> {
   await fastify.register(auth, { tokens: { 'dev-token': { id: '1', name: 'Ada' } } });
 
   await fastify.register(productRoutes);
+  await fastify.register(cartRoutes);
+  await fastify.register(quoteRoutes);
 
   return fastify;
 }
