@@ -1,4 +1,4 @@
-import { columnsOf, eq, sql, type DbContext } from '@tradk/db';
+import { eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { shopError } from '../../../shared/shopError.js';
@@ -8,7 +8,7 @@ import { checkProblem } from '../../carts/cartProblems.js';
 import { CartItems } from '../../carts/tables/index.js';
 import { touchUnquotedCart } from '../../carts/touchCart.js';
 import { normalizedEmail } from '../../customers/normalizedEmail.js';
-import { ProductVariants } from '../../products/tables/index.js';
+import { lockVariants } from '../../products/lockVariants.js';
 import { LineItems, Quotes, type LineItemKind } from '../tables/index.js';
 
 const DEFAULT_MINUTES = 30;
@@ -60,7 +60,7 @@ export const createQuoteFromCart = defineAction(async ({ db }, params: NewCartQu
   charges.forEach(checkCharge);
 
   await touchUnquotedCart(db, cartId);
-  await lockVariants(db, cartId);
+  await lockCartVariants(db, cartId);
 
   const cart = await cartContents(db, cartId);
 
@@ -131,23 +131,12 @@ function checkTotal(expected: number, items: { total: number }[]): void {
   }
 }
 
-/**
- * Makes quotes with the same variants wait for each other, so they can't both
- * get the last one. Always in the same order, or they could wait forever.
- */
-async function lockVariants(db: DbContext, cartId: string): Promise<void> {
+async function lockCartVariants(db: DbContext, cartId: string): Promise<void> {
   const items = await db
     .query(CartItems)
     .where((t) => eq(t.cartId, cartId));
 
-  const ids = [...new Set(items.map((item) => item.variantId))].sort();
-
-  for (const id of ids) {
-    await db
-      .update(ProductVariants)
-      .set({ updatedAt: sql<Date>`${columnsOf(ProductVariants).updatedAt}` })
-      .where((t) => eq(t.id, id));
-  }
+  await lockVariants(db, items.map((item) => item.variantId));
 }
 
 function productItem(item: Cart['items'][number]) {

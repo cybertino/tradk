@@ -9,12 +9,10 @@ import {
   type AnyColumn,
   type ColumnsOf,
   type DbContext,
-  type RowOf,
   type SqlExpression,
   type TableOf,
 } from '@tradk/db';
 
-import { found } from '../../shared/found.js';
 import { Orders } from '../orders/tables/index.js';
 import { LineItems, Quotes } from './tables/index.js';
 
@@ -46,17 +44,6 @@ export async function activeQuoteOf(db: DbContext, cartId: string): Promise<{ id
     .where((quote, order) => and(eq(quote.cartId, cartId), isActive(quote, order)))
     .select((quote) => ({ id: quote.id }))
     .first();
-}
-
-/** Locks a quote until the action ends, so it can't be ordered and cancelled at the same time. */
-export async function touchQuote(db: DbContext, id: string): Promise<RowOf<typeof Quotes>> {
-  const [quote] = await db
-    .update(Quotes)
-    .set({ updatedAt: new Date() })
-    .where((t) => eq(t.id, id))
-    .returning();
-
-  return found(quote, 'Quote', id);
 }
 
 /** How many of each variant are kept for active quotes, other than those of the cart itself. */

@@ -15,7 +15,11 @@ export interface CategoryProductOrder {
  */
 export const reorderCategoryProducts = defineAction(async ({ db }, params: CategoryProductOrder) => {
   const { categoryId, productIds } = params;
-  const current = await db.query(ProductCategories).where((t) => eq(t.categoryId, categoryId));
+  const current = await db
+    .query(ProductCategories)
+    .where((t) => eq(t.categoryId, categoryId))
+    .orderBy((t) => t.productId)
+    .forUpdate();
 
   for (const { id, sortOrder } of renumbered(current.map((row) => row.productId), productIds)) {
     await db

@@ -2,8 +2,9 @@ import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { orderFromQuote } from '../src/features/orders/orderFromQuote.js';
-import { touchQuote } from '../src/features/quotes/activeQuotes.js';
-import { Orders, ProductVariants, Quotes } from '../src/index.js';
+import { lockVariants } from '../src/features/products/lockVariants.js';
+import { lockQuote } from '../src/features/quotes/lockQuote.js';
+import { CartItems, Orders, ProductVariants, Quotes } from '../src/index.js';
 import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
 
 let shop: TestShop;
@@ -64,7 +65,7 @@ const expire = (id: string) =>
 
 /** As when a payment arrives: whether the quote is active or not. */
 const orderPaid = (quoteId: string) =>
-  shop.db.transaction(async (db) => orderFromQuote(db, await touchQuote(db, quoteId)));
+  shop.db.transaction(async (db) => orderFromQuote(db, await lockQuote(db, quoteId)));
 
 describe('placeOrder', () => {
   it("makes an order with the quote's items", async () => {
@@ -170,6 +171,73 @@ describe('placeOrder', () => {
 
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(3);
     expect(await reservedOf(variantId)).toBe(3);
+  });
+});
+
+describe('an order placed as its quote expires', () => {
+  it("doesn't take items others can have by then", async () => {
+    const variantId = await createMug(1);
+    const { quoteId } = await createQuote(variantId);
+    const { id: otherCart } = await shop.run((actions) => actions.createCart({}));
+
+    // Added past the action, which would refuse it while the quote is active
+    await shop.db.insert(CartItems).values({ cartId: otherCart, variantId, quantity: 1 });
+    await shop.db
+      .update(Quotes)
+      .set({ expiresAt: new Date(Date.now() + 300) })
+      .where((q) => eq(q.id, quoteId));
+
+    let placed: Promise<unknown>;
+
+    // The order starts in time, but has to wait for the variant until it's too late
+    await shop.db.transaction(async (db) => {
+      await lockVariants(db, [variantId]);
+
+      placed = place(quoteId).catch((error: unknown) => error);
+
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+
+    expect(await placed!).toMatchObject({ code: 'QUOTE_EXPIRED' });
+
+    await place(await quoteCart(otherCart));
+
+    expect(await reservedOf(variantId)).toBe(1);
+  });
+});
+
+describe('signing in while paying', () => {
+  const claim = (cartId: string, customerId: string) =>
+    shop.run((actions) => actions.claimCart({ cartId, customerId }));
+
+  it("makes the order the customer's", async () => {
+    const { cartId, quoteId } = await createQuote(await createMug());
+    const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+
+    await claim(cartId, customer.id);
+    await place(quoteId);
+
+    const quote = await shop.db.query(Quotes).where((q) => eq(q.id, quoteId)).first();
+
+    expect(quote!.customerId).toBe(customer.id);
+  });
+
+  it('can happen at the same time as ordering', async () => {
+    const variantId = await createMug();
+
+    for (let i = 0; i < 10; i++) {
+      const { cartId, quoteId } = await createQuote(variantId);
+      const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+
+      const [placed, claimed] = await Promise.allSettled([place(quoteId), claim(cartId, customer.id)]);
+
+      expect(placed.status).toBe('fulfilled');
+
+      // Refused if the order was first
+      if (claimed.status === 'rejected') {
+        expect(claimed.reason).toMatchObject({ code: 'CART_ORDERED' });
+      }
+    }
   });
 });
 

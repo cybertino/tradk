@@ -23,7 +23,7 @@ export const updateProductVariant = defineAction(async ({ db }, params: ProductV
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(updated, 'Product variant', id);
+  return found(updated, ProductVariants, id);
 });
 
 async function changeOptionValues(db: DbContext, id: string, optionValueIds: string[]): Promise<void> {
@@ -32,7 +32,7 @@ async function changeOptionValues(db: DbContext, id: string, optionValueIds: str
     .where((t) => eq(t.id, id))
     .first();
 
-  const { productId } = found(row, 'Product variant', id);
+  const { productId } = found(row, ProductVariants, id);
   const values = await findOptionValues(db, productId, optionValueIds);
   const optionsKey = optionsKeyOf(values);
 

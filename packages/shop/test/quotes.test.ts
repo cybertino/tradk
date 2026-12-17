@@ -254,25 +254,30 @@ describe('an active quote', () => {
     await expect(shop.run((a) => a.deleteCartItem(itemId))).rejects.toThrow('is being paid');
   });
 
-  it("lets a guest's cart be claimed, but not joined with another", async () => {
+  it("lets a guest's cart be claimed, without joining it with another", async () => {
     const { variantId } = await createMug();
+    const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+    const existing = await createCart(variantId, 1, customer.id);
     const cartId = await createCart(variantId);
-    const [first, second] = [
-      await shop.run((actions) => actions.createCustomer({ name: 'Ada' })),
-      await shop.run((actions) => actions.createCustomer({ name: 'Bob' })),
-    ];
+    const { id } = await quote({ cartId, total: 900 });
 
-    const joined = await createCart(variantId);
+    const claimed = await shop.run((actions) => actions.claimCart({ cartId, customerId: customer.id }));
 
-    await createCart(variantId, 1, second.id);
-    await quote({ cartId, total: 900 });
-    await quote({ cartId: joined, total: 900 });
+    expect(claimed).toEqual({ id: cartId });
+    expect((await getQuote(id))!.customerId).toBe(customer.id);
+    expect((await getCart(existing)).items).toHaveLength(1);
+  });
 
-    const claim = (id: string, customerId: string) =>
-      shop.run((actions) => actions.claimCart({ cartId: id, customerId }));
+  it("doesn't let a guest's items be added to its cart", async () => {
+    const { variantId } = await createMug();
+    const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+    const guest = await createCart(variantId);
 
-    expect(await claim(cartId, first.id)).toEqual({ id: cartId });
-    await expect(claim(joined, second.id)).rejects.toThrow('is being paid');
+    await quote({ cartId: await createCart(variantId, 1, customer.id), total: 900 });
+
+    await expect(
+      shop.run((actions) => actions.claimCart({ cartId: guest, customerId: customer.id })),
+    ).rejects.toMatchObject({ code: 'CART_BEING_PAID' });
   });
 });
 

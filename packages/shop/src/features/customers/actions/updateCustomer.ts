@@ -16,5 +16,5 @@ export const updateCustomer = defineAction(async ({ db }, { id, ...changes }: Cu
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(updated, 'Customer', id);
+  return found(updated, Customers, id);
 });

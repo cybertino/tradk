@@ -15,5 +15,5 @@ export const updateProduct = defineAction(async ({ db }, { id, ...changes }: Pro
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(updated, 'Product', id);
+  return found(updated, Products, id);
 });

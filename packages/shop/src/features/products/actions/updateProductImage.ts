@@ -16,7 +16,7 @@ export const updateProductImage = defineAction(async ({ db }, { id, ...changes }
     .where((t) => eq(t.id, id))
     .returning((t) => ({ productId: t.productId }));
 
-  const { productId } = found(updated, 'Product image', id);
+  const { productId } = found(updated, ProductImages, id);
 
   if (changes.variantId) {
     await checkImageVariant(db, productId, changes.variantId);

@@ -7,7 +7,7 @@ import { Orders } from './tables/index.js';
 
 /**
  * Makes a quote an order, whether it's still active or not: the money may
- * arrive late. Lock the quote with `touchQuote()` and check that it has no
+ * arrive late. Lock the quote with `lockQuote()` and check that it has no
  * order before.
  */
 export async function orderFromQuote(

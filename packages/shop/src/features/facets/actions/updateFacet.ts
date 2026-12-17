@@ -15,5 +15,5 @@ export const updateFacet = defineAction(async ({ db }, { id, ...changes }: Facet
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(updated, 'Facet', id);
+  return found(updated, Facets, id);
 });

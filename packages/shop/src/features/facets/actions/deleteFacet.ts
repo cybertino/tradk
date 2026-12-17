@@ -24,5 +24,5 @@ export const deleteFacet = defineAction(async ({ db }, id: string) => {
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(deleted, 'Facet', id);
+  return found(deleted, Facets, id);
 });

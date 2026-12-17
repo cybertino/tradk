@@ -34,7 +34,7 @@ async function checkHasStatus(db: DbContext, id: string, status: ClosedStatus): 
     .where((t) => eq(t.id, id))
     .first();
 
-  const order = found(row, 'Order', id);
+  const order = found(row, Orders, id);
 
   if (order.status === status) {
     return;

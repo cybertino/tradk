@@ -20,7 +20,7 @@ export async function cartContents(db: DbContext, id: string) {
     .with({ items: { with: { variant: { with: { optionValues: true, product: { with: { options: true } } } } } } })
     .first();
 
-  const cart = found(row, 'Cart', id);
+  const cart = found(row, Carts, id);
   const kept = await quantitiesKeptForOthers(db, id, cart.items.map((item) => item.variantId));
 
   const items = cart.items.map(({ variant, ...item }) => {

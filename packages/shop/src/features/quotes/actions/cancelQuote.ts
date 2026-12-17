@@ -3,7 +3,7 @@ import { defineAction } from '@tradk/framework';
 
 import { shopError } from '../../../shared/shopError.js';
 import { Orders } from '../../orders/tables/index.js';
-import { touchQuote } from '../activeQuotes.js';
+import { lockQuote } from '../lockQuote.js';
 import { Quotes } from '../tables/index.js';
 
 /**
@@ -13,7 +13,7 @@ import { Quotes } from '../tables/index.js';
  * ordered.
  */
 export const cancelQuote = defineAction(async ({ db }, id: string) => {
-  const quote = await touchQuote(db, id);
+  const quote = await lockQuote(db, id);
 
   if (quote.cancelledAt) {
     return { id };

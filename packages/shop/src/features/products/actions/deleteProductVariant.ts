@@ -3,7 +3,7 @@ import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/found.js';
 import { shopError } from '../../../shared/shopError.js';
-import { ProductVariants } from '../tables/index.js';
+import { Products, ProductVariants } from '../tables/index.js';
 
 /** Deletes a variant, but not a product's last one. To only hide it, set `active` to `false`. */
 export const deleteProductVariant = defineAction(async ({ db }, id: string) => {
@@ -12,7 +12,13 @@ export const deleteProductVariant = defineAction(async ({ db }, id: string) => {
     .where((t) => eq(t.id, id))
     .first();
 
-  const { productId, sku } = found(row, 'Product variant', id);
+  const { productId, sku } = found(row, ProductVariants, id);
+
+  // Others who delete its variants wait, so they can't delete the last two at the same time
+  await db
+    .query(Products)
+    .where((t) => eq(t.id, productId))
+    .forUpdate();
 
   const other = await db
     .query(ProductVariants)
@@ -26,7 +32,10 @@ export const deleteProductVariant = defineAction(async ({ db }, id: string) => {
     );
   }
 
-  await db.delete(ProductVariants).where((t) => eq(t.id, id));
+  const [deleted] = await db
+    .delete(ProductVariants)
+    .where((t) => eq(t.id, id))
+    .returning((t) => ({ id: t.id }));
 
-  return { id };
+  return found(deleted, ProductVariants, id);
 });

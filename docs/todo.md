@@ -22,6 +22,7 @@ not tasks.
       [c.parentId] }))` inside `Categories` makes the field `any` (TS7022,
       the class is still being inferred). `.inverseOf('parent')` works. Same for
       `orderBy()`: there it has to be `.orderBy(this.sortOrder).inverseOf('parent')`.
+- [x] **Row locks**: `db.query(...).forUpdate()`.
 - [x] **`db.delete(source).where(...)`**, with `returning()` like insert/update.
 - [ ] **Join along a relation**: `db.query(Order).join((o) => o.customer)`,
       taking the join condition from the model instead of writing `on`.
@@ -256,9 +257,9 @@ own package that does this for every request (`@tradk/fastify`).
 - [x] **Action errors**: `ActionError` has a code and no HTTP status (e.g.
       `NOT_ENOUGH_STOCK`), which the app maps to its responses. The shop's are
       in `ShopErrorCode`.
-- [ ] **Unique values**: a slug, SKU or email that's taken is still the
-      database's error. The db package should give it a type with the columns,
-      so actions can turn it into a code.
+- [x] **Constraints**: a taken value or a missing reference is a
+      `ConstraintError` of the db package, and actions refuse with
+      `ALREADY_EXISTS`, `NOT_FOUND` or `IN_USE`.
 - [ ] **Endpoint scaffolding**: generate an app's endpoints from actions for
       its framework, so they aren't all written by hand.
 

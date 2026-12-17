@@ -390,12 +390,12 @@ describe('images', () => {
 
     await expect(
       run((actions) => actions.createProductImage({ productId, url: 'a.jpg', variantId })),
-    ).rejects.toThrow('has no variant');
+    ).rejects.toThrow("doesn't exist");
 
     const image = await run((actions) => actions.createProductImage({ productId, url: 'a.jpg' }));
 
     await expect(run((actions) => actions.updateProductImage({ id: image.id, variantId }))).rejects.toThrow(
-      'has no variant',
+      "doesn't exist",
     );
 
     expect((await readProduct(productId)).images).toMatchObject([{ variantId: null }]);
@@ -415,5 +415,47 @@ describe('an unknown id', () => {
     ['deleteProductImage', (actions) => actions.deleteProductImage(unknownId)],
   ])('fails in %s', async (_name, action) => {
     await expect(run(action)).rejects.toThrow(`"${unknownId}" doesn't exist`);
+  });
+});
+
+describe('changes at the same time', () => {
+  it("can't put two categories into each other", async () => {
+    const create = () => run((actions) => actions.createCategory({ name: 'Category', slug: unique('category') }));
+
+    for (let i = 0; i < 10; i++) {
+      const [a, b] = [await create(), await create()];
+
+      const results = await Promise.allSettled([
+        run((actions) => actions.updateCategory({ id: a.id, parentId: b.id })),
+        run((actions) => actions.updateCategory({ id: b.id, parentId: a.id })),
+      ]);
+
+      const refused = results.filter((result) => result.status === 'rejected');
+
+      expect(refused).toMatchObject([{ reason: { code: 'CATEGORY_IN_ITSELF' } }]);
+    }
+  });
+
+  it("can't delete a product's last two variants", async () => {
+    for (let i = 0; i < 10; i++) {
+      const { variants } = await createShirt('S', 'M');
+
+      const results = await Promise.allSettled(
+        variants.map(({ id }) => run((actions) => actions.deleteProductVariant(id))),
+      );
+
+      const refused = results.filter((result) => result.status === 'rejected');
+
+      expect(refused).toMatchObject([{ reason: { code: 'LAST_VARIANT' } }]);
+    }
+  });
+
+  it("don't deadlock when a list is sorted in different ways", async () => {
+    const { id: productId, variants } = await createShirt('S', 'M', 'L', 'XL');
+    const ids = variants.map((variant) => variant.id);
+
+    const orders = Array.from({ length: 10 }, (_, i) => (i % 2 ? ids : [...ids].reverse()));
+
+    await Promise.all(orders.map((order) => run((a) => a.reorderProductVariants({ productId, ids: order }))));
   });
 });

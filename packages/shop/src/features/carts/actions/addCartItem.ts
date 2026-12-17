@@ -1,8 +1,6 @@
 import { and, eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
-import { ProductVariants } from '../../products/tables/index.js';
 import { checkQuantity, nextSortOrder } from '../cartItems.js';
 import { checkVariantInCart } from '../cartProblems.js';
 import { CartItems } from '../tables/index.js';
@@ -48,22 +46,19 @@ async function increaseItem(db: DbContext, added: Omit<Item, 'separate'>): Promi
     return undefined;
   }
 
+  const quantity = item.quantity + added.quantity;
+
+  checkQuantity(quantity);
+
   await db
     .update(CartItems)
-    .set({ quantity: item.quantity + added.quantity })
+    .set({ quantity })
     .where((t) => eq(t.id, item.id));
 
   return { id: item.id };
 }
 
 async function insertItem(db: DbContext, values: Item): Promise<{ id: string }> {
-  const variant = await db
-    .query(ProductVariants)
-    .where((t) => eq(t.id, values.variantId))
-    .first();
-
-  found(variant, 'Product variant', values.variantId);
-
   const [item] = await db
     .insert(CartItems)
     .values({ ...values, sortOrder: await nextSortOrder(db, values.cartId) })

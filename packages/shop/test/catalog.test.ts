@@ -106,7 +106,7 @@ describe('facets', () => {
   it("can't have two values with the same code", async () => {
     const insert = testDb.db.insert(FacetValues).values({ facetId: color, code: 'red', name: 'Red again' });
 
-    await expect(insert.execute()).rejects.toThrow('facet_values_facet_id_code_key');
+    await expect(insert.execute()).rejects.toThrow('the same facetId and code');
   });
 });
 

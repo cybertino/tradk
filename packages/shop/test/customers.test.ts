@@ -36,11 +36,29 @@ describe('customers', () => {
     expect(await readCustomer(id)).toMatchObject({ name: 'Ada', email: null });
   });
 
+  it('can be created without anything, also several at once', async () => {
+    await shop.run((actions) => actions.createCustomer({}));
+
+    const rows = await shop.db.insert(Customers).values([{}, {}]).returning();
+
+    expect(new Set(rows.map((row) => row.id)).size).toBe(2);
+  });
+
+  it('can all have no email', async () => {
+    const empty = await shop.run((actions) => actions.createCustomer({ email: ' ' }));
+
+    await shop.run((actions) => actions.createCustomer({ email: '' }));
+
+    const customer = await shop.db.query(Customers).where((c) => eq(c.id, empty.id)).first();
+
+    expect(customer!.email).toBeNull();
+  });
+
   it("can't share an email, whatever its case", async () => {
     await shop.run((actions) => actions.createCustomer({ email: 'bob@example.com' }));
 
     await expect(shop.run((actions) => actions.createCustomer({ email: 'BOB@example.com' }))).rejects.toThrow(
-      'customers_email_key',
+      'the same email',
     );
   });
 

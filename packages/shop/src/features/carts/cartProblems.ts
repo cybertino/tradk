@@ -39,7 +39,7 @@ export async function checkVariantInCart(db: DbContext, cartId: string, variantI
     .query(CartItems)
     .where((t) => and(eq(t.cartId, cartId), eq(t.variantId, variantId)));
 
-  const variant = found(row, 'Product variant', variantId);
+  const variant = found(row, ProductVariants, variantId);
   const kept = await quantitiesKeptForOthers(db, cartId, [variantId]);
 
   checkProblem(problemOf(variant, totalQuantity(items), kept.get(variantId)), { variantId, sku: variant.sku });

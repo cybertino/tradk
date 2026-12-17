@@ -11,5 +11,5 @@ export const deleteProductImage = defineAction(async ({ db }, id: string) => {
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id, url: t.url }));
 
-  return found(deleted, 'Product image', id);
+  return found(deleted, ProductImages, id);
 });

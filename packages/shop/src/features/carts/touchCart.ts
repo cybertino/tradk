@@ -17,7 +17,7 @@ export async function touchCart(db: DbContext, id: string): Promise<RowOf<typeof
     .where((t) => eq(t.id, id))
     .returning();
 
-  const touched = found(cart, 'Cart', id);
+  const touched = found(cart, Carts, id);
 
   if (touched.checkedOutAt !== null) {
     throw shopError('CART_ORDERED', `Cart "${id}" is ordered already.`, { cartId: id });

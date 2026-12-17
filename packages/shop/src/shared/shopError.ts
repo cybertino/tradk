@@ -1,9 +1,9 @@
-import { ActionError } from '@tradk/framework';
+import { ActionError, type ConstraintErrorCode } from '@tradk/framework';
 
 /** Why the shop's actions refuse something, as `error.code` of an `ActionError`. */
 export type ShopErrorCode =
-  /** `details`: `entity`, e.g. "Cart", and `id`. */
-  | 'NOT_FOUND'
+  // `NOT_FOUND`, `ALREADY_EXISTS` and `IN_USE`
+  | ConstraintErrorCode
   /** The list to sort has other rows by now. */
   | 'LIST_CHANGED'
   // Catalog
@@ -14,11 +14,12 @@ export type ShopErrorCode =
   | 'LAST_VARIANT'
   | 'VARIANT_OPTIONS_INVALID'
   | 'VARIANT_OPTIONS_TAKEN'
-  // Carts. `details`: `cartId`
+  // Carts. `details`: `cartId`, and `max` for the quantity
   | 'CART_BEING_PAID'
   | 'CART_EMPTY'
   | 'CART_OF_ANOTHER_CUSTOMER'
   | 'CART_ORDERED'
+  | 'QUANTITY_TOO_HIGH'
   // `details`: `variantId` and `sku`
   | 'NOT_ENOUGH_STOCK'
   | 'VARIANT_UNAVAILABLE'

@@ -21,5 +21,5 @@ export const deleteCategory = defineAction(async ({ db }, id: string) => {
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(deleted, 'Category', id);
+  return found(deleted, Categories, id);
 });

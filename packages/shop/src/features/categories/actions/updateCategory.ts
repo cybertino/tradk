@@ -20,27 +20,32 @@ export const updateCategory = defineAction(async ({ db }, { id, ...changes }: Ca
     .where((t) => eq(t.id, id))
     .returning((t) => ({ id: t.id }));
 
-  return found(updated, 'Category', id);
+  return found(updated, Categories, id);
 });
 
-/** Goes up from the new parent: the category can't end up inside itself. */
+/**
+ * Goes up from the new parent: the category can't end up inside itself. Locks
+ * the tree, as moves at the same time could put two categories into each other.
+ */
 async function checkParent(db: DbContext, id: string, parentId: string): Promise<void> {
-  let current: string | null = parentId;
+  const categories = await db
+    .query(Categories)
+    .orderBy((t) => t.id)
+    .forUpdate();
 
-  while (current !== null) {
+  const parents = new Map(categories.map((category) => [category.id, category.parentId]));
+
+  let current: string | null | undefined = parentId;
+
+  while (current) {
     if (current === id) {
       throw shopError('CATEGORY_IN_ITSELF', `Category "${id}" can't be moved into itself.`);
     }
 
-    current = await parentOf(db, current);
+    const next: string | null | undefined = parents.get(current);
+
+    // So it ends even if the app has made a loop itself
+    parents.delete(current);
+    current = next;
   }
-}
-
-async function parentOf(db: DbContext, id: string): Promise<string | null> {
-  const category = await db
-    .query(Categories)
-    .where((t) => eq(t.id, id))
-    .first();
-
-  return found(category, 'Category', id).parentId;
 }
