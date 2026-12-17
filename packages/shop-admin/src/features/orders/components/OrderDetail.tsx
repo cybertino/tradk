@@ -1,0 +1,31 @@
+import type { ComponentType } from 'react';
+
+import type { ShopAdminRoutes } from '../../../routes.js';
+import type { BaseOrder } from '../order.types.js';
+import { placedAt, STATUS_LABELS } from '../utils/orderTexts.js';
+import { OrderActions } from './OrderActions.js';
+import { OrderCustomer } from './OrderCustomer.js';
+import { OrderItems } from './OrderItems.js';
+
+export interface OrderDetailProps {
+  order: BaseOrder;
+  routes: ShopAdminRoutes;
+  Section: ComponentType<{ order: BaseOrder }>;
+}
+
+export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
+  return (
+    <>
+      <h1>Order #{order.number}</h1>
+
+      <p className="tradk-muted">
+        {STATUS_LABELS[order.status]}, placed {placedAt(order)}
+      </p>
+
+      <OrderItems order={order} />
+      <OrderCustomer order={order} />
+      <Section order={order} />
+      <OrderActions order={order} routes={routes} />
+    </>
+  );
+}

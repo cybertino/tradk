@@ -1,6 +1,15 @@
-import { customerRoutes, type CustomerFields } from './routes/customers.js';
-import { orderRoutes, type OrderFields } from './routes/orders.js';
-import { productRoutes, type ProductFields } from './routes/products.js';
+import {
+  customerRoutes,
+  type CustomerFields,
+} from './features/customers/customer.routes.js';
+import {
+  orderRoutes,
+  type OrderFields,
+} from './features/orders/order.routes.js';
+import {
+  productRoutes,
+  type ProductFields,
+} from './features/products/product.routes.js';
 
 /** Fields the app adds to the shop's, e.g. of its plugins, by what has them. */
 export type ShopAdminFields = CustomerFields & ProductFields & OrderFields;

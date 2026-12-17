@@ -1,17 +1,17 @@
-import { customerPages } from './customers/customerPages.js';
-import type { CustomerPages } from './customers/customers.types.js';
-import { orderPages } from './orders/orderPages.js';
-import type { OrderPages } from './orders/orders.types.js';
-import { productPages } from './products/productPages.js';
-import type { ProductPages } from './products/products.types.js';
-import type { AnyAdminRoutes } from './shared/contract.js';
+import type { AnyAdminRoutes } from './contract.types.js';
+import { customerPages } from './features/customers/customer.pages.js';
+import type { CustomerPages } from './features/customers/customer.types.js';
+import { orderPages } from './features/orders/order.pages.js';
+import type { OrderPages } from './features/orders/order.types.js';
+import { productPages } from './features/products/product.pages.js';
+import type { ProductPages } from './features/products/product.types.js';
 
 export type {
   CustomerChangesOf,
   CustomerFormSectionProps,
   CustomerOf,
-} from './customers/customers.types.js';
-export type { ListedOrderOf, OrderOf } from './orders/orders.types.js';
+} from './features/customers/customer.types.js';
+export type { ListedOrderOf, OrderOf } from './features/orders/order.types.js';
 export type {
   ListedProductOf,
   ProductChangesOf,
@@ -20,8 +20,8 @@ export type {
   VariantChangesOf,
   VariantFormSectionProps,
   VariantOf,
-} from './products/products.types.js';
-export type { AnyAdminRoutes } from './shared/contract.js';
+} from './features/products/product.types.js';
+export type { AnyAdminRoutes } from './contract.types.js';
 
 export interface ShopAdmin<R extends AnyAdminRoutes> {
   pages: ProductPages<R>['pages'] &
