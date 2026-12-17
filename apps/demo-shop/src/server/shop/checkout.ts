@@ -1,4 +1,4 @@
-import { defineHandlers } from '@tradk/api/server';
+import { handleRoutes } from '@tradk/api/server';
 
 import { shopRoutes } from '../../contract/shop';
 import { tradk } from '../tradk';
@@ -8,7 +8,7 @@ const { actions } = tradk;
 /** What the shop's prices are in. */
 const CURRENCY = 'EUR';
 
-export const checkoutHandlers = defineHandlers(shopRoutes, {
+export const checkoutHandlers = handleRoutes(shopRoutes, {
   createCart: () => actions.createCart({}),
   getCart: ({ params: { id } }) => actions.getCart(id),
   addCartItem: ({ params: { id }, body }) =>

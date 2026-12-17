@@ -1,4 +1,3 @@
-export { defineHandlers } from './server/defineHandlers.js';
 export {
   badRequest,
   implement,
@@ -10,3 +9,4 @@ export {
   type RawRequest,
   type RawResponse,
 } from './server/implement.js';
+export { handleRoutes } from './server/handleRoutes.js';

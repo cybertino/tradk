@@ -1,11 +1,11 @@
-import { defineHandlers } from '@tradk/api/server';
+import { handleRoutes } from '@tradk/api/server';
 
 import { shopRoutes } from '../../contract/shop';
 import { tradk } from '../tradk';
 
 const { actions } = tradk;
 
-export const catalogHandlers = defineHandlers(shopRoutes, {
+export const catalogHandlers = handleRoutes(shopRoutes, {
   listProducts: ({ query }) => actions.listCatalogProducts(query),
 
   getProduct: async ({ params: { slug } }) => {

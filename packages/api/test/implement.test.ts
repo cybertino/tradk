@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { createClient, dateTime, defineRoute } from '../src/index.js';
 import {
-  defineHandlers,
+  handleRoutes,
   implement,
   type Handlers,
   type RawRequest,
@@ -197,9 +197,9 @@ describe('implement()', () => {
   });
 });
 
-describe('defineHandlers()', () => {
+describe('handleRoutes()', () => {
   it('types some handlers by the contract', async () => {
-    const some = defineHandlers(routes, {
+    const some = handleRoutes(routes, {
       updateNote: async ({ params, body }) => {
         expectTypeOf(params.id).toEqualTypeOf<number>();
         expectTypeOf(body.text).toEqualTypeOf<string>();
@@ -225,19 +225,19 @@ describe('defineHandlers()', () => {
   });
 
   it("refuses what the contract doesn't have", () => {
-    defineHandlers(routes, {
+    handleRoutes(routes, {
       // @ts-expect-error There's no such route
       deleteNote: async () => undefined,
     });
 
-    defineHandlers(routes, {
+    handleRoutes(routes, {
       // @ts-expect-error The response has notes
       listNotes: async () => ({ items: [] }),
     });
   });
 
   it("leaves it to implement() to check they're all there", () => {
-    const some = defineHandlers(routes, {
+    const some = handleRoutes(routes, {
       listNotes: async () => ({ notes: [] }),
     });
 

@@ -1,11 +1,11 @@
-import { defineHandlers } from '@tradk/api/server';
+import { handleRoutes } from '@tradk/api/server';
 
 import { adminRoutes } from '../../contract/admin';
 import { tradk } from '../tradk';
 
 const { actions } = tradk;
 
-export const productHandlers = defineHandlers(adminRoutes, {
+export const productHandlers = handleRoutes(adminRoutes, {
   listProducts: ({ query }) => actions.listProducts(query),
   getProduct: ({ params: { id } }) => actions.getProduct(id),
   createProduct: ({ body }) => actions.createProduct(body),
