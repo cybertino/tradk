@@ -1,5 +1,6 @@
 import { and, eq, type DbContext } from '@tradk/db';
 
+import { shopError } from '../../shared/shopError.js';
 import { ProductVariants } from './tables/index.js';
 
 /** An image can only show a variant of its own product. */
@@ -10,6 +11,9 @@ export async function checkImageVariant(db: DbContext, productId: string, varian
     .first();
 
   if (!variant) {
-    throw new Error(`Product "${productId}" has no variant "${variantId}".`);
+    throw shopError('NOT_FOUND', `Product "${productId}" has no variant "${variantId}".`, {
+      entity: 'Product variant',
+      id: variantId,
+    });
   }
 }

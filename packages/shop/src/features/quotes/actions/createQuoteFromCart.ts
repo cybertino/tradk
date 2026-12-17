@@ -1,6 +1,7 @@
 import { columnsOf, eq, sql, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
+import { shopError } from '../../../shared/shopError.js';
 import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
 import { cartContents } from '../../carts/cartContents.js';
 import { checkProblem } from '../../carts/cartProblems.js';
@@ -114,11 +115,11 @@ function checkCharge({ name, price }: QuoteCharge): void {
 
 function checkItems(cart: Cart): void {
   if (cart.items.length === 0) {
-    throw new Error(`Cart "${cart.id}" is empty.`);
+    throw shopError('CART_EMPTY', `Cart "${cart.id}" is empty.`, { cartId: cart.id });
   }
 
   for (const item of cart.items) {
-    checkProblem(item.problem, item.sku);
+    checkProblem(item.problem, item);
   }
 }
 
@@ -126,7 +127,7 @@ function checkTotal(expected: number, items: { total: number }[]): void {
   const total = items.reduce((sum, item) => sum + item.total, 0);
 
   if (total !== expected) {
-    throw new Error(`The total is ${total} by now, not ${expected}.`);
+    throw shopError('TOTAL_CHANGED', `The total is ${total} by now, not ${expected}.`, { total });
   }
 }
 

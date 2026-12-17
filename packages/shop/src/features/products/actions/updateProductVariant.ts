@@ -2,6 +2,7 @@ import { and, eq, ne, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/found.js';
+import { shopError } from '../../../shared/shopError.js';
 import { addOptionValues, findOptionValues, optionsKeyOf } from '../optionValues.js';
 import { ProductVariants, VariantFacetValues } from '../tables/index.js';
 import type { NewProductVariant } from './createProductVariant.js';
@@ -57,6 +58,6 @@ async function checkOptionsAreFree(
     .first();
 
   if (other) {
-    throw new Error(`Variant "${other.sku}" of the product already has the same options.`);
+    throw shopError('VARIANT_OPTIONS_TAKEN', `Variant "${other.sku}" of the product already has the same options.`);
   }
 }

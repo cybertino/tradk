@@ -1,5 +1,6 @@
 import { eq, inArray, type DbContext, type RowOf } from '@tradk/db';
 
+import { shopError } from '../../shared/shopError.js';
 import { FacetValues } from '../facets/tables/index.js';
 import { ProductOptions, VariantFacetValues } from './tables/index.js';
 
@@ -13,7 +14,10 @@ export async function findOptionValues(db: DbContext, productId: string, ids: st
   const complete = options.every((option) => values.some((value) => value.facetId === option.facetId));
 
   if (!complete || ids.length !== options.length || values.length !== options.length) {
-    throw new Error("A variant needs exactly one value for each of its product's options.");
+    throw shopError(
+      'VARIANT_OPTIONS_INVALID',
+      "A variant needs exactly one value for each of its product's options.",
+    );
   }
 
   return values;

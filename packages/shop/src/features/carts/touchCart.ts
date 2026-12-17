@@ -1,6 +1,7 @@
 import { eq, type DbContext, type RowOf } from '@tradk/db';
 
 import { found } from '../../shared/found.js';
+import { shopError } from '../../shared/shopError.js';
 import { activeQuoteOf } from '../quotes/activeQuotes.js';
 import { Carts } from './tables/index.js';
 
@@ -19,7 +20,7 @@ export async function touchCart(db: DbContext, id: string): Promise<RowOf<typeof
   const touched = found(cart, 'Cart', id);
 
   if (touched.checkedOutAt !== null) {
-    throw new Error(`Cart "${id}" is ordered already.`);
+    throw shopError('CART_ORDERED', `Cart "${id}" is ordered already.`, { cartId: id });
   }
 
   return touched;
@@ -31,7 +32,11 @@ export async function touchUnquotedCart(db: DbContext, id: string): Promise<RowO
   const quote = await activeQuoteOf(db, id);
 
   if (quote) {
-    throw new Error(`Cart "${id}" is being paid: quote "${quote.id}" has to be cancelled or expire first.`);
+    throw shopError(
+      'CART_BEING_PAID',
+      `Cart "${id}" is being paid: quote "${quote.id}" has to be cancelled or expire first.`,
+      { cartId: id, quoteId: quote.id },
+    );
   }
 
   return cart;

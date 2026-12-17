@@ -1,6 +1,7 @@
 import { and, eq, type DbContext, type RowOf } from '@tradk/db';
 
 import { found } from '../../shared/found.js';
+import { shopError } from '../../shared/shopError.js';
 import { ProductVariants, type Products } from '../products/tables/index.js';
 import { quantitiesKeptForOthers } from '../quotes/activeQuotes.js';
 import { CartItems } from './tables/index.js';
@@ -41,17 +42,20 @@ export async function checkVariantInCart(db: DbContext, cartId: string, variantI
   const variant = found(row, 'Product variant', variantId);
   const kept = await quantitiesKeptForOthers(db, cartId, [variantId]);
 
-  checkProblem(problemOf(variant, totalQuantity(items), kept.get(variantId)), variant.sku);
+  checkProblem(problemOf(variant, totalQuantity(items), kept.get(variantId)), { variantId, sku: variant.sku });
 }
 
 /** Throws if there's a problem with the variant. */
-export function checkProblem(problem: CartItemProblem | null, sku: string): void {
+export function checkProblem(
+  problem: CartItemProblem | null,
+  { variantId, sku }: { variantId: string; sku: string },
+): void {
   if (problem === 'unavailable') {
-    throw new Error(`Variant "${sku}" isn't available.`);
+    throw shopError('VARIANT_UNAVAILABLE', `Variant "${sku}" isn't available.`, { variantId, sku });
   }
 
   if (problem === 'not_enough_stock') {
-    throw new Error(`There aren't enough of variant "${sku}" in stock.`);
+    throw shopError('NOT_ENOUGH_STOCK', `There aren't enough of variant "${sku}" in stock.`, { variantId, sku });
   }
 }
 

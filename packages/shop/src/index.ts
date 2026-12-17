@@ -38,6 +38,7 @@ export type {
   ProductVariantChanges,
 } from './features/products/actions/index.js';
 export type { NewCartQuote, QuoteCharge } from './features/quotes/actions/index.js';
+export type { ShopErrorCode } from './shared/shopError.js';
 
 const shop = defineCore({
   name: 'shop',

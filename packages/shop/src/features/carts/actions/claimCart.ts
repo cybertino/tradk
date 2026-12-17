@@ -1,6 +1,7 @@
 import { and, eq, isNull, ne, type DbContext, type RowOf } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
+import { shopError } from '../../../shared/shopError.js';
 import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
 import { nextSortOrder } from '../cartItems.js';
 import { CartItems, Carts } from '../tables/index.js';
@@ -25,7 +26,7 @@ export const claimCart = defineAction(
     }
 
     if (cart.customerId !== null) {
-      throw new Error(`Cart "${cartId}" belongs to another customer.`);
+      throw shopError('CART_OF_ANOTHER_CUSTOMER', `Cart "${cartId}" belongs to another customer.`, { cartId });
     }
 
     const existing = await db

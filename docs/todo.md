@@ -253,8 +253,12 @@ own package that does this for every request (`@tradk/fastify`).
 - [ ] **Request data in the context**: the context only has `db`. If nearly
       every action needs something else (current store, locale), let the
       integration provide it (`context: (request) => ({ ... })`).
-- [ ] **Action errors**: errors with a code and no HTTP status (e.g.
-      `PRODUCT_NOT_FOUND`), which the app maps to its responses.
+- [x] **Action errors**: `ActionError` has a code and no HTTP status (e.g.
+      `NOT_ENOUGH_STOCK`), which the app maps to its responses. The shop's are
+      in `ShopErrorCode`.
+- [ ] **Unique values**: a slug, SKU or email that's taken is still the
+      database's error. The db package should give it a type with the columns,
+      so actions can turn it into a code.
 - [ ] **Endpoint scaffolding**: generate an app's endpoints from actions for
       its framework, so they aren't all written by hand.
 

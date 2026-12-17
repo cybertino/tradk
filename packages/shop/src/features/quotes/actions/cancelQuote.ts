@@ -1,6 +1,7 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
+import { shopError } from '../../../shared/shopError.js';
 import { Orders } from '../../orders/tables/index.js';
 import { touchQuote } from '../activeQuotes.js';
 import { Quotes } from '../tables/index.js';
@@ -24,7 +25,7 @@ export const cancelQuote = defineAction(async ({ db }, id: string) => {
     .first();
 
   if (order) {
-    throw new Error(`Quote "${id}" is ordered already.`);
+    throw shopError('QUOTE_ORDERED', `Quote "${id}" is ordered already.`, { quoteId: id });
   }
 
   await db

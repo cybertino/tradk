@@ -2,6 +2,7 @@ import { eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/found.js';
+import { shopError } from '../../../shared/shopError.js';
 import { Categories } from '../tables/index.js';
 import type { NewCategory } from './createCategory.js';
 
@@ -28,7 +29,7 @@ async function checkParent(db: DbContext, id: string, parentId: string): Promise
 
   while (current !== null) {
     if (current === id) {
-      throw new Error(`Category "${id}" can't be moved into itself.`);
+      throw shopError('CATEGORY_IN_ITSELF', `Category "${id}" can't be moved into itself.`);
     }
 
     current = await parentOf(db, current);

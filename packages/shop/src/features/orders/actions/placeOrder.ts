@@ -1,6 +1,7 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
+import { shopError } from '../../../shared/shopError.js';
 import { activeQuote, touchQuote } from '../../quotes/activeQuotes.js';
 import { orderFromQuote } from '../orderFromQuote.js';
 import { Orders } from '../tables/index.js';
@@ -22,8 +23,12 @@ export const placeOrder = defineAction(async ({ db }, quoteId: string) => {
     return { id: existing.id, number: existing.number };
   }
 
+  if (quote.cancelledAt) {
+    throw shopError('QUOTE_CANCELLED', `Quote "${quoteId}" is cancelled.`, { quoteId });
+  }
+
   if (!(await activeQuote(db, quoteId))) {
-    throw new Error(`Quote "${quoteId}" is ${quote.cancelledAt ? 'cancelled' : 'expired'}.`);
+    throw shopError('QUOTE_EXPIRED', `Quote "${quoteId}" is expired.`, { quoteId });
   }
 
   return orderFromQuote(db, quote);

@@ -2,6 +2,7 @@ import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/found.js';
+import { shopError } from '../../../shared/shopError.js';
 import { ProductOptions } from '../../products/tables/index.js';
 import { Facets, FacetValues } from '../tables/index.js';
 
@@ -13,7 +14,7 @@ export const deleteFacet = defineAction(async ({ db }, id: string) => {
     .first();
 
   if (option) {
-    throw new Error(`Facet "${id}" is an option of products, so it can't be deleted.`);
+    throw shopError('FACET_IN_USE', `Facet "${id}" is an option of products, so it can't be deleted.`);
   }
 
   await db.delete(FacetValues).where((t) => eq(t.facetId, id));

@@ -1,3 +1,5 @@
+import { shopError } from './shopError.js';
+
 /** Rows are numbered 10, 20, 30, ..., so others fit in between without renumbering. */
 export const SORT_ORDER_STEP = 10;
 
@@ -14,7 +16,7 @@ export function renumbered(current: string[], ids: string[]): { id: string; sort
   const given = new Set(ids);
 
   if (given.size !== ids.length || ids.length !== current.length || current.some((id) => !given.has(id))) {
-    throw new Error('The new order needs each id of the list exactly once.');
+    throw shopError('LIST_CHANGED', 'The new order needs each id of the list exactly once.');
   }
 
   return ids.map((id, i) => ({ id, sortOrder: (i + 1) * SORT_ORDER_STEP }));

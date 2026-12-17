@@ -1,6 +1,7 @@
 import { columnsOf, eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
+import { shopError } from '../../../shared/shopError.js';
 import { sortOrderAfter } from '../../../shared/sortOrder.js';
 import { addOptionValues, findOptionValues, optionsKeyOf } from '../optionValues.js';
 import { ProductVariants } from '../tables/index.js';
@@ -38,7 +39,10 @@ export const createProductVariant = defineAction(async ({ db }, params: NewProdu
     .returning((t) => ({ id: t.id }));
 
   if (!variant) {
-    throw new Error(`Can't create variant "${sku}": the product already has one with the same options.`);
+    throw shopError(
+      'VARIANT_OPTIONS_TAKEN',
+      `Can't create variant "${sku}": the product already has one with the same options.`,
+    );
   }
 
   await addOptionValues(db, variant.id, values);
