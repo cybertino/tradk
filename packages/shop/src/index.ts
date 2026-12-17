@@ -4,6 +4,7 @@ import * as carts from './features/carts/index.js';
 import * as categories from './features/categories/index.js';
 import * as customers from './features/customers/index.js';
 import * as facets from './features/facets/index.js';
+import * as orders from './features/orders/index.js';
 import * as products from './features/products/index.js';
 import * as quotes from './features/quotes/index.js';
 
@@ -14,6 +15,7 @@ export * from './features/carts/tables/index.js';
 export * from './features/categories/tables/index.js';
 export * from './features/customers/tables/index.js';
 export * from './features/facets/tables/index.js';
+export * from './features/orders/tables/index.js';
 export * from './features/products/tables/index.js';
 export * from './features/quotes/tables/index.js';
 export type { CartItemChanges, NewCart, NewCartItem } from './features/carts/actions/index.js';
@@ -44,6 +46,7 @@ const shop = defineCore({
     ...categories.tables,
     ...customers.tables,
     ...facets.tables,
+    ...orders.tables,
     ...products.tables,
     ...quotes.tables,
   },
@@ -52,6 +55,7 @@ const shop = defineCore({
     ...categories.actions,
     ...customers.actions,
     ...facets.actions,
+    ...orders.actions,
     ...products.actions,
     ...quotes.actions,
   },
