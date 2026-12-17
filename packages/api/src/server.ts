@@ -1,3 +1,4 @@
+export { defineHandlers } from './server/defineHandlers.js';
 export {
   badRequest,
   implement,

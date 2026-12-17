@@ -1,8 +1,21 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
 import { z } from 'zod';
 
 import { createClient, dateTime, defineRoute } from '../src/index.js';
-import { implement, type Handlers, type RawRequest } from '../src/server.js';
+import {
+  defineHandlers,
+  implement,
+  type Handlers,
+  type RawRequest,
+} from '../src/server.js';
 
 const Note = z.object({ id: z.int(), text: z.string(), createdAt: dateTime() });
 
@@ -181,5 +194,54 @@ describe('implement()', () => {
     expect(() => implement(routes, others, { authorize: () => true })).toThrow(
       'updateNote',
     );
+  });
+});
+
+describe('defineHandlers()', () => {
+  it('types some handlers by the contract', async () => {
+    const some = defineHandlers(routes, {
+      updateNote: async ({ params, body }) => {
+        expectTypeOf(params.id).toEqualTypeOf<number>();
+        expectTypeOf(body.text).toEqualTypeOf<string>();
+      },
+    });
+
+    const all = implement(
+      routes,
+      { ...some, listNotes: async () => ({ notes: [] }) },
+      { authorize: () => true },
+    );
+
+    expect(
+      (
+        await all.handle({
+          method: 'GET',
+          path: '/notes',
+          query: {},
+          headers: {},
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  it("refuses what the contract doesn't have", () => {
+    defineHandlers(routes, {
+      // @ts-expect-error There's no such route
+      deleteNote: async () => undefined,
+    });
+
+    defineHandlers(routes, {
+      // @ts-expect-error The response has notes
+      listNotes: async () => ({ items: [] }),
+    });
+  });
+
+  it("leaves it to implement() to check they're all there", () => {
+    const some = defineHandlers(routes, {
+      listNotes: async () => ({ notes: [] }),
+    });
+
+    // @ts-expect-error updateNote is missing
+    expect(() => implement(routes, some, { authorize: () => true })).toThrow();
   });
 });

@@ -1,11 +1,11 @@
-import type { Handlers } from '@tradk/api/server';
+import { defineHandlers } from '@tradk/api/server';
 
-import type { adminRoutes } from '../../contract/admin';
+import { adminRoutes } from '../../contract/admin';
 import { tradk } from '../tradk';
 
 const { actions } = tradk;
 
-export const orderHandlers = {
+export const orderHandlers = defineHandlers(adminRoutes, {
   listOrders: ({ query }) => actions.listOrders(query),
   getOrder: ({ params: { id } }) => actions.getOrder(id),
 
@@ -16,4 +16,4 @@ export const orderHandlers = {
   completeOrder: async ({ params: { id } }) => {
     await actions.completeOrder(id);
   },
-} satisfies Partial<Handlers<typeof adminRoutes>>;
+});

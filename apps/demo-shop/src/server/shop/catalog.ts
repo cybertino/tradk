@@ -1,11 +1,11 @@
-import type { Handlers } from '@tradk/api/server';
+import { defineHandlers } from '@tradk/api/server';
 
-import type { shopRoutes } from '../../contract/shop';
+import { shopRoutes } from '../../contract/shop';
 import { tradk } from '../tradk';
 
 const { actions } = tradk;
 
-export const catalogHandlers = {
+export const catalogHandlers = defineHandlers(shopRoutes, {
   listProducts: ({ query }) => actions.listCatalogProducts(query),
 
   getProduct: async ({ params: { slug } }) => {
@@ -19,4 +19,4 @@ export const catalogHandlers = {
       })),
     };
   },
-} satisfies Partial<Handlers<typeof shopRoutes>>;
+});
