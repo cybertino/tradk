@@ -43,6 +43,7 @@ export async function cartContents(db: DbContext, id: string) {
   return {
     id: cart.id,
     customerId: cart.customerId,
+    checkedOutAt: cart.checkedOutAt,
     items,
     total: items.reduce((sum, item) => sum + item.total, 0),
   };

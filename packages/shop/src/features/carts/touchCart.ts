@@ -7,6 +7,7 @@ import { Carts } from './tables/index.js';
 /**
  * Marks a cart as used. Call it before changing the items: it also locks the
  * cart until the action ends, so changes at the same time wait for each other.
+ * Fails if it's ordered already.
  */
 export async function touchCart(db: DbContext, id: string): Promise<RowOf<typeof Carts>> {
   const [cart] = await db
@@ -15,7 +16,13 @@ export async function touchCart(db: DbContext, id: string): Promise<RowOf<typeof
     .where((t) => eq(t.id, id))
     .returning();
 
-  return found(cart, 'Cart', id);
+  const touched = found(cart, 'Cart', id);
+
+  if (touched.checkedOutAt !== null) {
+    throw new Error(`Cart "${id}" is ordered already.`);
+  }
+
+  return touched;
 }
 
 /** `touchCart()` for changing what's in it, which can't be done while it's being paid. */

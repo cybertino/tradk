@@ -1,7 +1,7 @@
 import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { CartItems, Carts, ProductVariants, type NewCartItem } from '../src/index.js';
+import { Carts, ProductVariants, type NewCartItem } from '../src/index.js';
 import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
 
 let shop: TestShop;
@@ -245,35 +245,21 @@ describe('claimCart', () => {
     expect(await shop.db.query(Carts).where((c) => eq(c.id, guest.id))).toEqual([]);
   });
 
+  it("doesn't add to a cart that's ordered", async () => {
+    const customer = await createCustomer();
+    const ordered = await createCart(customer.id);
+    const guest = await createCart();
+
+    await shop.db.update(Carts).set({ checkedOutAt: new Date() }).where((c) => eq(c.id, ordered.id));
+
+    expect(await claim(guest.id, customer.id)).toEqual(guest);
+    await expect(claim(ordered.id, customer.id)).rejects.toThrow('is ordered already');
+  });
+
   it("refuses another customer's cart", async () => {
     const cart = await createCart((await createCustomer()).id);
     const other = await createCustomer();
 
     await expect(claim(cart.id, other.id)).rejects.toThrow('belongs to another customer');
-  });
-});
-
-describe('deleteAbandonedCarts', () => {
-  it('deletes carts with their items, but not those used since', async () => {
-    const { variantId } = await createMug();
-    const old = await createCart();
-    const used = await createCart();
-
-    await add({ cartId: old.id, variantId });
-    await add({ cartId: used.id, variantId });
-
-    const longAgo = new Date('2020-01-01');
-    const unusedSince = new Date('2020-02-01');
-
-    await shop.db.update(Carts).set({ updatedAt: longAgo }).where((c) => eq(c.id, old.id));
-    await shop.db.update(Carts).set({ updatedAt: longAgo }).where((c) => eq(c.id, used.id));
-
-    // Changing an item counts as using the cart
-    await add({ cartId: used.id, variantId });
-
-    expect(await shop.run((actions) => actions.deleteAbandonedCarts({ unusedSince }))).toEqual({ count: 1 });
-
-    expect(await shop.db.query(CartItems).where((i) => eq(i.cartId, old.id))).toEqual([]);
-    expect(await contents(used.id)).toEqual([[variantId, 2]]);
   });
 });

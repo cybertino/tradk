@@ -1,4 +1,4 @@
-import { and, eq, ne, type DbContext, type RowOf } from '@tradk/db';
+import { and, eq, isNull, ne, type DbContext, type RowOf } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
@@ -30,7 +30,7 @@ export const claimCart = defineAction(
 
     const existing = await db
       .query(Carts)
-      .where((t) => and(eq(t.customerId, customerId), ne(t.id, cartId)))
+      .where((t) => and(eq(t.customerId, customerId), ne(t.id, cartId), isNull(t.checkedOutAt)))
       .orderBy((t) => t.updatedAt, 'desc')
       .first();
 
