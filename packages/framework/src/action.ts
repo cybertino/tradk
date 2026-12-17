@@ -1,3 +1,4 @@
+import { withConstraintErrors } from './constraintErrors.js';
 import {
   currentExecution,
   runExecution,
@@ -33,7 +34,8 @@ type PluginData = Record<string, unknown>;
  *   export const createOrder = defineAction(async ({ db }, order: NewOrder) => { ... });
  *
  * It runs in a transaction, together with the actions it calls and what
- * plugins do after it: all of it is saved, or nothing.
+ * plugins do after it: all of it is saved, or nothing. A change that breaks a
+ * constraint of the database fails with an `ActionError`, e.g. `ALREADY_EXISTS`.
  */
 export function defineAction<TArgs extends ActionArgs, TResult>(
   body: (context: ActionContext, ...args: TArgs) => Promise<TResult>,
@@ -43,12 +45,14 @@ export function defineAction<TArgs extends ActionArgs, TResult>(
     const extensions = execution.extensionsOf(action);
     const parsed = await parseData(extensions, data);
 
-    return inTransaction(execution, async (context) => {
-      const result = await (body as (context: ActionContext, input: unknown) => Promise<TResult>)(context, input);
-      const added = await runExtensions(extensions, context, { input, result, parsed });
+    return withConstraintErrors(() =>
+      inTransaction(execution, async (context) => {
+        const result = await (body as (context: ActionContext, input: unknown) => Promise<TResult>)(context, input);
+        const added = await runExtensions(extensions, context, { input, result, parsed });
 
-      return withPluginResults(result, added);
-    });
+        return withPluginResults(result, added);
+      }),
+    );
   };
 
   return action as Action<TArgs, TResult>;
