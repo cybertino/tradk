@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react';
 
-import { defineSlot } from '../slot.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
 import { Field } from './Field.js';
 
 export interface TextInputProps {

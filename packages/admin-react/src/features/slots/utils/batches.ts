@@ -1,15 +1,15 @@
-import type { RegistryEntry } from './registry.js';
+import type { ComponentEntry } from '../slot.types.js';
 
 interface Batch {
   all: object[];
   result: Promise<(props: object) => object>;
 }
 
-const pending = new WeakMap<RegistryEntry, Batch>();
+const pending = new WeakMap<ComponentEntry, Batch>();
 
 /** Loads the props to add for one component, in one call with the others that appear now. */
 export async function loadInBatch(
-  entry: RegistryEntry,
+  entry: ComponentEntry,
   props: object,
 ): Promise<object> {
   const batch = pending.get(entry) ?? startBatch(entry);
@@ -19,7 +19,7 @@ export async function loadInBatch(
   return (await batch.result)(props);
 }
 
-function startBatch(entry: RegistryEntry): Batch {
+function startBatch(entry: ComponentEntry): Batch {
   const all: object[] = [];
 
   const result = new Promise((resolve) => setTimeout(resolve)).then(() => {

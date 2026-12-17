@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { defineSlot } from '../slot.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
 import { Button } from './Button.js';
 
 export interface ConfirmButtonProps {

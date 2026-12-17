@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
+import { Admin, baseSlots, defineComponents } from '@tradk/admin-react';
 import { createClient } from '@tradk/api';
 import { LoyaltyFormSection } from '@tradk/loyalty/react';
 import {
@@ -18,7 +18,7 @@ const admin = await createTestAdmin();
 const client = createClient(routes, admin.apiUrl);
 const shop = createShopAdmin(routes);
 const slots = { ...baseSlots, ...shop.slots };
-const registry = defineRegistry(slots, {
+const components = defineComponents(slots, {
   CustomerFormSection: { loyalty: LoyaltyFormSection },
 });
 
@@ -38,7 +38,7 @@ it("saves what a plugin's own component changes, with the shop's fields", async 
   render(
     <Admin
       pages={shop.pages}
-      registry={registry}
+      components={components}
       apiUrl={admin.apiUrl}
       basePath="/admin"
     />,
@@ -65,16 +65,16 @@ it("saves what a plugin's own component changes, with the shop's fields", async 
 });
 
 it("only takes plugins that the contract has for the form's table", () => {
-  defineRegistry(slots, {
+  defineComponents(slots, {
     // @ts-expect-error The contract has no such plugin
     CustomerFormSection: { reviews: LoyaltyFormSection },
   });
 
-  defineRegistry(slots, {
+  defineComponents(slots, {
     // @ts-expect-error The plugin has no data of products in the contract
     ProductFormSection: { loyalty: LoyaltyFormSection },
   });
 
   // @ts-expect-error Nor of orders
-  defineRegistry(slots, { OrderSection: { loyalty: () => null } });
+  defineComponents(slots, { OrderSection: { loyalty: () => null } });
 });

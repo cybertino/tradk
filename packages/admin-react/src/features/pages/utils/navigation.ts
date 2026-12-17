@@ -1,15 +1,4 @@
-import type { Pages } from './page.js';
-
-export interface NavItem {
-  path: string;
-  title: string;
-  active: boolean;
-}
-
-export interface NavSection {
-  title: string;
-  items: NavItem[];
-}
+import type { NavItem, NavSection, Pages } from '../page.types.js';
 
 /** The pages that have a place in the navigation, in their order. */
 export function navigationOf(pages: Pages, currentPath: string): NavSection[] {

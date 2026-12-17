@@ -302,7 +302,7 @@ server implements and the UI calls. It starts from `shopAdminRoutes()` in
 `@tradk/shop-admin/routes`, with the fields the app adds, e.g. its plugins'.
 Cores and plugins have no HTTP: the server's handlers call the core's actions.
 Pages (`definePage()`) connect a route with a component, and any component made
-with `defineSlot()` can be replaced with `defineRegistry()`.
+with `defineSlot()` can be replaced with `defineComponents()`.
 
 - [ ] **The rest of products**: images (and where files are uploaded to),
       categories, and facets: their own page, and the values that filter a product.
@@ -318,7 +318,7 @@ with `defineSlot()` can be replaced with `defineRegistry()`.
       route's name. Actions and handlers don't know who the user is yet.
 - [ ] **A plugin's fields** are described by each app in its contract. Components
       for them can come from the plugin (`@tradk/loyalty/react`), and the app puts
-      them in its registry by the plugin's key. Plugins can't bring pages yet.
+      them in its components (`defineComponents()`) by the plugin's key. Plugins can't bring pages yet.
 - [ ] **Contract and table are written twice**: the app's contract repeats the
       plugins' columns as zod schemas. The handlers' types catch a difference.
 - [ ] **Plugins extending reads**: a plugin's columns come with the core's

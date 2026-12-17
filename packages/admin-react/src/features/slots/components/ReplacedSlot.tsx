@@ -1,44 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ComponentType } from 'react';
 
-import { useAdmin } from './context.js';
-import { loadInBatch } from './batches.js';
-import type { RegistryEntry, Slot } from './registry.js';
+import type { ComponentEntry } from '../slot.types.js';
+import { loadInBatch } from '../utils/batches.js';
 
 /** How long added props are used again without loading them, e.g. when going back to a list. */
 const FRESH_FOR = 30_000;
 
-/**
- * Makes a component that apps can replace. Use the result everywhere, also in
- * plugins, so a replacement is used everywhere too:
- *
- *   export const CustomerCard = defineSlot('CustomerCard', DefaultCustomerCard);
- */
-export function defineSlot<P extends object>(
-  name: string,
-  Default: ComponentType<P>,
-): Slot<P> {
-  const slot: Slot<P> = (props) => {
-    const entry = useAdmin().registry.get(slot);
-
-    if (!entry) {
-      return <Default {...props} />;
-    }
-
-    return <Replaced key={entry.id} entry={entry} props={props} />;
-  };
-
-  slot.displayName = name;
-
-  return slot;
-}
-
 interface ReplacedProps {
-  entry: RegistryEntry;
+  entry: ComponentEntry;
   props: object;
 }
 
-function Replaced({ entry, props }: ReplacedProps) {
+/** A slot's component that the app replaced, with the props it adds. */
+export function ReplacedSlot({ entry, props }: ReplacedProps) {
   const { component: Component } = entry;
 
   if (entry.getBatchProps || asyncEntries.has(entry)) {
@@ -60,7 +34,7 @@ function Replaced({ entry, props }: ReplacedProps) {
 
 /** The entries whose `getProps` is async, with what it returned when that turned out. */
 const asyncEntries = new WeakMap<
-  RegistryEntry,
+  ComponentEntry,
   { key: string; added: Promise<object> } | null
 >();
 
@@ -80,7 +54,7 @@ function Loaded({ entry, props }: ReplacedProps) {
   return error ? <LoadError error={error} /> : <Loading {...props} />;
 }
 
-function loadAdded(entry: RegistryEntry, props: object): Promise<object> {
+function loadAdded(entry: ComponentEntry, props: object): Promise<object> {
   if (entry.getBatchProps) {
     return loadInBatch(entry, props);
   }

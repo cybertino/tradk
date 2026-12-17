@@ -7,13 +7,13 @@ import {
 } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
-import { ErrorMessage } from './components/ErrorMessage.js';
-import { Layout } from './components/Layout.js';
-import { AdminContext, useAdmin } from './context.js';
-import { navigationOf } from './navigation.js';
-import type { Page, PageLocation, Pages } from './page.js';
-import type { Registry } from './registry.js';
-import { useRouter } from './router.js';
+import { ErrorMessage } from '../../../components/ErrorMessage.js';
+import { Layout } from '../../../components/Layout.js';
+import { AdminContext, useAdmin } from '../../../hooks/useAdmin.js';
+import type { AdminComponents } from '../../slots/slot.types.js';
+import { useRouter } from '../hooks/useRouter.js';
+import type { Page, PageLocation, Pages } from '../page.types.js';
+import { navigationOf } from '../utils/navigation.js';
 
 export interface AdminProps {
   pages: Pages;
@@ -21,16 +21,17 @@ export interface AdminProps {
   apiUrl: string;
   /** Where the admin itself is, e.g. `/admin`. */
   basePath?: string;
-  registry?: Registry;
+  /** What the app puts in the slots: `defineComponents()`. */
+  components?: AdminComponents;
 }
 
-const NO_REGISTRY: Registry = new Map();
+const NO_COMPONENTS: AdminComponents = new Map();
 
 export function Admin({
   pages,
   apiUrl,
   basePath = '',
-  registry = NO_REGISTRY,
+  components = NO_COMPONENTS,
 }: AdminProps) {
   // Refused requests would be refused again
   const [queryClient] = useState(
@@ -39,8 +40,8 @@ export function Admin({
   const { location, href, navigate } = useRouter(basePath);
 
   const context = useMemo(
-    () => location && { apiUrl, registry, location, href, navigate },
-    [apiUrl, registry, location, href, navigate],
+    () => location && { apiUrl, components, location, href, navigate },
+    [apiUrl, components, location, href, navigate],
   );
 
   if (!context) {

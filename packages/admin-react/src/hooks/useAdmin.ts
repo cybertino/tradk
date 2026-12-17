@@ -1,12 +1,12 @@
 import { createContext, useContext } from 'react';
 
-import type { Registry } from './registry.js';
-import type { Location } from './router.js';
+import type { Location } from '../features/pages/hooks/useRouter.js';
+import type { AdminComponents } from '../features/slots/slot.types.js';
 
 export interface AdminContext {
   /** Where the contract's routes are served, e.g. `/api/admin`. */
   apiUrl: string;
-  registry: Registry;
+  components: AdminComponents;
   location: Location;
   /** The URL of a page's path, which the browser shows. */
   href(path: string): string;

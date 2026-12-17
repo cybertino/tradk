@@ -1,4 +1,4 @@
-import { baseSlots, defineRegistry } from '@tradk/admin-react';
+import { baseSlots, defineComponents } from '@tradk/admin-react';
 import { LoyaltyFormSection } from '@tradk/loyalty/react';
 import { createShopAdmin } from '@tradk/shop-admin/react';
 
@@ -8,7 +8,7 @@ import { fetchLastVisits } from './data/fetchLastVisits';
 
 export const shop = createShopAdmin(adminRoutes);
 
-export const registry = defineRegistry(
+export const components = defineComponents(
   { ...baseSlots, ...shop.slots },
   {
     // Other props than the shop's card has, and data that the list knows nothing about

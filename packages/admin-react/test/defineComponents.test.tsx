@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Admin,
   definePage,
-  defineRegistry,
+  defineComponents,
   defineSlot,
-  type Registry,
+  type AdminComponents,
 } from '../src/index.js';
 
 interface CardProps {
@@ -34,24 +34,26 @@ const RatedCard = ({ product, rating }: CardProps & { rating: number }) => (
 
 const pages = { list: definePage({ path: '/', component: List }) };
 
-function show(registry?: Registry): ReactNode {
-  render(<Admin pages={pages} apiUrl="/api" registry={registry} />);
+function show(components?: AdminComponents): ReactNode {
+  render(<Admin pages={pages} apiUrl="/api" components={components} />);
 
   return null;
 }
 
 afterEach(cleanup);
 
-describe('defineRegistry()', () => {
+describe('defineComponents()', () => {
   it('replaces a component that has the same props', () => {
-    show(defineRegistry(slots, { Card: ({ product }) => <b>{product.id}</b> }));
+    show(
+      defineComponents(slots, { Card: ({ product }) => <b>{product.id}</b> }),
+    );
 
     expect(screen.getByText('a').tagName).toBe('B');
   });
 
   it('adds props at once when getProps is sync', () => {
     show(
-      defineRegistry(slots, {
+      defineComponents(slots, {
         Card: {
           component: RatedCard,
           getProps: ({ product }) => ({ rating: product.id.length }),
@@ -66,7 +68,7 @@ describe('defineRegistry()', () => {
     const getRating = vi.fn(async (id: string) => id.charCodeAt(0));
 
     show(
-      defineRegistry(slots, {
+      defineComponents(slots, {
         Card: {
           component: RatedCard,
           getProps: async ({ product }) => ({
@@ -86,7 +88,7 @@ describe('defineRegistry()', () => {
     );
 
     show(
-      defineRegistry(slots, {
+      defineComponents(slots, {
         Card: {
           component: RatedCard,
 
@@ -107,7 +109,7 @@ describe('defineRegistry()', () => {
 
   it('keeps the other components when one fails', async () => {
     show(
-      defineRegistry(slots, {
+      defineComponents(slots, {
         Card: {
           component: RatedCard,
 
@@ -131,14 +133,14 @@ describe('defineRegistry()', () => {
 
   it('checks the types', () => {
     // @ts-expect-error RatedCard needs a rating
-    defineRegistry(slots, { Card: RatedCard });
+    defineComponents(slots, { Card: RatedCard });
 
-    defineRegistry(slots, {
+    defineComponents(slots, {
       // @ts-expect-error The rating has to be a number
       Card: { component: RatedCard, getProps: () => ({ rating: 'high' }) },
     });
 
     // @ts-expect-error There's no such component
-    expect(() => defineRegistry(slots, { Cart: RatedCard })).toThrow('Cart');
+    expect(() => defineComponents(slots, { Cart: RatedCard })).toThrow('Cart');
   });
 });

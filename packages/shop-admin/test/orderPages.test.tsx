@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
+import { Admin, baseSlots, defineComponents } from '@tradk/admin-react';
 import { createClient } from '@tradk/api';
 import {
   cleanup,
@@ -17,7 +17,7 @@ const admin = await createTestAdmin();
 const shop = createShopAdmin(routes);
 
 /** As an app would: more about an order, from its own component. */
-const registry = defineRegistry(
+const components = defineComponents(
   { ...baseSlots, ...shop.slots },
   { OrderSection: ({ order }) => <p>Pack {order.items.length} items</p> },
 );
@@ -64,7 +64,7 @@ function open(path: string): void {
   render(
     <Admin
       pages={shop.pages}
-      registry={registry}
+      components={components}
       apiUrl={admin.apiUrl}
       basePath="/admin"
     />,

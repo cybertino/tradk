@@ -6,11 +6,11 @@ import { afterEach, expect, it } from 'vitest';
 import {
   Admin,
   definePage,
-  defineRegistry,
+  defineComponents,
   defineSectionSlot,
   defineSlot,
   type PluginSectionProps,
-  type Registry,
+  type AdminComponents,
   type SectionSlot,
 } from '../src/index.js';
 
@@ -45,8 +45,8 @@ const pages = {
   home: definePage({ path: '/', component: () => <Section row={row} /> }),
 };
 
-function show(registry?: Registry): void {
-  render(<Admin pages={pages} apiUrl="/api" registry={registry} />);
+function show(components?: AdminComponents): void {
+  render(<Admin pages={pages} apiUrl="/api" components={components} />);
 }
 
 afterEach(cleanup);
@@ -57,9 +57,9 @@ it('is empty by default', () => {
   expect(screen.queryByText(/points|reviews/)).toBeNull();
 });
 
-it("shows each plugin's component with its own data, in the order of the registry", () => {
+it("shows each plugin's component with its own data, in the order of the app's components", () => {
   show(
-    defineRegistry(slots, { Section: { reviews: Reviews, loyalty: Points } }),
+    defineComponents(slots, { Section: { reviews: Reviews, loyalty: Points } }),
   );
 
   expect(
@@ -69,7 +69,9 @@ it("shows each plugin's component with its own data, in the order of the registr
 
 it('also takes one component, with everything', () => {
   show(
-    defineRegistry(slots, { Section: ({ row }) => <p>{row.name}'s points</p> }),
+    defineComponents(slots, {
+      Section: ({ row }) => <p>{row.name}'s points</p>,
+    }),
   );
 
   expect(screen.getByText("Ada's points")).toBeTruthy();
@@ -77,13 +79,13 @@ it('also takes one component, with everything', () => {
 
 it('checks the types', () => {
   // @ts-expect-error There's no such plugin
-  defineRegistry(slots, { Section: { loyalti: Points } });
+  defineComponents(slots, { Section: { loyalti: Points } });
 
   // @ts-expect-error Another plugin's component
-  defineRegistry(slots, { Section: { loyalty: Reviews } });
+  defineComponents(slots, { Section: { loyalty: Reviews } });
 
   // @ts-expect-error Not a place for plugins' components
-  expect(() => defineRegistry(slots, { Title: { loyalty: Points } })).toThrow(
+  expect(() => defineComponents(slots, { Title: { loyalty: Points } })).toThrow(
     'Title',
   );
 });

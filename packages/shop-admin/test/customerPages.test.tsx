@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
+import { Admin, baseSlots, defineComponents } from '@tradk/admin-react';
 import {
   cleanup,
   fireEvent,
@@ -26,7 +26,7 @@ const shop = createShopAdmin(routes);
 const loadVisits = vi.fn(async (ids: string[]) => ids.length);
 
 /** As an app would: a card with other props, and the plugin's field in the form. */
-const registry = defineRegistry(
+const components = defineComponents(
   { ...baseSlots, ...shop.slots },
   {
     CustomerCard: {
@@ -88,7 +88,7 @@ function open(path: string): void {
   render(
     <Admin
       pages={shop.pages}
-      registry={registry}
+      components={components}
       apiUrl={admin.apiUrl}
       basePath="/admin"
     />,

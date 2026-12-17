@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { formatMoney, isMoneyText, parseMoney } from '../src/money.js';
+import { formatMoney, isMoneyText, parseMoney } from '../src/utils/money.js';
 
 it('reads and writes amounts exactly', () => {
   expect(['19.99', '19,9', '19', '.5', '', '.'].map(parseMoney)).toEqual([

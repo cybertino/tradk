@@ -1,6 +1,6 @@
-import { Link } from '../Link.js';
-import type { NavSection } from '../navigation.js';
-import { defineSlot } from '../slot.js';
+import { Link } from '../features/pages/components/Link.js';
+import type { NavSection } from '../features/pages/page.types.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
 
 export interface NavPanelProps {
   navigation: NavSection[];

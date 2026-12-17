@@ -2,13 +2,13 @@
 
 import { Admin } from '@tradk/admin-react';
 
-import { registry, shop } from '../registry';
+import { components, shop } from '../adminComponents';
 
 export function AdminApp() {
   return (
     <Admin
       pages={shop.pages}
-      registry={registry}
+      components={components}
       apiUrl="/api/admin"
       basePath="/admin"
     />

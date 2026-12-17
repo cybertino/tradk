@@ -13,7 +13,7 @@ serves its own endpoints with its own framework.
 - `@tradk/api` — contracts: `defineRoute()`, a typed client (`createClient()`), and `createApi()` and `defineHandlers()` for the server
 - `@tradk/cli` — `tradk`: generates and applies migrations
 - `@tradk/shop` — the shop core
-- `@tradk/admin-react` — the admin's UI: pages, navigation and a registry of replaceable components (prototype)
+- `@tradk/admin-react` — the admin's UI: pages, navigation and the app's components for its slots (prototype)
 - `@tradk/shop-admin` — the admin's pages for the shop (prototype: products, orders and customers) in `/react`,
   and the routes they call in `/routes`: a start for the app's contract
 - `@tradk/loyalty` — an example plugin: a column, what it adds to an action, and its component for the admin in `/react`

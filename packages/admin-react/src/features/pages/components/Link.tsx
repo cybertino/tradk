@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 
-import { useAdmin } from './context.js';
+import { useAdmin } from '../../../hooks/useAdmin.js';
 
 export interface LinkProps {
   /** A page's path, e.g. `/customers`. */

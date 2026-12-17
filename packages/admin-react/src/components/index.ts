@@ -8,7 +8,7 @@ import { NavPanel } from './NavPanel.js';
 import { Select } from './Select.js';
 import { TextInput } from './TextInput.js';
 
-/** The components any admin has, for `defineRegistry()`. */
+/** The components any admin has, for `defineComponents()`. */
 export const baseSlots = {
   Button,
   Checkbox,

@@ -19,7 +19,7 @@ type Input<R extends Route> =
     ? { input?(location: PageLocation): RequestOf<R> }
     : { input(location: PageLocation): RequestOf<R> };
 
-type SourcePage<R extends Route, P extends object> = PageBase & {
+export type SourcePage<R extends Route, P extends object> = PageBase & {
   /** The route that has the page's data. */
   source: R;
   /** The response as the component's props. */
@@ -27,7 +27,7 @@ type SourcePage<R extends Route, P extends object> = PageBase & {
   component: ComponentType<NoInfer<P>>;
 } & Input<R>;
 
-interface StaticPage extends PageBase {
+export interface StaticPage extends PageBase {
   component: ComponentType;
 }
 
@@ -42,19 +42,13 @@ export interface Page extends PageBase {
 /** By name, so an app can replace them: `{ ...shop.pages, customerList: definePage({ ... }) }`. */
 export type Pages = Record<string, Page>;
 
-/**
- *   definePage({
- *     path: '/customers/:id',
- *     source: routes.getCustomer,
- *     input: ({ params }) => ({ params: { id: params.id! } }),
- *     transform: ({ data }) => ({ customer: data }),
- *     component: CustomerDetail,
- *   });
- */
-export function definePage<R extends Route, P extends object>(
-  page: SourcePage<R, P>,
-): Page;
-export function definePage(page: StaticPage): Page;
-export function definePage(page: unknown): Page {
-  return page as Page;
+export interface NavItem {
+  path: string;
+  title: string;
+  active: boolean;
+}
+
+export interface NavSection {
+  title: string;
+  items: NavItem[];
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { defineSlot } from '../slot.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
 
 /** What a button means, not how it looks, so any design system can draw it. */
 export interface ButtonProps {

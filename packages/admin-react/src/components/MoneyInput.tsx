@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { formatMoney, isMoneyText, parseMoney } from '../money.js';
-import { defineSlot } from '../slot.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
+import { formatMoney, isMoneyText, parseMoney } from '../utils/money.js';
 import { Field } from './Field.js';
 
 export interface MoneyInputProps {

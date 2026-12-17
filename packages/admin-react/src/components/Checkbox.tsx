@@ -1,4 +1,4 @@
-import { defineSlot } from '../slot.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
 
 export interface CheckboxProps {
   label: string;

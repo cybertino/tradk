@@ -1,27 +1,29 @@
-export { Admin, type AdminProps } from './Admin.js';
 export * from './components/index.js';
-export { useAdmin } from './context.js';
-export { Link, type LinkProps } from './Link.js';
-export { formatMoney } from './money.js';
-export type { NavItem, NavSection } from './navigation.js';
-export {
-  definePage,
-  type Page,
-  type PageLocation,
-  type Pages,
-} from './page.js';
-export {
-  defineRegistry,
-  type Override,
-  type Registry,
-  type SectionSlot,
-  type Slot,
-} from './registry.js';
-export {
-  defineSectionSlot,
-  type PluginFormSectionProps,
-  type PluginSectionProps,
-} from './sections.js';
-export { defineSlot } from './slot.js';
-export { useAction, type UseActionOptions } from './useAction.js';
-export { useForm } from './useForm.js';
+export { useAdmin } from './hooks/useAdmin.js';
+export { formatMoney } from './utils/money.js';
+
+export { useAction, type UseActionOptions } from './hooks/useAction.js';
+export { useForm } from './hooks/useForm.js';
+
+export { Admin, type AdminProps } from './features/pages/components/Admin.js';
+export { Link, type LinkProps } from './features/pages/components/Link.js';
+export type {
+  NavItem,
+  NavSection,
+  Page,
+  PageLocation,
+  Pages,
+} from './features/pages/page.types.js';
+export { definePage } from './features/pages/utils/pages.js';
+
+export type {
+  AdminComponents,
+  Override,
+  PluginFormSectionProps,
+  PluginSectionProps,
+  SectionSlot,
+  Slot,
+} from './features/slots/slot.types.js';
+export { defineComponents } from './features/slots/utils/components.js';
+export { defineSectionSlot } from './features/slots/utils/sections.js';
+export { defineSlot } from './features/slots/utils/slots.js';

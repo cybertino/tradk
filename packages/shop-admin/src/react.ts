@@ -36,9 +36,9 @@ export interface ShopAdmin<R extends AnyAdminRoutes> {
  * The shop's pages, and the components in them that an app can replace:
  *
  *   const shop = createShopAdmin(routes);
- *   const registry = defineRegistry({ ...baseSlots, ...shop.slots }, { CustomerCard: ... });
+ *   const components = defineComponents({ ...baseSlots, ...shop.slots }, { CustomerCard: ... });
  *
- *   <Admin pages={shop.pages} registry={registry} ... />
+ *   <Admin pages={shop.pages} components={components} ... />
  */
 export function createShopAdmin<R extends AnyAdminRoutes>(
   routes: R,

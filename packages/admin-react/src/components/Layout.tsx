@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { NavSection } from '../navigation.js';
-import { defineSlot } from '../slot.js';
+import type { NavSection } from '../features/pages/page.types.js';
+import { defineSlot } from '../features/slots/utils/slots.js';
 import { NavPanel } from './NavPanel.js';
 
 export interface LayoutProps {

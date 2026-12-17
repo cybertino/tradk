@@ -8,7 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { useAdmin } from './context.js';
+import { useAdmin } from './useAdmin.js';
 
 export interface UseActionOptions<R extends Route> {
   /** Runs before pages get their data again, e.g. to leave the page of what was deleted. */
