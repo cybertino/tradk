@@ -1,11 +1,11 @@
-import { implement } from '@tradk/api/server';
+import { createApi } from '@tradk/api/server';
 
 import { adminRoutes } from '../contract/admin';
 import { customerHandlers } from './admin/customers';
 import { orderHandlers } from './admin/orders';
 import { productHandlers } from './admin/products';
 
-export const adminApi = implement(
+export const adminApi = createApi(
   adminRoutes,
   { ...customerHandlers, ...productHandlers, ...orderHandlers },
   {

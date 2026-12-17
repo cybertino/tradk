@@ -126,7 +126,7 @@ type SchemasOf<D extends RouteDefinition> = {
 };
 
 /**
- * Declares a route's contract: shared by the server (`implement()`) and
+ * Declares a route's contract: shared by the server (`createApi()`) and
  * the client.
  *
  *   export const createProduct = defineRoute({

@@ -10,7 +10,7 @@ serves its own endpoints with its own framework.
 - `@tradk/db` — tables, relations, queries and migrations; `@tradk/postgres` is its Postgres driver
 - `@tradk/fastify` — Fastify plugins: an execution context for each request, and the routes of a contract
 - `@tradk/next` — the routes of a contract as a Next.js route handler
-- `@tradk/api` — contracts: `defineRoute()`, a typed client, and `implement()` and `handleRoutes()` for the server
+- `@tradk/api` — contracts: `defineRoute()`, a typed client (`createClient()`), and `createApi()` and `defineHandlers()` for the server
 - `@tradk/cli` — `tradk`: generates and applies migrations
 - `@tradk/shop` — the shop core
 - `@tradk/admin-react` — the admin's UI: pages, navigation and a registry of replaceable components (prototype)

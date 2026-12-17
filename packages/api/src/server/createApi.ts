@@ -69,11 +69,11 @@ type AnyHandler = (request: Record<string, unknown>) => Promise<unknown>;
 /**
  * Implements a contract, all of its routes:
  *
- *   export const adminApi = implement(routes, { ...shopHandlers, listCustomers }, { authorize });
+ *   export const adminApi = createApi(routes, { ...shopHandlers, listCustomers }, { authorize });
  *
  * Requests and responses are checked against the routes' schemas.
  */
-export function implement<T extends Record<string, Route>>(
+export function createApi<T extends Record<string, Route>>(
   routes: T,
   handlers: NoInfer<Handlers<T>>,
   { authorize }: ApiOptions,

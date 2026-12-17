@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { defineRoute, matchPath } from '../src/index.js';
-import { implement } from '../src/server.js';
+import { createApi } from '../src/server.js';
 
 const response = { 200: z.object({ name: z.string() }) };
 
@@ -20,7 +20,7 @@ describe('matchPath()', () => {
   });
 });
 
-describe('implement()', () => {
+describe('createApi()', () => {
   const byId = defineRoute({ method: 'get', path: '/customers/:id', response });
 
   it('prefers a path without params', async () => {
@@ -30,7 +30,7 @@ describe('implement()', () => {
       response,
     });
 
-    const api = implement(
+    const api = createApi(
       { byId, recent },
       {
         byId: async () => ({ name: 'byId' }),
@@ -61,7 +61,7 @@ describe('implement()', () => {
     const handler = async () => ({ name: '' });
 
     expect(() =>
-      implement(
+      createApi(
         { byId, same },
         { byId: handler, same: handler },
         { authorize: () => true },

@@ -1,6 +1,6 @@
 export {
   badRequest,
-  implement,
+  createApi,
   type Api,
   type ApiOptions,
   type Handler,
@@ -8,5 +8,5 @@ export {
   type Handlers,
   type RawRequest,
   type RawResponse,
-} from './server/implement.js';
-export { handleRoutes } from './server/handleRoutes.js';
+} from './server/createApi.js';
+export { defineHandlers } from './server/defineHandlers.js';

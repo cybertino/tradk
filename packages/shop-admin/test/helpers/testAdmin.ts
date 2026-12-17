@@ -1,4 +1,4 @@
-import { implement, type Handlers } from '@tradk/api/server';
+import { createApi, type Handlers } from '@tradk/api/server';
 import { fastifyApi, fastifyTradk } from '@tradk/fastify';
 import { createTradk } from '@tradk/framework';
 import loyalty from '@tradk/loyalty';
@@ -90,7 +90,7 @@ export async function createTestAdmin() {
 
   await tradk.start();
 
-  const api = implement(routes, handlersOf(tradk), { authorize: () => true });
+  const api = createApi(routes, handlersOf(tradk), { authorize: () => true });
   const fastify = Fastify();
 
   await fastify.register(fastifyTradk, { tradk });

@@ -2,7 +2,7 @@ import { badRequest, type Api, type RawResponse } from '@tradk/api/server';
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 
 export interface FastifyApiOptions {
-  /** The implemented routes (`implement()`). */
+  /** The routes with their handlers (`createApi()`). */
   api: Api;
 }
 

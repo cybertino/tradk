@@ -11,8 +11,8 @@ import { z } from 'zod';
 
 import { createClient, dateTime, defineRoute } from '../src/index.js';
 import {
-  handleRoutes,
-  implement,
+  defineHandlers,
+  createApi,
   type Handlers,
   type RawRequest,
 } from '../src/server.js';
@@ -77,7 +77,7 @@ const handlers: Handlers<typeof routes> = {
   },
 };
 
-const api = implement(routes, handlers, {
+const api = createApi(routes, handlers, {
   authorize: ({ headers }) => headers['x-blocked'] === undefined,
 });
 
@@ -112,7 +112,7 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe('implement()', () => {
+describe('createApi()', () => {
   it('gives what the contract has, with dates, and nothing more', async () => {
     const [data] = await client.listNotes({ query: { search: 'Mi' } });
 
@@ -163,7 +163,7 @@ describe('implement()', () => {
   });
 
   it("hides what a handler throws that the route doesn't declare", async () => {
-    const failing = implement(
+    const failing = createApi(
       routes,
       {
         ...handlers,
@@ -191,22 +191,22 @@ describe('implement()', () => {
     const { updateNote: _, ...others } = handlers;
 
     // @ts-expect-error A route is missing
-    expect(() => implement(routes, others, { authorize: () => true })).toThrow(
+    expect(() => createApi(routes, others, { authorize: () => true })).toThrow(
       'updateNote',
     );
   });
 });
 
-describe('handleRoutes()', () => {
+describe('defineHandlers()', () => {
   it('types some handlers by the contract', async () => {
-    const some = handleRoutes(routes, {
+    const some = defineHandlers(routes, {
       updateNote: async ({ params, body }) => {
         expectTypeOf(params.id).toEqualTypeOf<number>();
         expectTypeOf(body.text).toEqualTypeOf<string>();
       },
     });
 
-    const all = implement(
+    const all = createApi(
       routes,
       { ...some, listNotes: async () => ({ notes: [] }) },
       { authorize: () => true },
@@ -225,23 +225,23 @@ describe('handleRoutes()', () => {
   });
 
   it("refuses what the contract doesn't have", () => {
-    handleRoutes(routes, {
+    defineHandlers(routes, {
       // @ts-expect-error There's no such route
       deleteNote: async () => undefined,
     });
 
-    handleRoutes(routes, {
+    defineHandlers(routes, {
       // @ts-expect-error The response has notes
       listNotes: async () => ({ items: [] }),
     });
   });
 
-  it("leaves it to implement() to check they're all there", () => {
-    const some = handleRoutes(routes, {
+  it("leaves it to createApi() to check they're all there", () => {
+    const some = defineHandlers(routes, {
       listNotes: async () => ({ notes: [] }),
     });
 
     // @ts-expect-error updateNote is missing
-    expect(() => implement(routes, some, { authorize: () => true })).toThrow();
+    expect(() => createApi(routes, some, { authorize: () => true })).toThrow();
   });
 });
