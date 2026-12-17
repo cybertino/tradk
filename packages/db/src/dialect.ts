@@ -3,6 +3,16 @@ import type { ColumnType } from './columnTypes.js';
 import type { GeneratedValue } from './generatedDefaults.js';
 import type { QualifiedName } from './namespaces.js';
 
+/** What a unique constraint or a foreign key refused, with database names. */
+export interface ConstraintViolation {
+  kind: 'unique' | 'foreign_key';
+  /** The table that has the constraint. */
+  table: string;
+  columns: string[];
+  /** The refused value as text, if the database tells. */
+  value?: string | undefined;
+}
+
 /**
  * What a database package (e.g. `@tradk/postgres`) provides so that tables,
  * defined with generic column types, work on that database.
@@ -30,6 +40,10 @@ export interface Dialect {
    * (`jsonArrayFrom` of Kysely's dialect helpers).
    */
   jsonArray(subquery: Expression<unknown>): RawBuilder<unknown>;
+  /** What a constraint refused, if that's what an error from the database client is about. */
+  constraintViolation(error: unknown): ConstraintViolation | undefined;
+  /** What to end a select with to lock its rows, e.g. `for update`. */
+  readonly rowLock: string;
   /** The SQL expression for a generated default, e.g. `'uuid'` → `gen_random_uuid()`. */
   generatedDefault(value: GeneratedValue): string;
   /**

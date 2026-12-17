@@ -1,3 +1,4 @@
+import { runChange } from '../constraintError.js';
 import type { DbRuntime } from '../dialect.js';
 import { tableSource } from '../namespaces.js';
 import type {
@@ -103,7 +104,7 @@ export class UpdateQuery<
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = (await query.execute()) as Record<string, unknown>[];
+    const rows = await runChange(this.runtime, this.config.table, 'write', () => query.execute());
     return (
       fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
     ) as TResult;

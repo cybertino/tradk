@@ -1,3 +1,4 @@
+import { runChange } from '../constraintError.js';
 import type { DbRuntime } from '../dialect.js';
 import { buildRow, checkFieldsFrom, selectionOf } from '../internal/encoding.js';
 import { flattenFields } from '../internal/fields.js';
@@ -73,7 +74,7 @@ export class DeleteQuery<TTable extends AnyTable, TResult = void> implements Pro
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = (await query.execute()) as Record<string, unknown>[];
+    const rows = await runChange(this.runtime, this.config.table, 'delete', () => query.execute());
 
     return (fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined) as TResult;
   }

@@ -192,6 +192,8 @@ export interface QueryConfig {
   groupBy: AnyColumn[];
   limit?: number;
   offset?: number;
+  /** Set by `forUpdate()`. */
+  lock?: boolean;
 }
 
 function addSource(
@@ -323,6 +325,17 @@ export class Query<
 
   offset(offset: number): this {
     this.config.offset = offset;
+    return this;
+  }
+
+  /**
+   * Locks the rows until the transaction ends: others that change or lock them
+   * wait, and get them as they are then. Use it before a change that depends on
+   * what was read. Sort by id when locking several rows, so transactions don't
+   * wait for each other forever.
+   */
+  forUpdate(): this {
+    this.config.lock = true;
     return this;
   }
 
@@ -459,6 +472,8 @@ export class Query<
     }
     if (limit !== undefined) query = query.limit(limit);
     if (offset !== undefined) query = query.offset(offset);
+    if (this.config.lock) query = query.modifyEnd(kyselySql.raw(this.runtime.dialect.rowLock));
+
     return { query, fields };
   }
 }

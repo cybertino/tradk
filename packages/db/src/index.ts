@@ -1,5 +1,6 @@
 export * from './columnSchema.js';
 export * from './columnTypes.js';
+export { ConstraintError, type ConstraintErrorKind } from './constraintError.js';
 export * from './constraints.js';
 export * from './dbContext.js';
 export * from './dbDriver.js';

@@ -1,6 +1,6 @@
 import type { Expression, RawBuilder } from 'kysely';
 import { jsonArrayFrom, jsonObjectFrom } from 'kysely/helpers/postgres';
-import type { ColumnType, Dialect, GeneratedValue, QualifiedName } from '@tradk/db';
+import type { ColumnType, ConstraintViolation, Dialect, GeneratedValue, QualifiedName } from '@tradk/db';
 import { PgDataType } from './dataTypes.js';
 
 /** `numeric` / `bigint` arrive from node-postgres as strings. */
@@ -13,6 +13,24 @@ const dateToString = (value: unknown) => {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 };
+
+/** The parts of a node-postgres error about a constraint. */
+interface PgConstraintError {
+  code: string;
+  table: string;
+  detail?: string;
+}
+
+const CONSTRAINT_KINDS: Record<string, ConstraintViolation['kind']> = {
+  '23505': 'unique',
+  '23503': 'foreign_key',
+};
+
+function isConstraintError(error: unknown): error is PgConstraintError {
+  const { code, table } = (error ?? {}) as Partial<PgConstraintError>;
+
+  return typeof code === 'string' && code in CONSTRAINT_KINDS && typeof table === 'string';
+}
 
 /**
  * PostgreSQL: native types for the generic column types, and value
@@ -37,6 +55,25 @@ export const postgresDialect: Dialect = {
   /** Without `cascade`, so it fails if something is left in the schema. */
   dropNamespace(namespace: string): string {
     return `drop schema "${namespace}"`;
+  },
+
+  /** Other transactions can still refer to the rows: `for update` would block inserts with a foreign key to them. */
+  rowLock: 'for no key update',
+
+  constraintViolation(error: unknown): ConstraintViolation | undefined {
+    if (!isConstraintError(error)) {
+      return undefined;
+    }
+
+    // `Key (facet_id, code)=(1, red) already exists.`, where the words may be translated
+    const [, columns = '', value] = error.detail?.match(/\((.*?)\)=\((.*)\)/s) ?? [];
+
+    return {
+      kind: CONSTRAINT_KINDS[error.code]!,
+      table: error.table,
+      columns: columns.split(', ').map((column) => column.replaceAll('"', '')),
+      value,
+    };
   },
 
   generatedDefault(value: GeneratedValue): string {

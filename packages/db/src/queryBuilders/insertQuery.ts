@@ -1,3 +1,5 @@
+import { sql } from 'kysely';
+import { runChange } from '../constraintError.js';
 import type { DbRuntime } from '../dialect.js';
 import { tableRef } from '../namespaces.js';
 import type {
@@ -14,6 +16,7 @@ import {
   getPrimaryKey,
   getTableColumns,
   getTableName,
+  listColumns,
   type AnyTable,
 } from '../tableSchema.js';
 import {
@@ -154,7 +157,7 @@ export class InsertQuery<
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = (await query.execute()) as Record<string, unknown>[];
+    const rows = await runChange(this.runtime, this.config.table, 'write', () => query.execute());
     return (
       fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
     ) as TResult;
@@ -190,7 +193,7 @@ function buildInsert(runtime: DbRuntime, config: InsertConfig) {
 
   // Inserts can't be aliased; `returning` still reads `products.id` because
   // the dialect keeps the plain name inside its schema.
-  let query: any = runtime.executor.insertInto(tableRef(runtime.dialect, table)).values(rows);
+  let query: any = runtime.executor.insertInto(tableRef(runtime.dialect, table)).values(withDefaults(rows, table));
 
   if (onConflict) {
     const target = onConflict.target
@@ -220,6 +223,17 @@ function buildInsert(runtime: DbRuntime, config: InsertConfig) {
   }
 
   return { query, fields };
+}
+
+/** SQL has no rows without columns, so if no row has any, they get one with its default. */
+function withDefaults(rows: Record<string, unknown>[], table: AnyTable): Record<string, unknown>[] {
+  if (rows.some((row) => Object.keys(row).length > 0)) {
+    return rows;
+  }
+
+  const [column] = listColumns(table);
+
+  return rows.map(() => ({ [column!.name]: sql`default` }));
 }
 
 function toColumnList(target: ConflictTarget): AnyColumn[] {
@@ -313,7 +327,7 @@ export class UpsertQuery<
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = (await query.execute()) as Record<string, unknown>[];
+    const rows = await runChange(this.runtime, this.table, 'write', () => query.execute());
     return (
       fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
     ) as TResult;
