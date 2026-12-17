@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 
 import { cartRoutes } from './carts/carts.routes.js';
+import { orderRoutes } from './orders/orders.routes.js';
 import { auth } from './plugins/auth.js';
 import { productRoutes } from './products/products.routes.js';
 import { quoteRoutes } from './quotes/quotes.routes.js';
@@ -38,6 +39,7 @@ export async function createServer(): Promise<FastifyInstance> {
   await fastify.register(productRoutes);
   await fastify.register(cartRoutes);
   await fastify.register(quoteRoutes);
+  await fastify.register(orderRoutes);
 
   return fastify;
 }
