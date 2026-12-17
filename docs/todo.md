@@ -262,6 +262,35 @@ own package that does this for every request (`@tradk/fastify`).
 - [ ] **Endpoint scaffolding**: generate an app's endpoints from actions for
       its framework, so they aren't all written by hand.
 
+## Shop core (`@tradk/shop`)
+
+How an order comes about. The records aren't deleted or linked to something else
+later, except a guest's cart that's joined with the customer's (`claimCart()`):
+
+1. **`Carts`**, `CartItems`: what a customer may buy, at current prices. Kept
+   apart from orders, so abandoned ones aren't among them.
+2. **`Quotes`**, `LineItems`: who buys what, for how much and until when. Made
+   when the customer goes to pay. Until it expires or is cancelled, its items are
+   kept in stock and the cart can't be changed. Expiring needs no background job.
+3. **`Orders`**: only real ones, placed from a quote (one at most each). The order
+   shares the quote's `LineItems`, and reserves stock until it's completed or
+   cancelled.
+
+- [ ] **`Payments`** (parked): a row per attempt, belonging to the quote; unique by
+      provider and its id. Once captured, the order is placed in the same
+      transaction, also if the quote has ended (`orderFromQuote()` is for that).
+- [ ] **Refunds**, of all or some line items.
+- [ ] **Staff quotes**: an order taken by phone is a quote without a cart that can be
+      edited until it's paid or ordered. It keeps nothing in stock, so ordering it
+      has to check that.
+- [ ] **Shipments**, also of some items. They'd take the items out of stock
+      instead of `completeOrder()`.
+- [ ] **Order stages** of the app's own, next to `status`. Decide how it gives the
+      core its list.
+- [ ] **Audit log**: who changed what, for all tables. Needs request data in the
+      context.
+- [ ] **Discounts and taxes** per line item.
+
 ## Cleanup
 
 - [ ] The `"./schema"` export in the `db` / `postgres`
