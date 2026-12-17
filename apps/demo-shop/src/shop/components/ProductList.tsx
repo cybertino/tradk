@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { formatPrice } from './formatPrice';
-import { dataOf, shopClient } from './shopClient';
+import { dataOf, shopClient } from '../data/shopClient';
+import { formatPrice } from '../utils/formatPrice';
 
 export function ProductList() {
   const [page, setPage] = useState(1);

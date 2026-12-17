@@ -4,10 +4,10 @@ import type { ResponseOf } from '@tradk/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 
-import type { shopRoutes } from '../contract/shop';
-import { addToCart } from './cartId';
-import { formatPrice } from './formatPrice';
-import { dataOf, shopClient } from './shopClient';
+import type { shopRoutes } from '../../contract/shop';
+import { addToCart } from '../data/cart';
+import { dataOf, shopClient } from '../data/shopClient';
+import { formatPrice } from '../utils/formatPrice';
 
 type Product = ResponseOf<typeof shopRoutes.getProduct>;
 

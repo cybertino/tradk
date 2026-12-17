@@ -1,16 +1,14 @@
-'use client';
-
-import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
+import { baseSlots, defineRegistry } from '@tradk/admin-react';
 import { LoyaltyFormSection } from '@tradk/loyalty/react';
 import { createShopAdmin } from '@tradk/shop-admin/react';
 
 import { adminRoutes } from '../contract/admin';
-import { CustomerCard } from './CustomerCard';
-import { fetchLastVisits } from './fetchLastVisits';
+import { CustomerCard } from './components/CustomerCard';
+import { fetchLastVisits } from './data/fetchLastVisits';
 
-const shop = createShopAdmin(adminRoutes);
+export const shop = createShopAdmin(adminRoutes);
 
-const registry = defineRegistry(
+export const registry = defineRegistry(
   { ...baseSlots, ...shop.slots },
   {
     // Other props than the shop's card has, and data that the list knows nothing about
@@ -33,14 +31,3 @@ const registry = defineRegistry(
     CustomerFormSection: { loyalty: LoyaltyFormSection },
   },
 );
-
-export function AdminApp() {
-  return (
-    <Admin
-      pages={shop.pages}
-      registry={registry}
-      apiUrl="/api/admin"
-      basePath="/admin"
-    />
-  );
-}

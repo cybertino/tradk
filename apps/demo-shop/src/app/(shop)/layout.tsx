@@ -1,9 +1,9 @@
-import '../../shop/shop.css';
+import '../../shop/components/shop.css';
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { ShopProviders } from '../../shop/ShopProviders';
+import { ShopProviders } from '../../shop/components/ShopProviders';
 
 export const metadata = { title: 'Shop' };
 

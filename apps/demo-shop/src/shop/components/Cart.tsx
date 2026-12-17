@@ -3,11 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { forgetCart, storedCartId } from './cartId';
+import { forgetCart, storedCartId } from '../data/cart';
+import { dataOf, shopClient } from '../data/shopClient';
+import { formatPrice } from '../utils/formatPrice';
 import { CartItems } from './CartItems';
 import { Checkout } from './Checkout';
-import { formatPrice } from './formatPrice';
-import { dataOf, shopClient } from './shopClient';
 
 export function Cart() {
   const queryClient = useQueryClient();

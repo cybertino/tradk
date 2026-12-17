@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import type { ResponseOf } from '@tradk/api';
 
-import type { shopRoutes } from '../contract/shop';
-import { formatPrice } from './formatPrice';
-import { dataOf, shopClient } from './shopClient';
+import type { shopRoutes } from '../../contract/shop';
+import { dataOf, shopClient } from '../data/shopClient';
+import { formatPrice } from '../utils/formatPrice';
 
 type Item = ResponseOf<typeof shopRoutes.getCart>['items'][number];
 

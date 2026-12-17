@@ -1,6 +1,6 @@
 import { createClient } from '@tradk/api';
 
-import { shopRoutes } from '../contract/shop';
+import { shopRoutes } from '../../contract/shop';
 
 export const shopClient = createClient(shopRoutes, '/api/shop');
 

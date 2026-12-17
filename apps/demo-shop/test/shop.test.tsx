@@ -4,9 +4,9 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 
 import * as shopRouteFile from '../src/app/api/shop/[...path]/route';
 import { tradk } from '../src/server/tradk';
-import { Cart } from '../src/shop/Cart';
-import { ProductDetail } from '../src/shop/ProductDetail';
-import { ShopProviders } from '../src/shop/ShopProviders';
+import { Cart } from '../src/shop/components/Cart';
+import { ProductDetail } from '../src/shop/components/ProductDetail';
+import { ShopProviders } from '../src/shop/components/ShopProviders';
 import { dropTestDbs, routeFilesFetch } from './helpers/testTradk';
 
 vi.mock('../src/server/tradk', () =>

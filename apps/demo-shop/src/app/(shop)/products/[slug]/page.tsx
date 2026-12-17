@@ -1,4 +1,4 @@
-import { ProductDetail } from '../../../../shop/ProductDetail';
+import { ProductDetail } from '../../../../shop/components/ProductDetail';
 
 export default async function ProductPage({
   params,

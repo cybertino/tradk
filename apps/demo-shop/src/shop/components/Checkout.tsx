@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
-import { formatPrice } from './formatPrice';
-import { dataOf, shopClient } from './shopClient';
+import { dataOf, shopClient } from '../data/shopClient';
+import { formatPrice } from '../utils/formatPrice';
 
 interface CheckoutProps {
   cartId: string;
