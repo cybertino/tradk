@@ -12,8 +12,8 @@ export type ShopAdminFields = CustomerFields & ProductFields & OrderFields;
  *
  *   export const adminRoutes = {
  *     ...shopAdminRoutes({
- *       Customer: { loyalty: z.object({ points: z.int() }) },
- *       CustomerChanges: { loyalty: z.object({ points: z.int().nonnegative() }).optional() },
+ *       customer: { loyalty: z.object({ points: z.int() }) },
+ *       customerChanges: { loyalty: z.object({ points: z.int().nonnegative() }).optional() },
  *     }),
  *     listReturns: defineRoute({ ... }),
  *   };

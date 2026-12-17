@@ -12,8 +12,8 @@ import { shopAdminRoutes } from '../../src/routes.js';
 
 /** An app's contract: the shop's admin with a plugin's fields. */
 export const routes = shopAdminRoutes({
-  Customer: { loyalty: z.object({ points: z.int() }) },
-  CustomerChanges: {
+  customer: { loyalty: z.object({ points: z.int() }) },
+  customerChanges: {
     loyalty: z.object({ points: z.int().nonnegative() }).optional(),
   },
 });

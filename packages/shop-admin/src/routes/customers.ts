@@ -18,19 +18,19 @@ const customerChanges = {
 };
 
 export interface CustomerFields {
-  Customer?: z.ZodRawShape;
+  customer?: z.ZodRawShape;
   /** What `updateCustomer` takes besides the shop's own. */
-  CustomerChanges?: z.ZodRawShape;
+  customerChanges?: z.ZodRawShape;
 }
 
 export function customerRoutes<F extends CustomerFields>(fields: F) {
   const AppCustomer = z.object({
     ...customerFields,
-    ...fieldsOf(fields, 'Customer'),
+    ...fieldsOf(fields, 'customer'),
   });
   const Changes = z.object({
     ...customerChanges,
-    ...fieldsOf(fields, 'CustomerChanges'),
+    ...fieldsOf(fields, 'customerChanges'),
   });
 
   return {

@@ -50,18 +50,18 @@ const orderDetails = {
 
 export interface OrderFields {
   /** Also in the list. */
-  Order?: z.ZodRawShape;
+  order?: z.ZodRawShape;
 }
 
 export function orderRoutes<F extends OrderFields>(fields: F) {
   const ListedOrder = z.object({
     ...orderFields,
-    ...fieldsOf(fields, 'Order'),
+    ...fieldsOf(fields, 'order'),
   });
   const FullOrder = z.object({
     ...orderFields,
     ...orderDetails,
-    ...fieldsOf(fields, 'Order'),
+    ...fieldsOf(fields, 'order'),
   });
 
   return {

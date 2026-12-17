@@ -74,23 +74,23 @@ const variantErrors = {
 } as const;
 
 export interface ProductFields {
-  Product?: z.ZodRawShape;
-  Variant?: z.ZodRawShape;
+  product?: z.ZodRawShape;
+  variant?: z.ZodRawShape;
   /** What `updateProduct` takes besides the shop's own. */
-  ProductChanges?: z.ZodRawShape;
+  productChanges?: z.ZodRawShape;
   /** What `updateVariant` takes besides the shop's own. */
-  VariantChanges?: z.ZodRawShape;
+  variantChanges?: z.ZodRawShape;
 }
 
 export function productRoutes<F extends ProductFields>(fields: F) {
   const Variant = z.object({
     ...variantFields,
-    ...fieldsOf(fields, 'Variant'),
+    ...fieldsOf(fields, 'variant'),
   });
   const ListedProduct = z.object({
     ...productFields,
     variants: z.array(Variant),
-    ...fieldsOf(fields, 'Product'),
+    ...fieldsOf(fields, 'product'),
   });
 
   const FullProduct = z.object({
@@ -98,16 +98,16 @@ export function productRoutes<F extends ProductFields>(fields: F) {
     variants: z.array(Variant),
     /** What tells its variants apart, with all values there are. */
     options: z.array(z.object({ facet: Facet })),
-    ...fieldsOf(fields, 'Product'),
+    ...fieldsOf(fields, 'product'),
   });
 
   const ProductChanges = z.object({
     ...ProductInput.partial().shape,
-    ...fieldsOf(fields, 'ProductChanges'),
+    ...fieldsOf(fields, 'productChanges'),
   });
   const VariantChanges = z.object({
     ...NewVariant.partial().shape,
-    ...fieldsOf(fields, 'VariantChanges'),
+    ...fieldsOf(fields, 'variantChanges'),
   });
 
   return {
