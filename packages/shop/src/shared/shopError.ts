@@ -22,6 +22,9 @@ export type ShopErrorCode =
   // `details`: `variantId` and `sku`
   | 'NOT_ENOUGH_STOCK'
   | 'VARIANT_UNAVAILABLE'
+  // Orders. `details`: `orderId`
+  | 'ORDER_CANCELLED'
+  | 'ORDER_COMPLETED'
   // Quotes. `details`: `quoteId`
   | 'QUOTE_CANCELLED'
   | 'QUOTE_EXPIRED'

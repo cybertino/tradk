@@ -21,9 +21,9 @@ export class ProductVariants extends Table('product_variants') {
   /** The price before a discount, to show next to `price`. */
   compareAtPrice = bigint();
 
-  /** How many there are, also those ordered but not shipped yet. `null`: not tracked. */
+  /** How many there are, also those of open orders. `null`: not tracked. */
   stock = integer();
-  /** How many of `stock` are ordered but not shipped yet. */
+  /** How many of `stock` are for open orders. */
   reserved = integer().notNull().default(0);
 
   active = boolean().notNull().default(true);

@@ -215,3 +215,85 @@ describe('a late payment', () => {
     expect(await reservedOf(variantId)).toBe(1);
   });
 });
+
+describe('closing an order', () => {
+  const cancelOrder = (id: string) => shop.run((actions) => actions.cancelOrder(id));
+  const complete = (id: string) => shop.run((actions) => actions.completeOrder(id));
+
+  const stockOf = async (id: string) => {
+    const variant = await shop.db
+      .query(ProductVariants)
+      .where((v) => eq(v.id, id))
+      .first();
+
+    return { stock: variant!.stock, reserved: variant!.reserved };
+  };
+
+  const statusOf = async (id: string) => (await shop.db.query(Orders).where((o) => eq(o.id, id)).first())!.status;
+
+  /** Places an order of `quantity`. Returns its id. */
+  const order = async (variantId: string, quantity = 1) =>
+    (await place((await createQuote(variantId, quantity)).quoteId)).id;
+
+  it('makes the items of a cancelled one available again, once', async () => {
+    const variantId = await createMug(3);
+    const id = await order(variantId, 2);
+
+    await order(variantId);
+    await cancelOrder(id);
+    await cancelOrder(id);
+
+    expect(await statusOf(id)).toBe('cancelled');
+    expect(await stockOf(variantId)).toEqual({ stock: 3, reserved: 1 });
+
+    await order(variantId, 2);
+  });
+
+  it('takes the items of a completed one out of stock, once', async () => {
+    const variantId = await createMug(3);
+    const id = await order(variantId, 2);
+
+    await Promise.all([complete(id), complete(id), complete(id)]);
+
+    expect(await statusOf(id)).toBe('completed');
+    expect(await stockOf(variantId)).toEqual({ stock: 1, reserved: 0 });
+  });
+
+  it("doesn't start tracking stock", async () => {
+    const variantId = await createMug(null);
+
+    await complete(await order(variantId));
+
+    expect(await stockOf(variantId)).toEqual({ stock: null, reserved: 0 });
+  });
+
+  it('works when the product is deleted', async () => {
+    const variantId = await createMug(3);
+    const id = await order(variantId);
+    const variant = await shop.db.query(ProductVariants).where((v) => eq(v.id, variantId)).first();
+
+    await shop.run((actions) => actions.deleteProduct(variant!.productId));
+    await complete(id);
+
+    expect(await statusOf(id)).toBe('completed');
+  });
+
+  it("can't be done both ways", async () => {
+    const variantId = await createMug(5);
+    const [cancelled, completed, raced] = [await order(variantId), await order(variantId), await order(variantId)];
+
+    await cancelOrder(cancelled);
+    await complete(completed);
+
+    await expect(complete(cancelled)).rejects.toMatchObject({
+      code: 'ORDER_CANCELLED',
+      details: { orderId: cancelled },
+    });
+    await expect(cancelOrder(completed)).rejects.toMatchObject({ code: 'ORDER_COMPLETED' });
+    await expect(complete(unknownId)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    const results = await Promise.allSettled([cancelOrder(raced), complete(raced)]);
+
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+  });
+});
