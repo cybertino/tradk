@@ -1,6 +1,6 @@
 import type { Page, SectionSlot, Slot } from '@tradk/admin-react';
 import type { ResponseOf } from '@tradk/api';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 
 import type { AnyAdminRoutes, BodyOf, FormSectionProps, PluginFormSections } from '../shared/contract.js';
 
@@ -11,9 +11,9 @@ export type CustomerOf<R extends AnyAdminRoutes> = ResponseOf<R['getCustomer']>;
 export type CustomerChangesOf<R extends AnyAdminRoutes> = BodyOf<R['updateCustomer']>;
 
 /** What the shop's own components need. */
-export type BaseCustomer = CustomerOf<AdminRoutes>;
+export type BaseCustomer = CustomerOf<ShopAdminRoutes>;
 
-export type BaseCustomerChanges = CustomerChangesOf<AdminRoutes>;
+export type BaseCustomerChanges = CustomerChangesOf<ShopAdminRoutes>;
 
 export interface CustomerFormSectionProps<TCustomer, TChanges> extends FormSectionProps<TChanges> {
   customer: TCustomer;

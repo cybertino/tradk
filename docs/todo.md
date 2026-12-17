@@ -234,7 +234,7 @@ dependency. Plugins don't depend on each other.
 
 Actions are defined with `defineAction((context, input) => ...)` and called
 without the context, which comes from `AsyncLocalStorage`. Each runs in a
-transaction with the actions it calls and the plugins' `after`.
+transaction with the actions it calls and the plugins' `before` and `after`.
 
 There's no HTTP: the app serves its own endpoints, shaped for its front end,
 with its own framework. `createTradk({ db, core, plugins })` assembles them, and
@@ -295,13 +295,12 @@ later, except a guest's cart that's joined with the customer's (`claimCart()`):
 
 ## Admin (prototype)
 
-The contract (`createAdminRoutes()` in `@tradk/shop-api/admin`) is what the
-server has to implement and the UI calls. Cores and plugins still have no HTTP:
-a contract is defined by the app, or in a package of its own, never in a plugin.
-The app describes the fields it wants from its plugins per table, under their keys
-(`pluginFields` in `apps/demo-shop/src/contract/admin.ts`). Pages (`definePage()`) connect a route with a
-component, and any component made with `defineSlot()` can be replaced with
-`defineRegistry()`.
+The contract is the app's (`apps/demo-shop/src/contract/admin.ts`): what its
+server implements and the UI calls. It starts from `shopAdminRoutes()` in
+`@tradk/shop-admin/routes`, with the fields the app adds, e.g. its plugins'.
+Cores and plugins have no HTTP: the server's handlers call the core's actions.
+Pages (`definePage()`) connect a route with a component, and any component made
+with `defineSlot()` can be replaced with `defineRegistry()`.
 
 - [ ] **The rest of products**: images (and where files are uploaded to),
       categories, and facets: their own page, and the values that filter a product.
@@ -318,12 +317,11 @@ component, and any component made with `defineSlot()` can be replaced with
 - [ ] **A plugin's fields** are described by each app in its contract. Components
       for them can come from the plugin (`@tradk/loyalty/react`), and the app puts
       them in its registry by the plugin's key. Plugins can't bring pages yet.
-- [ ] **Contract and table can differ**: nothing checks at compile time that the
-      contract's `columns` of a plugin are those of its `TableExtension`. A
-      response that lacks one fails when it's sent.
-- [ ] **Two lists of plugins**: `createTradk()` and `createAdminRoutes()` each have
-      one, as the second must not import server code. Only missing ones are
-      compile errors.
+- [ ] **Contract and table are written twice**: the app's contract repeats the
+      plugins' columns as zod schemas. The handlers' types catch a difference.
+- [ ] **Plugins extending reads**: a plugin's columns come with the core's
+      actions, but it can't add to a search or a filter yet (`extendAction` has
+      `input`, `before` and `after`). Add it when a plugin needs it.
 - [ ] **Replacing a page's text or layout** in part: now it's the whole page,
       or the slots in it.
 - [ ] **`next build` bundles workspace packages** although they're in
@@ -331,12 +329,12 @@ component, and any component made with `defineSlot()` can be replaced with
       `defineMigrations()`. Check with published packages.
 - [ ] **Total counts** for pages: needs `count` in queries.
 
-## App API (prototype)
+## Shop API (prototype)
 
-`createAppRoutes()` in `@tradk/shop-api/app` is what the shop's website or
-mobile app calls: the catalog, carts and checkout. It's apart from the admin API,
-so visitors don't get what's for the staff, like stock. `createAppHandlers()` in
-`@tradk/shop-api/app/server` implements it.
+`apps/demo-shop/src/contract/shop.ts` is what the shop's website calls: the
+catalog, carts and checkout. It's apart from the admin's API, so visitors don't
+get what's for the staff, like stock. Its handlers call the core's actions, e.g.
+`listCatalogProducts()`.
 
 - [ ] **Rendering on the server**: `apps/demo-shop` loads its data in the browser.
       Server components need a client that calls the API without HTTP.

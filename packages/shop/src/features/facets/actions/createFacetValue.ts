@@ -1,7 +1,7 @@
-import { eq, type DbContext } from '@tradk/db';
+import { columnsOf, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { sortOrderAfter } from '../../../shared/sortOrder.js';
+import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
 import { FacetValues } from '../tables/index.js';
 
 export interface NewFacetValue {
@@ -15,7 +15,7 @@ export interface NewFacetValue {
 }
 
 export const createFacetValue = defineAction(async ({ db }, params: NewFacetValue) => {
-  const sortOrder = params.sortOrder ?? (await nextSortOrder(db, params.facetId));
+  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: FacetValues, where: eq(columnsOf(FacetValues).facetId, params.facetId) }));
 
   const [value] = await db
     .insert(FacetValues)
@@ -24,13 +24,3 @@ export const createFacetValue = defineAction(async ({ db }, params: NewFacetValu
 
   return value!;
 });
-
-async function nextSortOrder(db: DbContext, facetId: string): Promise<number> {
-  const last = await db
-    .query(FacetValues)
-    .where((value) => eq(value.facetId, facetId))
-    .orderBy((value) => value.sortOrder, 'desc')
-    .first();
-
-  return sortOrderAfter(last);
-}

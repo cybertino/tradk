@@ -1,5 +1,5 @@
 import { Checkbox, ConfirmButton, TextInput, useAction, useAdmin, useForm } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../shared/FormActions.js';
@@ -8,7 +8,7 @@ import { VariantList, type VariantListProps } from './VariantList.js';
 
 interface ProductFormProps {
   product: BaseProduct;
-  routes: AdminRoutes;
+  routes: ShopAdminRoutes;
   FormSection: ComponentType<ProductFormSectionProps<BaseProduct, BaseProductChanges>>;
 }
 

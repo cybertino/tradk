@@ -11,7 +11,10 @@ import {
   type QueryTable,
 } from './queryBuilders/query.js';
 import { UpdateBuilder } from './queryBuilders/updateQuery.js';
-import { toTable, type TableClassOf, type TableOf, type TableSource } from './tableClass.js';
+import { toTable, type AnyTableClass, type TableClassOf, type TableOf, type TableSource } from './tableClass.js';
+
+/** Table classes, and the classes that stand for them in a context. */
+export type TableReplacements = ReadonlyMap<AnyTableClass, AnyTableClass>;
 
 /**
  * Entry point for queries. It knows nothing about tables or models: every
@@ -23,10 +26,15 @@ import { toTable, type TableClassOf, type TableOf, type TableSource } from './ta
  */
 export class DbContext {
   private readonly runtime: DbRuntime;
+  private readonly tables: TableReplacements;
 
-  /** @internal Use a database package's factory to create one (e.g. `usePostgres(...).createContext()`). */
-  constructor(executor: Kysely<any>, dialect: Dialect) {
+  /**
+   * @internal Use a database package's factory to create one (e.g. `usePostgres(...).createContext()`).
+   * See `DbDriver.createContext()` for `tables`.
+   */
+  constructor(executor: Kysely<any>, dialect: Dialect, tables: TableReplacements = new Map()) {
     this.runtime = { executor, dialect };
+    this.tables = tables;
   }
 
   /** The dialect of the database in use (native types, value conversion). */
@@ -45,14 +53,14 @@ export class DbContext {
   query<S extends TableSource>(
     source: S,
   ): Query<[QueryTable<TableOf<S>, false>], TableClassOf<S>> {
-    return createQuery(this.runtime, source);
+    return createQuery(this.runtime, this.resolve(source));
   }
 
   /** Accepts a table or a model: `db.insert(Customer)`. */
   insert<T extends TableSource>(
     target: T,
   ): InsertBuilder<TableOf<T>> {
-    return new InsertBuilder(this.runtime, toTable(target));
+    return new InsertBuilder(this.runtime, this.tableOf(target));
   }
 
   /**
@@ -62,19 +70,19 @@ export class DbContext {
   upsert<T extends TableSource>(
     target: T,
   ): UpsertBuilder<TableOf<T>> {
-    return new UpsertBuilder(this.runtime, toTable(target));
+    return new UpsertBuilder(this.runtime, this.tableOf(target));
   }
 
   /** Accepts a table or a model: `db.update(Customer)`. */
   update<T extends TableSource>(
     target: T,
   ): UpdateBuilder<TableOf<T>> {
-    return new UpdateBuilder(this.runtime, toTable(target));
+    return new UpdateBuilder(this.runtime, this.tableOf(target));
   }
 
   /** Accepts a table or a model: `db.delete(Customer).where((c) => eq(c.id, id))`. */
   delete<T extends TableSource>(target: T): DeleteBuilder<TableOf<T>> {
-    return new DeleteBuilder(this.runtime, toTable(target));
+    return new DeleteBuilder(this.runtime, this.tableOf(target));
   }
 
   /**
@@ -87,7 +95,18 @@ export class DbContext {
     if (executor.isTransaction) return fn(this);
     return executor
       .transaction()
-      .execute((trx) => fn(new DbContext(trx, dialect)));
+      .execute((trx) => fn(new DbContext(trx, dialect, this.tables)));
+  }
+
+  /** The class that stands for `source` here, typed as `source`. */
+  private resolve<S extends TableSource>(source: S): S {
+    const replaced = this.tables.get(source as AnyTableClass);
+
+    return (replaced ?? source) as S;
+  }
+
+  private tableOf<T extends TableSource>(target: T): TableOf<T> {
+    return toTable(this.resolve(target));
   }
 
   /** Closes the connection pool. */

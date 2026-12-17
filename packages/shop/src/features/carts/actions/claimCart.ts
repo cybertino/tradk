@@ -1,13 +1,14 @@
-import { and, eq, isNull, ne, type DbContext, type RowOf } from '@tradk/db';
+import { and, columnsOf, type DbContext, eq, isNull, ne, type RowOf } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { shopError } from '../../../shared/shopError.js';
-import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
-import { activeQuoteOf } from '../../quotes/activeQuotes.js';
+import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
+import { shopError } from '../../../shared/utils/shopError.js';
+import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
+import { activeQuoteOf } from '../../quotes/internal/activeQuotes.js';
 import { Quotes } from '../../quotes/tables/index.js';
-import { MAX_QUANTITY, nextSortOrder } from '../cartItems.js';
+import { touchCart, touchUnquotedCart } from '../internal/touchCart.js';
 import { CartItems, Carts } from '../tables/index.js';
-import { touchCart, touchUnquotedCart } from '../touchCart.js';
+import { MAX_QUANTITY } from '../utils/quantity.js';
 
 type CartItem = RowOf<typeof CartItems>;
 
@@ -22,7 +23,7 @@ type CartItem = RowOf<typeof CartItems>;
  */
 export const claimCart = defineAction(
   async ({ db }, { cartId, customerId }: { cartId: string; customerId: string }) => {
-    const cart = await touchCart(db, cartId);
+    const cart = await touchCart(cartId);
 
     if (cart.customerId === customerId) {
       return { id: cartId };
@@ -40,7 +41,7 @@ export const claimCart = defineAction(
       .orderBy((t) => t.updatedAt, 'desc')
       .first();
 
-    if (!existing || (await activeQuoteOf(db, cartId))) {
+    if (!existing || (await activeQuoteOf(cartId))) {
       await db
         .update(Carts)
         .set({ customerId })
@@ -49,7 +50,7 @@ export const claimCart = defineAction(
       return { id: cartId };
     }
 
-    await touchUnquotedCart(db, existing.id);
+    await touchUnquotedCart(existing.id);
     await moveItems(db, cartId, existing.id);
     await db.delete(Carts).where((t) => eq(t.id, cartId));
 
@@ -70,7 +71,7 @@ async function moveItems(db: DbContext, fromId: string, toId: string): Promise<v
   const items = await itemsOf(db, fromId);
   const existing = (await itemsOf(db, toId)).filter((item) => !item.separate);
 
-  let sortOrder = await nextSortOrder(db, toId);
+  let sortOrder = await nextSortOrder({ table: CartItems, where: eq(columnsOf(CartItems).cartId, toId) });
 
   for (const item of items) {
     const same = item.separate ? undefined : existing.find((other) => other.variantId === item.variantId);

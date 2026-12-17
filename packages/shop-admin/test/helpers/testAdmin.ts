@@ -1,0 +1,100 @@
+import { implement, type Handlers } from '@tradk/api/server';
+import { fastifyApi, fastifyTradk } from '@tradk/fastify';
+import { createTradk } from '@tradk/framework';
+import loyalty from '@tradk/loyalty';
+import shop from '@tradk/shop';
+import Fastify from 'fastify';
+import { vi } from 'vitest';
+import { z } from 'zod';
+
+import { createTestDb } from '../../../postgres/test/helpers/testDb.js';
+import { shopAdminRoutes } from '../../src/routes.js';
+
+/** An app's contract: the shop's admin with a plugin's fields. */
+export const routes = shopAdminRoutes({
+  Customer: { loyalty: z.object({ points: z.int() }) },
+  CustomerChanges: { loyalty: z.object({ points: z.int().nonnegative() }).optional() },
+});
+
+type ShopTradk = ReturnType<typeof createShopTradk>;
+
+function createShopTradk(driver: Parameters<typeof createTradk>[0]['db']) {
+  return createTradk({ db: driver, core: shop, plugins: { loyalty } });
+}
+
+/** What an app's server does: calls the shop's actions. */
+function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
+  return {
+    listCustomers: ({ query }) => actions.listCustomers(query),
+    getCustomer: ({ params: { id } }) => actions.getCustomer(id),
+
+    updateCustomer: async ({ params: { id }, body: { loyalty: loyaltyChanges, ...changes } }) => {
+      await actions.updateCustomer({ ...changes, id }, { loyalty: loyaltyChanges });
+    },
+
+    listProducts: ({ query }) => actions.listProducts(query),
+    getProduct: ({ params: { id } }) => actions.getProduct(id),
+    createProduct: ({ body }) => actions.createProduct(body),
+
+    updateProduct: async ({ params: { id }, body }) => {
+      await actions.updateProduct({ ...body, id });
+    },
+
+    deleteProduct: async ({ params: { id } }) => {
+      await actions.deleteProduct(id);
+    },
+
+    createVariant: ({ params: { id }, body }) => actions.createProductVariant({ ...body, productId: id }),
+
+    updateVariant: async ({ params: { id }, body }) => {
+      await actions.updateProductVariant({ ...body, id });
+    },
+
+    deleteVariant: async ({ params: { id } }) => {
+      await actions.deleteProductVariant(id);
+    },
+
+    reorderVariants: async ({ params: { id }, body: { ids } }) => {
+      await actions.reorderProductVariants({ productId: id, ids });
+    },
+
+    listFacets: async () => ({ facets: await actions.listFacets() }),
+    listOrders: ({ query }) => actions.listOrders(query),
+    getOrder: ({ params: { id } }) => actions.getOrder(id),
+
+    cancelOrder: async ({ params: { id } }) => {
+      await actions.cancelOrder(id);
+    },
+
+    completeOrder: async ({ params: { id } }) => {
+      await actions.completeOrder(id);
+    },
+  };
+}
+
+/** The shop with a plugin, in a database of its own, and the admin's API on Fastify. */
+export async function createTestAdmin() {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+
+  const testDb = await createTestDb([]);
+  const tradk = createShopTradk(testDb.driver);
+
+  await tradk.start();
+
+  const api = implement(routes, handlersOf(tradk), { authorize: () => true });
+  const fastify = Fastify();
+
+  await fastify.register(fastifyTradk, { tradk });
+  await fastify.register(fastifyApi, { api, prefix: '/api/admin' });
+
+  return {
+    db: testDb.db,
+    tradk,
+    apiUrl: `${await fastify.listen({ port: 0 })}/api/admin`,
+
+    drop: async () => {
+      await fastify.close();
+      await testDb.drop();
+    },
+  };
+}

@@ -58,6 +58,12 @@ export default definePlugin((core: Shop) => ({
       createOrder: extendAction(core.actions.createOrder, {
         input: z.object({ deliveryDate: z.iso.date() }),
 
+        before: (_context, { data }) => {
+          if (data && data.deliveryDate < '2026-01-01') {
+            throw new Error('The delivery date has passed');
+          }
+        },
+
         after: async ({ db }, { result, data }) => {
           const [shipment] = await db.insert(Shipments).values({ orderId: result.id }).returning();
 

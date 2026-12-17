@@ -1,7 +1,7 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
+import { found } from '../../../shared/utils/found.js';
 import { Products } from '../tables/index.js';
 import type { NewProduct } from './createProduct.js';
 

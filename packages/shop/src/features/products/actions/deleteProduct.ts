@@ -1,7 +1,7 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
+import { found } from '../../../shared/utils/found.js';
 import { Products } from '../tables/index.js';
 
 /** Deletes a product with its variants and images. To only hide it, set `active` to `false`. */

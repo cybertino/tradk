@@ -14,14 +14,29 @@ serves its own endpoints with its own framework.
 - `@tradk/cli` — `tradk`: generates and applies migrations
 - `@tradk/shop` — the shop core
 - `@tradk/admin-react` — the admin's UI: pages, navigation and a registry of replaceable components (prototype)
-- `@tradk/shop-api` — the shop's HTTP API (prototype): `/app` for its visitors and `/admin` for its staff. Both are
-  contracts without server code, with ready-made handlers in `/app/server` and `/admin/server`
-- `@tradk/shop-admin` — the admin's pages for the shop (prototype: products, orders and customers)
+- `@tradk/shop-admin` — the admin's pages for the shop (prototype: products, orders and customers) in `/react`,
+  and the routes they call in `/routes`: a start for the app's contract
 - `@tradk/loyalty` — an example plugin: a column, what it adds to an action, and its component for the admin in `/react`
 
+Contracts, the server that implements them, the admin and the shop's pages are
+the app's own: any of them can change. Cores give actions that do as much as they
+can, also lists and searches, which return the plugins' columns too. Packages
+give tools and presets to start from.
+
+A core's code is grouped by feature (`packages/shop/src/features/orders`), and
+each feature by kind:
+
+- `tables/` — its tables
+- `actions/` — its actions: the app calls them and plugins extend them
+- `internal/` — actions that only its own actions call, e.g. `lockQuote()`: the
+  core doesn't export them
+- `utils/` — functions without the database, e.g. `problemOf()`
+
+`shared/` has what several features use, grouped the same way.
+
 `apps/demo-shop` is a whole shop in one Next.js app: its pages, its admin, both
-APIs and their contracts (`src/contract`). If your server is an app of its own,
-keep the contracts there and let the other apps import them.
+APIs (`src/server`) and their contracts (`src/contract`). If your server is an app
+of its own, keep the contracts there and let the other apps import them.
 
 ```bash
 pnpm test:db

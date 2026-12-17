@@ -3,7 +3,7 @@ import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
-import { createTestAdmin, routes } from '../../shop-api/test/helpers/testAdmin.js';
+import { createTestAdmin, routes } from './helpers/testAdmin.js';
 import { createShopAdmin } from '../src/react.js';
 
 const admin = await createTestAdmin();

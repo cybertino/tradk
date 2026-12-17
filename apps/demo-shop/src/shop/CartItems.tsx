@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import type { ResponseOf } from '@tradk/api';
 
-import type { appRoutes } from '../contract/app';
+import type { shopRoutes } from '../contract/shop';
 import { formatPrice } from './formatPrice';
 import { dataOf, shopClient } from './shopClient';
 
-type Item = ResponseOf<typeof appRoutes.getCart>['items'][number];
+type Item = ResponseOf<typeof shopRoutes.getCart>['items'][number];
 
 const PROBLEMS = {
   unavailable: "This isn't available any more.",

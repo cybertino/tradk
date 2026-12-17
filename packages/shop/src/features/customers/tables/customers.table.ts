@@ -1,6 +1,6 @@
 import { Table, many, randomUuid, uuid, string } from '@tradk/db';
 
-import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { Carts } from '../../carts/tables/index.js';
 
 /** Who buys. Signing in is up to the app: guests don't have to be customers. */

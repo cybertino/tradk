@@ -1,7 +1,7 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
+import { found } from '../../../shared/utils/found.js';
 import { ProductImages } from '../tables/index.js';
 
 /** Removes an image from its product. Returns its `url`, so the app can delete the file. */

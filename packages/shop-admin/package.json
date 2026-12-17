@@ -7,6 +7,10 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
+    },
+    "./routes": {
+      "types": "./dist/routes.d.ts",
+      "default": "./dist/routes.js"
     }
   },
   "scripts": {
@@ -16,13 +20,17 @@
   "dependencies": {
     "@tradk/admin-react": "workspace:*",
     "@tradk/api": "workspace:*",
-    "@tradk/shop-api": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
     "@tradk/db": "workspace:*",
+    "@tradk/fastify": "workspace:*",
+    "@tradk/framework": "workspace:*",
     "@tradk/loyalty": "workspace:*",
+    "@tradk/shop": "workspace:*",
     "@types/react": "^19.3.4",
+    "fastify": "^5.12.8",
     "jsdom": "^31.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

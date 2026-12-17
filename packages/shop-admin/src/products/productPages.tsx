@@ -7,7 +7,7 @@ import {
   type SectionSlot,
   type Slot,
 } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 
 import type { AnyAdminRoutes } from '../shared/contract.js';
 import { listLocation, ListPage } from '../shared/ListPage.js';
@@ -30,7 +30,7 @@ const PATH = '/products';
 /** The pages about products, for the app's contract: its plugins' columns are in the components' props. */
 export function productPages<R extends AnyAdminRoutes>(appRoutes: R): ProductPages<R> {
   // Inside, only the shop's own fields matter
-  const routes = appRoutes as unknown as AdminRoutes;
+  const routes = appRoutes as unknown as ShopAdminRoutes;
 
   const ProductCard = defineSlot('ProductCard', DefaultProductCard);
 

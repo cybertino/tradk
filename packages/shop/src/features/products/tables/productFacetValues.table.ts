@@ -1,7 +1,7 @@
 import { Table, primaryKey, index, uuid } from '@tradk/db';
 
-import { Products } from './products.table.js';
 import { FacetValues } from '../../facets/tables/index.js';
+import { Products } from './products.table.js';
 
 export class ProductFacetValues extends Table('product_facet_values') {
   productId = uuid()

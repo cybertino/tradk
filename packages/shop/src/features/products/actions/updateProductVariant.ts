@@ -1,10 +1,11 @@
 import { and, eq, ne, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
-import { shopError } from '../../../shared/shopError.js';
-import { addOptionValues, findOptionValues, optionsKeyOf } from '../optionValues.js';
+import { found } from '../../../shared/utils/found.js';
+import { shopError } from '../../../shared/utils/shopError.js';
+import { addOptionValues, findOptionValues } from '../internal/optionValues.js';
 import { ProductVariants, VariantFacetValues } from '../tables/index.js';
+import { optionsKeyOf } from '../utils/optionsKey.js';
 import type { NewProductVariant } from './createProductVariant.js';
 
 export type ProductVariantChanges = Partial<Omit<NewProductVariant, 'productId'>> & { id: string };
@@ -33,7 +34,7 @@ async function changeOptionValues(db: DbContext, id: string, optionValueIds: str
     .first();
 
   const { productId } = found(row, ProductVariants, id);
-  const values = await findOptionValues(db, productId, optionValueIds);
+  const values = await findOptionValues({ productId, ids: optionValueIds });
   const optionsKey = optionsKeyOf(values);
 
   await checkOptionsAreFree(db, { id, productId, optionsKey });
@@ -44,7 +45,7 @@ async function changeOptionValues(db: DbContext, id: string, optionValueIds: str
     .where((t) => eq(t.id, id));
 
   await db.delete(VariantFacetValues).where((t) => eq(t.variantId, id));
-  await addOptionValues(db, id, values);
+  await addOptionValues({ variantId: id, values });
 }
 
 /** Only for a clear message: the unique constraint is what prevents it. */

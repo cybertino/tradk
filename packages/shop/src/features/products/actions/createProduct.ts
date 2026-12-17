@@ -1,7 +1,7 @@
 import { type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
+import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
 import { ProductOptions, Products } from '../tables/index.js';
 import { createProductVariant, type NewProductVariant } from './createProductVariant.js';
 

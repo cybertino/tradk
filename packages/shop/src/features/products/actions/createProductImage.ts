@@ -1,8 +1,8 @@
-import { eq, type DbContext } from '@tradk/db';
+import { columnsOf, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { sortOrderAfter } from '../../../shared/sortOrder.js';
-import { checkImageVariant } from '../checkImageVariant.js';
+import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
+import { checkImageVariant } from '../internal/checkImageVariant.js';
 import { ProductImages } from '../tables/index.js';
 
 export interface NewProductImage {
@@ -18,10 +18,10 @@ export interface NewProductImage {
 
 export const createProductImage = defineAction(async ({ db }, params: NewProductImage) => {
   if (params.variantId) {
-    await checkImageVariant(db, params.productId, params.variantId);
+    await checkImageVariant({ productId: params.productId, variantId: params.variantId });
   }
 
-  const sortOrder = params.sortOrder ?? (await nextSortOrder(db, params.productId));
+  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: ProductImages, where: eq(columnsOf(ProductImages).productId, params.productId) }));
 
   const [image] = await db
     .insert(ProductImages)
@@ -30,13 +30,3 @@ export const createProductImage = defineAction(async ({ db }, params: NewProduct
 
   return image!;
 });
-
-async function nextSortOrder(db: DbContext, productId: string): Promise<number> {
-  const last = await db
-    .query(ProductImages)
-    .where((image) => eq(image.productId, productId))
-    .orderBy((image) => image.sortOrder, 'desc')
-    .first();
-
-  return sortOrderAfter(last);
-}

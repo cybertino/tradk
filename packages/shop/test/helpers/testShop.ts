@@ -1,5 +1,5 @@
 import type { DbContext } from '@tradk/db';
-import { createTradk, type Tradk } from '@tradk/framework';
+import { createTradk, defineAction, type Tradk } from '@tradk/framework';
 import { vi } from 'vitest';
 
 import { createTestDb } from '../../../postgres/test/helpers/testDb.js';
@@ -11,6 +11,8 @@ export interface TestShop {
   db: DbContext;
   /** Runs actions as a request would. */
   run<T>(fn: (actions: Actions) => Promise<T>): Promise<T>;
+  /** Runs the core's internal actions in one transaction, as an action that calls them would. */
+  transaction<T>(fn: () => Promise<T>): Promise<T>;
   drop(): Promise<void>;
 }
 
@@ -26,6 +28,7 @@ export async function createTestShop(): Promise<TestShop> {
   return {
     db: testDb.db,
     run: (fn) => tradk.run(() => fn(tradk.actions)),
+    transaction: (fn) => tradk.run(() => defineAction(() => fn())()),
     drop: () => testDb.drop(),
   };
 }

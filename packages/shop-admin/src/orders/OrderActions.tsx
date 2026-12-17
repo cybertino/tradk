@@ -1,5 +1,5 @@
 import { ConfirmButton, ErrorMessage, useAction } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import { useState } from 'react';
 
 import type { BaseOrder } from './orders.types.js';
@@ -12,7 +12,7 @@ const CLOSED_MESSAGES: Record<string, string> = {
 
 interface OrderActionsProps {
   order: BaseOrder;
-  routes: AdminRoutes;
+  routes: ShopAdminRoutes;
 }
 
 /** What can be done with an open order. Neither can be undone. */

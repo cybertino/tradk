@@ -1,9 +1,9 @@
 import { formatMoney, Link } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 
 import type { ListedProductOf } from './products.types.js';
 
-type Product = ListedProductOf<AdminRoutes>;
+type Product = ListedProductOf<ShopAdminRoutes>;
 
 export function DefaultProductCard({ product }: { product: Product }) {
   const { variants } = product;

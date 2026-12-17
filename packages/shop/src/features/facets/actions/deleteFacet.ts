@@ -1,8 +1,8 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
-import { shopError } from '../../../shared/shopError.js';
+import { found } from '../../../shared/utils/found.js';
+import { shopError } from '../../../shared/utils/shopError.js';
 import { ProductOptions } from '../../products/tables/index.js';
 import { Facets, FacetValues } from '../tables/index.js';
 

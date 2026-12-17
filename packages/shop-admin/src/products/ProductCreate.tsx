@@ -1,5 +1,5 @@
 import { Checkbox, MoneyInput, Select, TextInput, useAction, useAdmin, useForm } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import { type FormEvent, useState } from 'react';
 
 import { FormActions } from '../shared/FormActions.js';
@@ -15,7 +15,7 @@ interface NewProductFields {
 
 interface ProductCreateProps {
   facets: BaseFacet[];
-  route: AdminRoutes['createProduct'];
+  route: ShopAdminRoutes['createProduct'];
 }
 
 /** Asks for what a product can't be without: its name, options and first variant. */

@@ -1,6 +1,6 @@
 import { Table, boolean, index, integer, one, randomUuid, uuid } from '@tradk/db';
 
-import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { ProductVariants } from '../../products/tables/index.js';
 import { Carts } from './carts.table.js';
 

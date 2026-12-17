@@ -1,0 +1,26 @@
+import { customerRoutes, type CustomerFields } from './routes/customers.js';
+import { orderRoutes, type OrderFields } from './routes/orders.js';
+import { productRoutes, type ProductFields } from './routes/products.js';
+
+/** Fields the app adds to the shop's, e.g. of its plugins, by what has them. */
+export type ShopAdminFields = CustomerFields & ProductFields & OrderFields;
+
+/**
+ * The routes the shop's admin calls: a start for the app's contract, which
+ * the app's server implements. Give the fields the app adds, e.g. its
+ * plugins', and replace or add routes as the app needs:
+ *
+ *   export const adminRoutes = {
+ *     ...shopAdminRoutes({
+ *       Customer: { loyalty: z.object({ points: z.int() }) },
+ *       CustomerChanges: { loyalty: z.object({ points: z.int().nonnegative() }).optional() },
+ *     }),
+ *     listReturns: defineRoute({ ... }),
+ *   };
+ */
+export function shopAdminRoutes<const F extends ShopAdminFields = {}>(fields: F = {} as F) {
+  return { ...customerRoutes(fields), ...productRoutes(fields), ...orderRoutes(fields) };
+}
+
+/** With the shop's own fields: what the admin's components need, at least. */
+export type ShopAdminRoutes = ReturnType<typeof shopAdminRoutes<{}>>;

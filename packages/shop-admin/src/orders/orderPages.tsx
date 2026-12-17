@@ -6,7 +6,7 @@ import {
   type SectionSlot,
   type Slot,
 } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import type { ComponentType } from 'react';
 
 import type { AnyAdminRoutes } from '../shared/contract.js';
@@ -24,7 +24,7 @@ const PATH = '/orders';
 /** The pages about orders, for the app's contract: its plugins' columns are in the components' props. */
 export function orderPages<R extends AnyAdminRoutes>(appRoutes: R): OrderPages<R> {
   // Inside, only the shop's own fields matter
-  const routes = appRoutes as unknown as AdminRoutes;
+  const routes = appRoutes as unknown as ShopAdminRoutes;
 
   const OrderCard = defineSlot('OrderCard', DefaultOrderCard);
 
@@ -73,7 +73,7 @@ function statusFilter(status: BaseOrder['status'] | undefined): ListFilter {
 
 interface OrderDetailProps {
   order: BaseOrder;
-  routes: AdminRoutes;
+  routes: ShopAdminRoutes;
   Section: ComponentType<{ order: BaseOrder }>;
 }
 

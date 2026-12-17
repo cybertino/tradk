@@ -47,8 +47,10 @@ export function defineAction<TArgs extends ActionArgs, TResult>(
 
     return withConstraintErrors(() =>
       inTransaction(execution, async (context) => {
+        await runBefore(extensions, context, { input, parsed });
+
         const result = await (body as (context: ActionContext, input: unknown) => Promise<TResult>)(context, input);
-        const added = await runExtensions(extensions, context, { input, result, parsed });
+        const added = await runAfter(extensions, context, { input, result, parsed });
 
         return withPluginResults(result, added);
       }),
@@ -89,8 +91,19 @@ function inTransaction<R>(execution: Execution, fn: (context: ActionContext) => 
   });
 }
 
+/** Runs the plugins' `before`, in the order of the app's `plugins`. */
+async function runBefore(
+  extensions: InstalledExtension[],
+  context: ActionContext,
+  { input, parsed }: { input: unknown; parsed: Record<string, unknown> },
+): Promise<void> {
+  for (const { key, extension } of extensions) {
+    await extension.before?.(context, { input, data: parsed[key] });
+  }
+}
+
 /** Runs the plugins' `after`, in the order of the app's `plugins`; returns what each one added. */
-async function runExtensions(
+async function runAfter(
   extensions: InstalledExtension[],
   context: ActionContext,
   { input, result, parsed }: { input: unknown; result: unknown; parsed: Record<string, unknown> },
@@ -98,6 +111,10 @@ async function runExtensions(
   const added: Record<string, unknown> = {};
 
   for (const { key, extension } of extensions) {
+    if (!extension.after) {
+      continue;
+    }
+
     const value = await extension.after(context, { input, result, data: parsed[key] });
 
     if (value !== undefined) {

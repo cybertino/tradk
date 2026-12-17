@@ -19,7 +19,7 @@ export * from './features/orders/tables/index.js';
 export * from './features/products/tables/index.js';
 export * from './features/quotes/tables/index.js';
 export type { CartItemChanges, NewCart, NewCartItem } from './features/carts/actions/index.js';
-export type { CartItemProblem } from './features/carts/cartProblems.js';
+export type { CartItemProblem } from './features/carts/utils/cartProblems.js';
 export type {
   CategoryChanges,
   CategoryOrder,
@@ -37,8 +37,10 @@ export type {
   ProductImageChanges,
   ProductVariantChanges,
 } from './features/products/actions/index.js';
+export type { ListOrdersQuery } from './features/orders/actions/index.js';
 export type { NewCartQuote, QuoteCharge } from './features/quotes/actions/index.js';
-export type { ShopErrorCode } from './shared/shopError.js';
+export type { ListQuery } from './shared/utils/paging.js';
+export type { ShopErrorCode } from './shared/utils/shopError.js';
 
 const shop = defineCore({
   name: 'shop',

@@ -1,9 +1,10 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { checkQuantity, itemToChange } from '../cartItems.js';
-import { checkVariantInCart } from '../cartProblems.js';
+import { itemToChange } from '../internal/cartItems.js';
+import { checkVariantInCart } from '../internal/checkVariantInCart.js';
 import { CartItems } from '../tables/index.js';
+import { checkQuantity } from '../utils/quantity.js';
 
 export interface CartItemChanges {
   id: string;
@@ -14,7 +15,7 @@ export interface CartItemChanges {
 export const updateCartItem = defineAction(async ({ db }, { id, quantity }: CartItemChanges) => {
   checkQuantity(quantity);
 
-  const before = await itemToChange(db, id);
+  const before = await itemToChange(id);
 
   await db
     .update(CartItems)
@@ -22,7 +23,7 @@ export const updateCartItem = defineAction(async ({ db }, { id, quantity }: Cart
     .where((t) => eq(t.id, id));
 
   if (quantity > before.quantity) {
-    await checkVariantInCart(db, before.cartId, before.variantId);
+    await checkVariantInCart({ cartId: before.cartId, variantId: before.variantId });
   }
 
   return { id };

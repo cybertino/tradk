@@ -1,10 +1,15 @@
 import { implement } from '@tradk/api/server';
-import { createAdminHandlers } from '@tradk/shop-api/admin/server';
 
-import { adminRoutes, pluginFields } from '../contract/admin';
-import { tradk } from './tradk';
+import { adminRoutes } from '../contract/admin';
+import { customerHandlers } from './admin/customers';
+import { orderHandlers } from './admin/orders';
+import { productHandlers } from './admin/products';
 
-export const adminApi = implement(adminRoutes, createAdminHandlers(tradk, { pluginFields }), {
-  // There's no sign-in in this example, so it only works in development
-  authorize: () => process.env.NODE_ENV === 'development',
-});
+export const adminApi = implement(
+  adminRoutes,
+  { ...customerHandlers, ...productHandlers, ...orderHandlers },
+  {
+    // There's no sign-in in this example, so it only works in development
+    authorize: () => process.env.NODE_ENV === 'development',
+  },
+);

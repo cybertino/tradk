@@ -1,9 +1,9 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { renumbered } from '../../../shared/sortOrder.js';
-import { childrenOf } from '../childrenOf.js';
+import { renumbered } from '../../../shared/utils/sortOrder.js';
 import { Categories } from '../tables/index.js';
+import { childrenOf } from '../utils/childrenOf.js';
 
 export interface CategoryOrder {
   /** `null` for the root categories. */

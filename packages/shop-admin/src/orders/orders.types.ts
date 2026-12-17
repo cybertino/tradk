@@ -1,6 +1,6 @@
 import type { Page, SectionSlot, Slot } from '@tradk/admin-react';
 import type { ResponseOf } from '@tradk/api';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 
 import type { AnyAdminRoutes, PluginSections } from '../shared/contract.js';
 
@@ -12,9 +12,9 @@ export type ListedOrderOf<R extends AnyAdminRoutes> =
   ResponseOf<R['listOrders']> extends { orders: (infer O)[] } ? O : never;
 
 /** What the shop's own components need. */
-export type BaseOrder = OrderOf<AdminRoutes>;
+export type BaseOrder = OrderOf<ShopAdminRoutes>;
 
-export type BaseListedOrder = ListedOrderOf<AdminRoutes>;
+export type BaseListedOrder = ListedOrderOf<ShopAdminRoutes>;
 
 /** The pages about orders, and the components in them that an app can replace. */
 export interface OrderPages<R extends AnyAdminRoutes> {

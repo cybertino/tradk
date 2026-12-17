@@ -1,7 +1,7 @@
 import { defineAction } from '@tradk/framework';
 
-import { normalizedEmail } from '../normalizedEmail.js';
 import { Customers } from '../tables/index.js';
+import { normalizedEmail } from '../utils/normalizedEmail.js';
 
 export interface NewCustomer {
   name?: string | null;

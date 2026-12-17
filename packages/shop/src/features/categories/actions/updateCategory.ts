@@ -1,8 +1,8 @@
 import { eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
-import { shopError } from '../../../shared/shopError.js';
+import { found } from '../../../shared/utils/found.js';
+import { shopError } from '../../../shared/utils/shopError.js';
 import { Categories } from '../tables/index.js';
 import type { NewCategory } from './createCategory.js';
 

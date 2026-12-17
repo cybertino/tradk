@@ -4,12 +4,12 @@ import type { ResponseOf } from '@tradk/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 
-import type { appRoutes } from '../contract/app';
+import type { shopRoutes } from '../contract/shop';
 import { addToCart } from './cartId';
 import { formatPrice } from './formatPrice';
 import { dataOf, shopClient } from './shopClient';
 
-type Product = ResponseOf<typeof appRoutes.getProduct>;
+type Product = ResponseOf<typeof shopRoutes.getProduct>;
 
 type Variant = Product['variants'][number];
 

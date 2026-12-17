@@ -1,7 +1,7 @@
-import { eq, type DbContext } from '@tradk/db';
+import { columnsOf, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { sortOrderAfter } from '../../../shared/sortOrder.js';
+import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
 import { ProductCategories } from '../tables/index.js';
 
 export interface CategoryProduct {
@@ -23,16 +23,6 @@ export const addProductToCategory = defineAction(async ({ db }, params: Category
 
   await db
     .insert(ProductCategories)
-    .values({ categoryId, productId, sortOrder: await nextSortOrder(db, categoryId) })
+    .values({ categoryId, productId, sortOrder: await nextSortOrder({ table: ProductCategories, where: eq(columnsOf(ProductCategories).categoryId, categoryId) }) })
     .onConflictDoNothing();
 });
-
-async function nextSortOrder(db: DbContext, categoryId: string): Promise<number> {
-  const last = await db
-    .query(ProductCategories)
-    .where((t) => eq(t.categoryId, categoryId))
-    .orderBy((t) => t.sortOrder, 'desc')
-    .first();
-
-  return sortOrderAfter(last);
-}

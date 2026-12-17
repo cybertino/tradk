@@ -1,8 +1,8 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
-import { checkImageVariant } from '../checkImageVariant.js';
+import { found } from '../../../shared/utils/found.js';
+import { checkImageVariant } from '../internal/checkImageVariant.js';
 import { ProductImages } from '../tables/index.js';
 import type { NewProductImage } from './createProductImage.js';
 
@@ -19,7 +19,7 @@ export const updateProductImage = defineAction(async ({ db }, { id, ...changes }
   const { productId } = found(updated, ProductImages, id);
 
   if (changes.variantId) {
-    await checkImageVariant(db, productId, changes.variantId);
+    await checkImageVariant({ productId, variantId: changes.variantId });
   }
 
   return { id };

@@ -1,10 +1,11 @@
-import { and, eq, type DbContext } from '@tradk/db';
+import { and, columnsOf, type DbContext, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { checkQuantity, nextSortOrder } from '../cartItems.js';
-import { checkVariantInCart } from '../cartProblems.js';
+import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
+import { checkVariantInCart } from '../internal/checkVariantInCart.js';
+import { touchUnquotedCart } from '../internal/touchCart.js';
 import { CartItems } from '../tables/index.js';
-import { touchUnquotedCart } from '../touchCart.js';
+import { checkQuantity } from '../utils/quantity.js';
 
 export interface NewCartItem {
   cartId: string;
@@ -23,12 +24,12 @@ export const addCartItem = defineAction(async ({ db }, params: NewCartItem) => {
   const { cartId, variantId, quantity = 1, separate = false } = params;
 
   checkQuantity(quantity);
-  await touchUnquotedCart(db, cartId);
+  await touchUnquotedCart(cartId);
 
   const increased = separate ? undefined : await increaseItem(db, { cartId, variantId, quantity });
   const item = increased ?? (await insertItem(db, { cartId, variantId, quantity, separate }));
 
-  await checkVariantInCart(db, cartId, variantId);
+  await checkVariantInCart({ cartId, variantId });
 
   return item;
 });
@@ -61,7 +62,7 @@ async function increaseItem(db: DbContext, added: Omit<Item, 'separate'>): Promi
 async function insertItem(db: DbContext, values: Item): Promise<{ id: string }> {
   const [item] = await db
     .insert(CartItems)
-    .values({ ...values, sortOrder: await nextSortOrder(db, values.cartId) })
+    .values({ ...values, sortOrder: await nextSortOrder({ table: CartItems, where: eq(columnsOf(CartItems).cartId, values.cartId) }) })
     .returning((t) => ({ id: t.id }));
 
   return item!;

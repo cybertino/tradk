@@ -1,4 +1,4 @@
-export { defineAction, type Action, type AnyAction } from './action.js';
+export { defineAction, type Action, type ActionArgs, type AnyAction } from './action.js';
 export { ActionError } from './actionError.js';
 export type { ConstraintErrorCode } from './constraintErrors.js';
 export type { ActionContext } from './context.js';

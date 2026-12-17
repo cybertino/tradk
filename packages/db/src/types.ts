@@ -79,8 +79,39 @@ type OptionalInsertKeys<TColumns extends TableColumns> = Exclude<
 export type InferSelectModel<T extends AnyTable> = {
   [K in keyof ColumnsOf<T>]: ColumnsOf<T>[K] extends AnyColumn
     ? InferColumnSelect<ColumnsOf<T>[K]>
-    : { [F in keyof ColumnsOf<T>[K]]: InferColumnSelect<ColumnsOf<T>[K][F]> };
-};
+    : InferGroupSelect<ColumnsOf<T>[K]>;
+} & RowFrom<T['_']['name']>;
+
+type InferGroupSelect<G> = { [F in keyof G]: G[F] extends AnyColumn ? InferColumnSelect<G[F]> : never };
+
+/**
+ * Marks a row with its table's name, in types only: rows never have this
+ * field. It's how an app's types add the plugins' columns, see `WithPluginColumns`.
+ */
+export interface RowFrom<TName extends string> {
+  readonly '~table'?: TName;
+}
+
+/**
+ * `T` with the plugins' columns in every row it has, also nested ones: what a
+ * core's code returns, as the app gets it. `G` has the columns by the table's
+ * database name: `{ customers: { loyalty: { points } } }`.
+ */
+export type WithPluginColumns<T, G> = T extends Primitive | Date | Uint8Array
+  ? T
+  : T extends readonly (infer E)[]
+    ? WithPluginColumns<E, G>[]
+    : T extends object
+      ? { [K in keyof T]: WithPluginColumns<T[K], G> } & PluginValues<T, G>
+      : T;
+
+type Primitive = string | number | bigint | boolean | symbol | null | undefined;
+
+type PluginValues<T, G> = T extends RowFrom<infer TName>
+  ? TName extends keyof G
+    ? { [K in keyof G[TName]]: InferGroupSelect<G[TName][K]> }
+    : {}
+  : {};
 
 /** Values for a column, or for any of a group's: they're all optional. */
 type InferWrite<C> = C extends AnyColumn

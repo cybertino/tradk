@@ -4,7 +4,7 @@ import { createClient } from '@tradk/api';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 
-import { createTestAdmin, routes } from '../../shop-api/test/helpers/testAdmin.js';
+import { createTestAdmin, routes } from './helpers/testAdmin.js';
 import { createShopAdmin } from '../src/react.js';
 
 const admin = await createTestAdmin();

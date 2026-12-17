@@ -10,17 +10,23 @@ export interface ActionExtension<A extends AnyAction = any, TInput = any, TData 
   /** The data the app can give the plugin, by the plugin's key, in the second argument. */
   input?: Schema<TInput, TData>;
   /**
-   * Runs after the action, in its transaction. What it returns is added to
-   * the action's result under the plugin's key. `data` is missing when the
-   * app gave none, and always when another action called this one.
+   * Runs before the action, in its transaction: e.g. to refuse it by
+   * throwing, which undoes everything. It can't change the action's input.
+   * `data` is missing when the app gave none, and always when another action
+   * called this one.
    */
-  after(
+  before?(context: ActionContext, args: { input: ActionInput<A>; data: TData | undefined }): Promise<void> | void;
+  /**
+   * Runs after the action, in its transaction. What it returns is added to
+   * the action's result under the plugin's key. `data` is as for `before`.
+   */
+  after?(
     context: ActionContext,
     args: { input: ActionInput<A>; result: ActionResult<A>; data: TData | undefined },
   ): Promise<TAdded> | TAdded;
 }
 
-/** Describes what a plugin adds to `action`, which gives `after` its types. */
+/** Describes what a plugin adds to `action`, which gives `before` and `after` their types. */
 export function extendAction<A extends AnyAction, TInput = never, TData = never, TAdded = void>(
   _action: A,
   extension: ActionExtension<A, TInput, TData, TAdded>,
@@ -59,7 +65,7 @@ export type Plugin<C extends Core = any, D extends PluginDefinition<C> = PluginD
  *     extend: {
  *       tables: { Orders: OrderDelivery },
  *       actions: {
- *         createOrder: extendAction(core.actions.createOrder, { input: DeliveryInput, after: ... }),
+ *         createOrder: extendAction(core.actions.createOrder, { input: DeliveryInput, before: ..., after: ... }),
  *       },
  *     },
  *   }));

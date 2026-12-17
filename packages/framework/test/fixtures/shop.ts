@@ -1,4 +1,4 @@
-import { defineMigration, randomUuid, string, Table, uuid } from '@tradk/db';
+import { defineMigration, eq, randomUuid, string, Table, uuid } from '@tradk/db';
 
 import { defineAction, defineCore } from '../../src/index.js';
 import { testMigrations } from './migrations.js';
@@ -12,6 +12,16 @@ export const createOrder = defineAction(async ({ db }, order: { customer: string
   const [created] = await db.insert(Orders).values(order).returning();
 
   return { id: created!.id };
+});
+
+/** Reads the core's table: the app gets the plugins' columns too. */
+export const getOrder = defineAction(async ({ db }, id: string) => {
+  const order = await db
+    .query(Orders)
+    .where((o) => eq(o.id, id))
+    .first();
+
+  return { order, found: order !== undefined };
 });
 
 /** Calls another action, which plugins extend. */
@@ -44,7 +54,7 @@ const createTables = defineMigration({
 const shop = defineCore({
   name: 'shop',
   tables: { Orders },
-  actions: { createOrder, checkout },
+  actions: { createOrder, getOrder, checkout },
   migrations: testMigrations('@test/shop', [createTables]),
 });
 

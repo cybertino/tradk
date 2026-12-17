@@ -1,6 +1,6 @@
 import { Table, integer, many, randomUuid, uuid, string, text } from '@tradk/db';
 
-import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { FacetValues } from './facetValues.table.js';
 
 /** A property of products, e.g. "Color": filters the catalog, and can tell a product's variants apart. */

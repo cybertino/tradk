@@ -1,6 +1,6 @@
 import { Table, many, one, randomUuid, serial, string, uuid } from '@tradk/db';
 
-import { createdAt, updatedAt } from '../../../shared/timestamps.js';
+import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { LineItems, Quotes } from '../../quotes/tables/index.js';
 
 export type OrderStatus = 'open' | 'completed' | 'cancelled';

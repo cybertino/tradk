@@ -1,5 +1,5 @@
 import { Button, ConfirmButton, ErrorMessage, formatMoney, useAction, useForm } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import { type ComponentType, useState } from 'react';
 
 import type { BaseProduct, BaseVariant, BaseVariantChanges, VariantFormSectionProps } from './products.types.js';
@@ -7,7 +7,7 @@ import { VariantForm } from './VariantForm.js';
 
 export interface VariantListProps {
   product: BaseProduct;
-  routes: AdminRoutes;
+  routes: ShopAdminRoutes;
   FormSection: ComponentType<VariantFormSectionProps<BaseVariant, BaseVariantChanges>>;
 }
 
@@ -66,7 +66,7 @@ export function VariantList({ product, routes, FormSection }: VariantListProps) 
 interface VariantRowProps {
   product: BaseProduct;
   variant: BaseVariant;
-  routes: AdminRoutes;
+  routes: ShopAdminRoutes;
   onEdit(): void;
   /** `undefined` when the last attempt worked. */
   onError(message: string | undefined): void;

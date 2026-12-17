@@ -1,4 +1,4 @@
-import type { AnyTableExtension, AppTableClass, ExtensionColumns } from '@tradk/db';
+import type { AnyTableExtension, AppTableClass, ExtensionColumns, WithPluginColumns } from '@tradk/db';
 
 import type { ActionInput, ActionResult, AnyAction } from './action.js';
 import type { Core } from './core.js';
@@ -66,16 +66,30 @@ export type PluginResults<P extends Plugins, K> = {
 
 type WithResults<R, TAdded> = IsEmpty<TAdded> extends true ? R : [R] extends [void] ? TAdded : R & TAdded;
 
+/**
+ * What the app gets from an action: the rows it returns have the plugins'
+ * columns (`G`), as the actions read the app's tables.
+ */
+type AppResult<A extends AnyAction, TResults, G> = WithResults<
+  IsEmpty<G> extends true ? ActionResult<A> : WithPluginColumns<ActionResult<A>, G>,
+  TResults
+>;
+
 /** An action as the app calls it. One without input takes `undefined` before the plugins' data. */
-export type AppAction<A extends AnyAction, TInputs, TResults> =
+export type AppAction<A extends AnyAction, TInputs, TResults, G = {}> =
   IsEmpty<TInputs> extends true
-    ? (...args: Parameters<A>) => Promise<WithResults<ActionResult<A>, TResults>>
+    ? (...args: Parameters<A>) => Promise<AppResult<A, TResults, G>>
     : Parameters<A> extends []
-      ? (input?: undefined, data?: TInputs) => Promise<WithResults<ActionResult<A>, TResults>>
-      : (input: ActionInput<A>, data?: TInputs) => Promise<WithResults<ActionResult<A>, TResults>>;
+      ? (input?: undefined, data?: TInputs) => Promise<AppResult<A, TResults, G>>
+      : (input: ActionInput<A>, data?: TInputs) => Promise<AppResult<A, TResults, G>>;
 
 export type AppActions<C extends Core, P extends Plugins> = {
-  [K in keyof C['actions']]: AppAction<C['actions'][K], PluginInputs<P, K>, PluginResults<P, K>>;
+  [K in keyof C['actions']]: AppAction<
+    C['actions'][K],
+    PluginInputs<P, K>,
+    PluginResults<P, K>,
+    AllPluginColumns<C, P>
+  >;
 };
 
 // ---------------------------------------------------------------------------

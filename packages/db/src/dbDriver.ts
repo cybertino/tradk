@@ -1,5 +1,5 @@
 import type { CompiledQuery, Kysely } from 'kysely';
-import { DbContext } from './dbContext.js';
+import { DbContext, type TableReplacements } from './dbContext.js';
 import type { Dialect } from './dialect.js';
 import { extensionColumnName, snakeCase } from './internal/databaseNames.js';
 import {
@@ -101,9 +101,14 @@ export abstract class DbDriver {
     this.executor = undefined;
   }
 
-  /** A context for queries (`db.query(...)`, `db.insert(...)`, ...). */
-  createContext(): DbContext {
-    return new DbContext(this.connected(), this.dialect);
+  /**
+   * A context for queries (`db.query(...)`, `db.insert(...)`, ...). In it,
+   * each of the `tables` stands for another: an app's tables for its core's,
+   * so the core's queries read and return the plugins' columns too. The
+   * types stay the core's.
+   */
+  createContext(tables?: TableReplacements): DbContext {
+    return new DbContext(this.connected(), this.dialect, tables);
   }
 
   // -------------------------------------------------------------------------

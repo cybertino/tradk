@@ -1,0 +1,19 @@
+import { eq } from '@tradk/db';
+import { defineAction } from '@tradk/framework';
+
+import { found } from '../../../shared/utils/found.js';
+import { Products } from '../tables/index.js';
+
+/** With its variants, and its options with all values there are. */
+export const getProduct = defineAction(async ({ db }, id: string) => {
+  const product = await db
+    .query(Products)
+    .where((t) => eq(t.id, id))
+    .with({
+      variants: { with: { optionValues: true } },
+      options: { with: { facet: { with: { values: true } } } },
+    })
+    .first();
+
+  return found(product, Products, id);
+});

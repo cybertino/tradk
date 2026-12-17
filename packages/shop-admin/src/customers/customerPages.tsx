@@ -8,7 +8,7 @@ import {
   type SectionSlot,
   type Slot,
 } from '@tradk/admin-react';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import type { ComponentType, FormEvent } from 'react';
 
 import type { AnyAdminRoutes } from '../shared/contract.js';
@@ -23,7 +23,7 @@ const PATH = '/customers';
 /** The pages about customers, for the app's contract: its plugins' columns are in the components' props. */
 export function customerPages<R extends AnyAdminRoutes>(appRoutes: R): CustomerPages<R> {
   // Inside, only the shop's own fields matter
-  const routes = appRoutes as unknown as AdminRoutes;
+  const routes = appRoutes as unknown as ShopAdminRoutes;
 
   const CustomerCard = defineSlot('CustomerCard', DefaultCustomerCard);
 
@@ -64,7 +64,7 @@ export function customerPages<R extends AnyAdminRoutes>(appRoutes: R): CustomerP
 
 interface CustomerDetailProps {
   customer: BaseCustomer;
-  routes: AdminRoutes;
+  routes: ShopAdminRoutes;
   FormSection: ComponentType<CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>>;
 }
 

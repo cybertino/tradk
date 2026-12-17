@@ -1,14 +1,14 @@
 import { eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { shopError } from '../../../shared/shopError.js';
-import { SORT_ORDER_STEP } from '../../../shared/sortOrder.js';
-import { cartContents } from '../../carts/cartContents.js';
-import { checkProblem } from '../../carts/cartProblems.js';
+import { shopError } from '../../../shared/utils/shopError.js';
+import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
+import { cartContents } from '../../carts/internal/cartContents.js';
+import { touchUnquotedCart } from '../../carts/internal/touchCart.js';
 import { CartItems } from '../../carts/tables/index.js';
-import { touchUnquotedCart } from '../../carts/touchCart.js';
-import { normalizedEmail } from '../../customers/normalizedEmail.js';
-import { lockVariants } from '../../products/lockVariants.js';
+import { checkProblem } from '../../carts/utils/cartProblems.js';
+import { normalizedEmail } from '../../customers/utils/normalizedEmail.js';
+import { lockVariants } from '../../products/internal/lockVariants.js';
 import { LineItems, Quotes, type LineItemKind } from '../tables/index.js';
 
 const DEFAULT_MINUTES = 30;
@@ -59,10 +59,10 @@ export const createQuoteFromCart = defineAction(async ({ db }, params: NewCartQu
   checkExpiry(expiresAt);
   charges.forEach(checkCharge);
 
-  await touchUnquotedCart(db, cartId);
+  await touchUnquotedCart(cartId);
   await lockCartVariants(db, cartId);
 
-  const cart = await cartContents(db, cartId);
+  const cart = await cartContents(cartId);
 
   checkItems(cart);
 
@@ -136,7 +136,7 @@ async function lockCartVariants(db: DbContext, cartId: string): Promise<void> {
     .query(CartItems)
     .where((t) => eq(t.cartId, cartId));
 
-  await lockVariants(db, items.map((item) => item.variantId));
+  await lockVariants(items.map((item) => item.variantId));
 }
 
 function productItem(item: Cart['items'][number]) {

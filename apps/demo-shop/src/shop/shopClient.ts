@@ -1,8 +1,8 @@
 import { createClient } from '@tradk/api';
 
-import { appRoutes } from '../contract/app';
+import { shopRoutes } from '../contract/shop';
 
-export const shopClient = createClient(appRoutes, '/api/shop');
+export const shopClient = createClient(shopRoutes, '/api/shop');
 
 /** A call's data, or throws its error: what TanStack Query expects. */
 export async function dataOf<R extends readonly [unknown, unknown]>(call: Promise<R>): Promise<Exclude<R[0], undefined>> {

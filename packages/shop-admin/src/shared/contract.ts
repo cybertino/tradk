@@ -1,10 +1,10 @@
 import type { PluginFormSectionProps, PluginSectionProps } from '@tradk/admin-react';
 import type { RequestOf, Route } from '@tradk/api';
-import type { AdminRoutes } from '@tradk/shop-api/admin';
+import type { ShopAdminRoutes } from '../routes.js';
 import type { ComponentType } from 'react';
 
 /** The app's contract: the shop's routes, whatever its plugins are. */
-export type AnyAdminRoutes = { [K in keyof AdminRoutes]: Route };
+export type AnyAdminRoutes = { [K in keyof ShopAdminRoutes]: Route };
 
 /** What a route takes as its body. */
 export type BodyOf<R extends Route> = RequestOf<R> extends { body?: infer B } ? NonNullable<B> : never;

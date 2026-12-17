@@ -43,6 +43,8 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
 
   private readonly installed: InstalledPlugin[];
   private readonly extensions: Map<AnyAction, InstalledExtension[]>;
+  /** The app's tables in place of the core's, in the actions' queries. */
+  private readonly appTables: Map<AnyTableClass, AnyTableClass>;
 
   /** @internal Use `createTradk()`. */
   constructor(private readonly options: TradkOptions<C, P>) {
@@ -54,6 +56,7 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
     checkPlugins(core, this.installed);
 
     this.tables = appTables(core, this.installed) as AppTables<C, P>;
+    this.appTables = replacedTables(core.tables, this.tables);
     this.extensions = actionExtensions(core, this.installed);
     this.actions = core.actions as AppActions<C, P>;
     this.plugins = ownParts(this.installed) as AppPlugins<P>;
@@ -86,7 +89,7 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
   /** Runs `fn` in a context, which the actions it calls (and awaits) use. */
   run<R>(fn: () => R): R {
     const execution = {
-      context: { db: this.options.db.createContext() },
+      context: { db: this.options.db.createContext(this.appTables) },
       extensionsOf: (action: AnyAction) => this.extensions.get(action) ?? [],
     };
 
@@ -146,6 +149,16 @@ function appTables(core: Core, plugins: InstalledPlugin[]): Record<string, AnyTa
   }
 
   return Object.keys(groups).length > 0 ? extendTables(core.tables, groups) : core.tables;
+}
+
+/** Each of the core's tables that has the plugins' columns in the app, and the app's. */
+function replacedTables(
+  core: Record<string, AnyTableClass>,
+  app: Record<string, AnyTableClass>,
+): Map<AnyTableClass, AnyTableClass> {
+  const replaced = Object.entries(core).filter(([name, model]) => app[name] !== model);
+
+  return new Map(replaced.map(([name, model]) => [model, app[name]!]));
 }
 
 function actionExtensions(core: Core, plugins: InstalledPlugin[]): Map<AnyAction, InstalledExtension[]> {

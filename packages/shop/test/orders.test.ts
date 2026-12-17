@@ -1,9 +1,9 @@
 import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { orderFromQuote } from '../src/features/orders/orderFromQuote.js';
-import { lockVariants } from '../src/features/products/lockVariants.js';
-import { lockQuote } from '../src/features/quotes/lockQuote.js';
+import { orderFromQuote } from '../src/features/orders/internal/orderFromQuote.js';
+import { lockVariants } from '../src/features/products/internal/lockVariants.js';
+import { lockQuote } from '../src/features/quotes/internal/lockQuote.js';
 import { CartItems, Orders, ProductVariants, Quotes } from '../src/index.js';
 import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
 
@@ -64,8 +64,7 @@ const expire = (id: string) =>
   shop.db.update(Quotes).set({ expiresAt: new Date(Date.now() - 1000) }).where((q) => eq(q.id, id));
 
 /** As when a payment arrives: whether the quote is active or not. */
-const orderPaid = (quoteId: string) =>
-  shop.db.transaction(async (db) => orderFromQuote(db, await lockQuote(db, quoteId)));
+const orderPaid = (quoteId: string) => shop.transaction(async () => orderFromQuote(await lockQuote(quoteId)));
 
 describe('placeOrder', () => {
   it("makes an order with the quote's items", async () => {
@@ -190,8 +189,8 @@ describe('an order placed as its quote expires', () => {
     let placed: Promise<unknown>;
 
     // The order starts in time, but has to wait for the variant until it's too late
-    await shop.db.transaction(async (db) => {
-      await lockVariants(db, [variantId]);
+    await shop.transaction(async () => {
+      await lockVariants([variantId]);
 
       placed = place(quoteId).catch((error: unknown) => error);
 

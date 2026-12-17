@@ -1,7 +1,7 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { renumbered } from '../../../shared/sortOrder.js';
+import { renumbered } from '../../../shared/utils/sortOrder.js';
 import { FacetValues } from '../tables/index.js';
 
 /** Puts a facet's values in the order of `ids`, which has all of them. */

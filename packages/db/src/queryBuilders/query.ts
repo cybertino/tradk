@@ -4,9 +4,10 @@ import type {
   AnyColumn,
   ColumnsOf,
   CompiledQuery,
-  InferSelectModel,
   InferSelection,
+  InferSelectModel,
   JoinNullableColumns,
+  RowFrom,
   SelectedFields,
 } from '../types.js';
 import type { SqlExpression } from '../sql.js';
@@ -124,7 +125,7 @@ type WrapRelation<R, TRow> = R extends { kind: 'many' }
  */
 export type InferModelResult<C extends AnyTableClass, TWith> = {
   [K in
-    | keyof ModelRow<C>
+    | Exclude<keyof ModelRow<C>, '~table'>
     | (keyof TWith & RelationKeys<Instance<C>>)]: K extends RelationKeys<
     Instance<C>
   >
@@ -142,7 +143,7 @@ export type InferModelResult<C extends AnyTableClass, TWith> = {
     : K extends keyof ModelRow<C>
       ? ModelRow<C>[K]
       : never;
-};
+} & RowFrom<C['tableName']>;
 
 /** The type of one result row. */
 export type QueryRow<

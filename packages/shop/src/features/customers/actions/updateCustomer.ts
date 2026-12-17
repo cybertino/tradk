@@ -1,9 +1,9 @@
 import { eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { found } from '../../../shared/found.js';
-import { normalizedEmail } from '../normalizedEmail.js';
+import { found } from '../../../shared/utils/found.js';
 import { Customers } from '../tables/index.js';
+import { normalizedEmail } from '../utils/normalizedEmail.js';
 import type { NewCustomer } from './createCustomer.js';
 
 export type CustomerChanges = NewCustomer & { id: string };

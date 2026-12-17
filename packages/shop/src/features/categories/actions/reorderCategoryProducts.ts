@@ -1,7 +1,7 @@
 import { and, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { renumbered } from '../../../shared/sortOrder.js';
+import { renumbered } from '../../../shared/utils/sortOrder.js';
 import { ProductCategories } from '../tables/index.js';
 
 export interface CategoryProductOrder {

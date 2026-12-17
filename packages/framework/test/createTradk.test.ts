@@ -2,7 +2,7 @@ import { eq, Table, TableExtension, integer, uuid, type RowOf } from '@tradk/db'
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { createTestDb, type TestDb } from '../../postgres/test/helpers/testDb.js';
-import { createTradk, defineCore, definePlugin, type Tradk } from '../src/index.js';
+import { createTradk, defineAction, defineCore, definePlugin, extendAction, type Tradk } from '../src/index.js';
 import delivery, { Shipments } from './fixtures/delivery.js';
 import { testMigrations } from './fixtures/migrations.js';
 import shop, { Orders, type Shop } from './fixtures/shop.js';
@@ -92,6 +92,80 @@ describe('an action extended by plugins', () => {
       // @ts-expect-error no plugin extends checkout
       await expect(tradk.actions.checkout({ customer: 'Ed' }, { delivery: {} })).rejects.toThrow('No plugin "delivery"');
     });
+  });
+});
+
+describe("an action that reads the core's tables", () => {
+  it("returns the plugins' columns", async () => {
+    const { id } = await tradk.run(() =>
+      tradk.actions.createOrder({ customer: 'Ed' }, { delivery: { deliveryDate: '2026-12-21' } }),
+    );
+
+    const { order, found } = await tradk.run(() => tradk.actions.getOrder(id));
+
+    expect(found).toBe(true);
+    expect(order).toEqual({ id, customer: 'Ed', delivery: { deliveryDate: '2026-12-21' }, yoyoDelivery: { zone: 0 } });
+    expectTypeOf(order!.delivery.deliveryDate).toEqualTypeOf<string | null>();
+    expectTypeOf(order!.yoyoDelivery.zone).toEqualTypeOf<number | null>();
+    expectTypeOf(found).toEqualTypeOf<boolean>();
+  });
+
+  it("returns only the core's columns to the core", async () => {
+    type CoreOrder = Awaited<ReturnType<typeof shop.actions.getOrder>>['order'];
+
+    expectTypeOf<CoreOrder>().toEqualTypeOf<RowOf<typeof Orders> | undefined>();
+  });
+});
+
+describe("a plugin's `before`", () => {
+  it('refuses the action before anything is saved', async () => {
+    const before = await testDb.db.query(Shipments);
+
+    const refused = tradk.run(() =>
+      tradk.actions.createOrder({ customer: 'Gil' }, { delivery: { deliveryDate: '2025-12-31' } }),
+    );
+
+    await expect(refused).rejects.toThrow('The delivery date has passed');
+    expect(await ordersOf('Gil')).toEqual([]);
+    expect(await testDb.db.query(Shipments)).toEqual(before);
+  });
+
+  it("runs for each plugin before the action, and `after` once it's done", async () => {
+    const calls: string[] = [];
+
+    const act = defineAction(async (_context, name: string) => {
+      calls.push(`action ${name}`);
+
+      return { done: true };
+    });
+
+    const core = defineCore({ name: 'calls', tables: {}, actions: { act } });
+
+    const logging = (key: string) =>
+      definePlugin((c: typeof core) => ({
+        name: key,
+
+        extend: {
+          actions: {
+            act: extendAction(c.actions.act, {
+              before: (_context, { input }) => void calls.push(`${key} before ${input}`),
+              after: (_context, { result }) => void calls.push(`${key} after ${result.done}`),
+            }),
+          },
+        },
+      }));
+
+    const app = createTradk({ db: testDb.driver, core, plugins: { first: logging('first'), second: logging('second') } });
+
+    expect(await app.run(() => app.actions.act('Ada'))).toEqual({ done: true });
+
+    expect(calls).toEqual([
+      'first before Ada',
+      'second before Ada',
+      'action Ada',
+      'first after true',
+      'second after true',
+    ]);
   });
 });
 

@@ -1,10 +1,11 @@
-import { columnsOf, eq, type DbContext } from '@tradk/db';
+import { columnsOf, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { shopError } from '../../../shared/shopError.js';
-import { sortOrderAfter } from '../../../shared/sortOrder.js';
-import { addOptionValues, findOptionValues, optionsKeyOf } from '../optionValues.js';
+import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
+import { shopError } from '../../../shared/utils/shopError.js';
+import { addOptionValues, findOptionValues } from '../internal/optionValues.js';
 import { ProductVariants } from '../tables/index.js';
+import { optionsKeyOf } from '../utils/optionsKey.js';
 
 export interface NewProductVariant {
   productId: string;
@@ -28,8 +29,8 @@ export const createProductVariant = defineAction(async ({ db }, params: NewProdu
   const { optionValueIds = [], ...columns } = params;
   const { productId, sku } = params;
 
-  const values = await findOptionValues(db, productId, optionValueIds);
-  const sortOrder = params.sortOrder ?? (await nextSortOrder(db, productId));
+  const values = await findOptionValues({ productId, ids: optionValueIds });
+  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: ProductVariants, where: eq(columnsOf(ProductVariants).productId, productId) }));
   const unique = columnsOf(ProductVariants);
 
   const [variant] = await db
@@ -45,17 +46,7 @@ export const createProductVariant = defineAction(async ({ db }, params: NewProdu
     );
   }
 
-  await addOptionValues(db, variant.id, values);
+  await addOptionValues({ variantId: variant.id, values });
 
   return variant;
 });
-
-async function nextSortOrder(db: DbContext, productId: string): Promise<number> {
-  const last = await db
-    .query(ProductVariants)
-    .where((variant) => eq(variant.productId, productId))
-    .orderBy((variant) => variant.sortOrder, 'desc')
-    .first();
-
-  return sortOrderAfter(last);
-}
