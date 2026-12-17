@@ -10,11 +10,13 @@ export interface NewCustomer {
   phone?: string | null;
 }
 
-export const createCustomer = defineAction(async ({ db }, params: NewCustomer) => {
-  const [customer] = await db
-    .insert(Customers)
-    .values({ ...params, email: normalizedEmail(params.email) })
-    .returning((t) => ({ id: t.id }));
+export const createCustomer = defineAction(
+  async ({ db }, params: NewCustomer) => {
+    const [customer] = await db
+      .insert(Customers)
+      .values({ ...params, email: normalizedEmail(params.email) })
+      .returning((t) => ({ id: t.id }));
 
-  return customer!;
-});
+    return customer!;
+  },
+);

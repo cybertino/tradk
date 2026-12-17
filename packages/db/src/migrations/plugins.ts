@@ -1,8 +1,26 @@
-import { extensionColumnName, extensionConstraintName, snakeCase } from '../internal/databaseNames.js';
+import {
+  extensionColumnName,
+  extensionConstraintName,
+  snakeCase,
+} from '../internal/databaseNames.js';
 import type { Migration } from '../migration.js';
-import { recordOperations, type MigrationOperation, type MigrationTableRef } from './operations.js';
-import { applyCoreOperation, applyOperation, replayMigration, type Schema, type SchemaTable } from './schema.js';
-import { orderMigrations, type PackageMigrations, type VersionedMigrations } from './sequence.js';
+import {
+  recordOperations,
+  type MigrationOperation,
+  type MigrationTableRef,
+} from './operations.js';
+import {
+  applyCoreOperation,
+  applyOperation,
+  replayMigration,
+  type Schema,
+  type SchemaTable,
+} from './schema.js';
+import {
+  orderMigrations,
+  type PackageMigrations,
+  type VersionedMigrations,
+} from './sequence.js';
 import type { AppliedMigration } from './tracking.js';
 
 /** What a plugin has in the database, as its applied migrations built it. */
@@ -41,8 +59,13 @@ export async function replayPlugin(
   return schema;
 }
 
-async function replayCoreMigration(schema: Schema, migration: Migration): Promise<void> {
-  for (const operation of await recordOperations(migration.up.bind(migration))) {
+async function replayCoreMigration(
+  schema: Schema,
+  migration: Migration,
+): Promise<void> {
+  for (const operation of await recordOperations(
+    migration.up.bind(migration),
+  )) {
     applyCoreOperation(schema, operation);
   }
 }
@@ -58,25 +81,43 @@ export async function pluginSchema(
 ): Promise<PluginSchema> {
   checkInstalled(plugin, applied);
 
-  const schema = await replayPlugin(core && onlyApplied(core, applied), onlyApplied(plugin, applied));
+  const schema = await replayPlugin(
+    core && onlyApplied(core, applied),
+    onlyApplied(plugin, applied),
+  );
   const tables = [...schema.values()];
 
   return {
     tables: tables.filter((table) => !table.coreTable),
-    extensions: tables.filter((table): table is ExtensionSchema => table.coreTable !== undefined),
+    extensions: tables.filter(
+      (table): table is ExtensionSchema => table.coreTable !== undefined,
+    ),
   };
 }
 
-function onlyApplied(pkg: PackageMigrations, applied: AppliedMigration[]): PackageMigrations {
+function onlyApplied(
+  pkg: PackageMigrations,
+  applied: AppliedMigration[],
+): PackageMigrations {
   const ids = appliedIds(pkg, applied);
 
-  return { ...pkg, migrations: pkg.migrations.filter((migration) => ids.includes(migration.id)) };
+  return {
+    ...pkg,
+    migrations: pkg.migrations.filter((migration) =>
+      ids.includes(migration.id),
+    ),
+  };
 }
 
 /** Fails if migrations were applied that the installed version doesn't have. */
-function checkInstalled(plugin: PackageMigrations, applied: AppliedMigration[]): void {
+function checkInstalled(
+  plugin: PackageMigrations,
+  applied: AppliedMigration[],
+): void {
   const installed = plugin.migrations.map((migration) => migration.id);
-  const missing = appliedIds(plugin, applied).filter((id) => !installed.includes(id));
+  const missing = appliedIds(plugin, applied).filter(
+    (id) => !installed.includes(id),
+  );
 
   if (missing.length === 0) return;
 
@@ -86,8 +127,13 @@ function checkInstalled(plugin: PackageMigrations, applied: AppliedMigration[]):
   );
 }
 
-function appliedIds(pkg: PackageMigrations, applied: AppliedMigration[]): string[] {
-  return applied.filter((migration) => migration.package === pkg.name).map((migration) => migration.id);
+function appliedIds(
+  pkg: PackageMigrations,
+  applied: AppliedMigration[],
+): string[] {
+  return applied
+    .filter((migration) => migration.package === pkg.name)
+    .map((migration) => migration.id);
 }
 
 // ---------------------------------------------------------------------------
@@ -112,7 +158,10 @@ export async function checkCoreTableChanges(
 
     try {
       await applyToCoreTables(schema, migration.up.bind(migration));
-      await applyToCoreTables(structuredClone(schema), migration.down?.bind(migration));
+      await applyToCoreTables(
+        structuredClone(schema),
+        migration.down?.bind(migration),
+      );
     } catch (error) {
       throw new Error(`${name}/${migration.id}: ${(error as Error).message}`);
     }
@@ -120,11 +169,18 @@ export async function checkCoreTableChanges(
 }
 
 /** Applies only the operations on the core's tables. */
-async function applyToCoreTables(schema: Schema, run: Migration['down']): Promise<void> {
+async function applyToCoreTables(
+  schema: Schema,
+  run: Migration['down'],
+): Promise<void> {
   if (!run) return;
 
   for (const operation of await recordOperations(run)) {
-    if ('table' in operation && typeof operation.table === 'object' && operation.kind !== 'createTable') {
+    if (
+      'table' in operation &&
+      typeof operation.table === 'object' &&
+      operation.kind !== 'createTable'
+    ) {
       applyOperation(schema, operation);
     }
   }
@@ -135,17 +191,19 @@ async function applyToCoreTables(schema: Schema, run: Migration['down']): Promis
 // ---------------------------------------------------------------------------
 
 /** Renames what a plugin added to one of the core's tables. The names are the final ones. */
-export function renameExtension(extension: ExtensionSchema, from: string, to: string): MigrationOperation[] {
+export function renameExtension(
+  extension: ExtensionSchema,
+  from: string,
+  to: string,
+): MigrationOperation[] {
   const table = extension.coreTable;
 
-  const columns = extension.columns.map(
-    ({ name }): MigrationOperation => ({
-      kind: 'renameColumn',
-      table,
-      from: extensionColumnName(from, name),
-      to: extensionColumnName(to, name),
-    }),
-  );
+  const columns = extension.columns.map(({ name }): MigrationOperation => ({
+    kind: 'renameColumn',
+    table,
+    from: extensionColumnName(from, name),
+    to: extensionColumnName(to, name),
+  }));
 
   const constraints = [...extension.unique, ...extension.foreignKeys].map(
     ({ name }): MigrationOperation => ({
@@ -164,20 +222,30 @@ export function renameExtension(extension: ExtensionSchema, from: string, to: st
  * tables doesn't matter, and nothing has to cascade: if something that isn't
  * the plugin's uses its tables or columns, the database refuses.
  */
-export function dropPlugin({ tables, extensions }: PluginSchema): MigrationOperation[] {
+export function dropPlugin({
+  tables,
+  extensions,
+}: PluginSchema): MigrationOperation[] {
   const foreignKeys = [...tables, ...extensions].flatMap((table) =>
-    table.foreignKeys.map(
-      ({ name }): MigrationOperation => ({ kind: 'dropForeignKey', table: refOf(table), name }),
-    ),
+    table.foreignKeys.map(({ name }): MigrationOperation => ({
+      kind: 'dropForeignKey',
+      table: refOf(table),
+      name,
+    })),
   );
 
   const columns = extensions.flatMap((extension) =>
-    extension.columns.map(
-      ({ name }): MigrationOperation => ({ kind: 'dropColumn', table: refOf(extension), name }),
-    ),
+    extension.columns.map(({ name }): MigrationOperation => ({
+      kind: 'dropColumn',
+      table: refOf(extension),
+      name,
+    })),
   );
 
-  const ownTables = tables.map(({ name }): MigrationOperation => ({ kind: 'dropTable', name }));
+  const ownTables = tables.map(({ name }): MigrationOperation => ({
+    kind: 'dropTable',
+    name,
+  }));
 
   return [...foreignKeys, ...columns, ...ownTables];
 }
@@ -187,8 +255,13 @@ function refOf(table: SchemaTable): MigrationTableRef {
 }
 
 /** The plugin with the app's key `key` (a core has no key). */
-export function pluginByKey(packages: PackageMigrations[], key: string): PackageMigrations {
-  const plugin = packages.find((pkg) => pkg.key !== undefined && snakeCase(pkg.key) === snakeCase(key));
+export function pluginByKey(
+  packages: PackageMigrations[],
+  key: string,
+): PackageMigrations {
+  const plugin = packages.find(
+    (pkg) => pkg.key !== undefined && snakeCase(pkg.key) === snakeCase(key),
+  );
 
   if (!plugin) {
     throw new Error(`No plugin has the key "${key}".`);

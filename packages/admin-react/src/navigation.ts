@@ -19,7 +19,10 @@ export function navigationOf(pages: Pages, currentPath: string): NavSection[] {
     if (nav) {
       const active = currentPath === path || currentPath.startsWith(`${path}/`);
 
-      sections.set(nav.section, [...(sections.get(nav.section) ?? []), { path, title: nav.title, active }]);
+      sections.set(nav.section, [
+        ...(sections.get(nav.section) ?? []),
+        { path, title: nav.title, active },
+      ]);
     }
   }
 

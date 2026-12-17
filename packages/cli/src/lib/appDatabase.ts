@@ -19,12 +19,21 @@ export interface AppDatabase {
 }
 
 /** Runs `fn` with the app's core and plugins, connected to the profile's database. */
-export async function withAppDatabase<R>(options: AppOptions, fn: (app: AppDatabase) => Promise<R>): Promise<R> {
+export async function withAppDatabase<R>(
+  options: AppOptions,
+  fn: (app: AppDatabase) => Promise<R>,
+): Promise<R> {
   const projectDir = resolve(options.cwd);
-  const config = loadCliConfig({ cwd: projectDir, profile: options.profile, set: options.set });
+  const config = loadCliConfig({
+    cwd: projectDir,
+    profile: options.profile,
+    set: options.set,
+  });
 
   if (!config.app) {
-    throw new Error(`\`app\` in ${CONFIG_FILE} is missing: the built file with createTradk(), e.g. \`app: dist/tradk.js\`.`);
+    throw new Error(
+      `\`app\` in ${CONFIG_FILE} is missing: the built file with createTradk(), e.g. \`app: dist/tradk.js\`.`,
+    );
   }
 
   const driver = await createDbDriver(projectDir, config);

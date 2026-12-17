@@ -6,15 +6,15 @@
 
 ## 1. Стек
 
-| Слой | Выбор | Почему |
-|---|---|---|
-| Runtime | Node.js + TypeScript, **ESM** | Отказ от CommonJS-наследия NestJS |
-| HTTP-фреймворк | **Fastify** | Без GraphQL/decorators/тяжёлого DI; plugin encapsulation как основа модульности; зрелость (OpenJS Foundation, LTS) |
-| ORM | **Drizzle** | Композируемая TS-схема — каждый модуль экспортирует свой кусок схемы как обычные объекты, без центрального файла (в отличие от Prisma) |
-| БД | **PostgreSQL** | Стандарт рынка РФ на 2026 (вытесняет MySQL) |
-| API наружу | **REST** | Не GraphQL |
-| API между модулями | Прямые вызовы через объединённое дерево `operations` (в рамках процесса), без сетевого RPC | Модули сливаются в единый `PlatformRuntime` |
-| Гибкие запросы с relations | Упрощённый JSON:API-подобный слой (`?with=`), поверх Drizzle relational query API | Ближе к PostgREST/Strapi, чем к GraphQL — без резолверов и SDL |
+| Слой                       | Выбор                                                                                      | Почему                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime                    | Node.js + TypeScript, **ESM**                                                              | Отказ от CommonJS-наследия NestJS                                                                                                      |
+| HTTP-фреймворк             | **Fastify**                                                                                | Без GraphQL/decorators/тяжёлого DI; plugin encapsulation как основа модульности; зрелость (OpenJS Foundation, LTS)                     |
+| ORM                        | **Drizzle**                                                                                | Композируемая TS-схема — каждый модуль экспортирует свой кусок схемы как обычные объекты, без центрального файла (в отличие от Prisma) |
+| БД                         | **PostgreSQL**                                                                             | Стандарт рынка РФ на 2026 (вытесняет MySQL)                                                                                            |
+| API наружу                 | **REST**                                                                                   | Не GraphQL                                                                                                                             |
+| API между модулями         | Прямые вызовы через объединённое дерево `operations` (в рамках процесса), без сетевого RPC | Модули сливаются в единый `PlatformRuntime`                                                                                            |
+| Гибкие запросы с relations | Упрощённый JSON:API-подобный слой (`?with=`), поверх Drizzle relational query API          | Ближе к PostgREST/Strapi, чем к GraphQL — без резолверов и SDL                                                                         |
 
 ---
 
@@ -55,7 +55,9 @@ export function sdekShipping(options: { apiKey: string }) {
 
     // Атомы — минимальные независимые функции
     atoms: {
-      fetchRates: async (ctx, order) => { /* ... */ },
+      fetchRates: async (ctx, order) => {
+        /* ... */
+      },
       applyMarkup: async (ctx, rate) => rate,
     },
 
@@ -70,21 +72,26 @@ export function sdekShipping(options: { apiKey: string }) {
     // REST-роуты (Fastify plugin encapsulation)
     routes: (fastify, ctx) => {
       fastify.post('/shipping/sdek/calculate', async (req, reply) => {
-        const result = await ctx.operations.calculateShipping(ctx, req.body.order);
+        const result = await ctx.operations.calculateShipping(
+          ctx,
+          req.body.order,
+        );
         return reply.send(result);
       });
     },
 
     // Хуки на события ядра
     hooks: {
-      onOrderFulfilled: async (ctx, order) => { /* ... */ },
+      onOrderFulfilled: async (ctx, order) => {
+        /* ... */
+      },
     },
 
     // Расширение чужих (core) сущностей — custom fields + queryable relations
     extendsEntity: {
       entity: 'Order',
       fields: z.object({ sdekTrackNumber: z.string().optional() }),
-      queryable: { relations: { sdekShipment: { /* ... */ } } },
+      queryable: { relations: { sdekShipment: {/* ... */} } },
     },
   };
 }

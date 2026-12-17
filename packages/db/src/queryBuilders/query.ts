@@ -96,8 +96,7 @@ type ModelRow<C extends AnyTableClass> = InferSelectModel<TableOf<C>>;
  */
 export type WithConfig<C extends AnyTableClass> = {
   [K in RelationKeys<Instance<C>>]?:
-    | true
-    | { with?: WithConfig<RelationTarget<Instance<C>[K]>> };
+    true | { with?: WithConfig<RelationTarget<Instance<C>[K]>> };
 };
 
 /**
@@ -124,11 +123,11 @@ type WrapRelation<R, TRow> = R extends { kind: 'many' }
  * because recursive types are only deferred inside those.
  */
 export type InferModelResult<C extends AnyTableClass, TWith> = {
-  [K in
-    | Exclude<keyof ModelRow<C>, '~table'>
-    | (keyof TWith & RelationKeys<Instance<C>>)]: K extends RelationKeys<
-    Instance<C>
-  >
+  [
+    K in
+      | Exclude<keyof ModelRow<C>, '~table'>
+      | (keyof TWith & RelationKeys<Instance<C>>)
+  ]: K extends RelationKeys<Instance<C>>
     ? WrapRelation<
         Instance<C>[K],
         InferModelResult<
@@ -166,8 +165,7 @@ type JoinType = 'inner' | 'left';
 
 /** A column, or a callback picking one from the query's tables. */
 type ColumnPick<TTables extends QueryTable[]> =
-  | AnyColumn
-  | ((...columns: ColumnArgs<TTables>) => AnyColumn);
+  AnyColumn | ((...columns: ColumnArgs<TTables>) => AnyColumn);
 
 // ---------------------------------------------------------------------------
 // Config
@@ -228,8 +226,7 @@ export class Query<
   TSelection extends SelectedFields | undefined = undefined,
   /** Relations to load; `undefined` until `.with()` is called. */
   TWith = undefined,
-> implements PromiseLike<QueryRow<TTables, TModel, TSelection, TWith>[]>
-{
+> implements PromiseLike<QueryRow<TTables, TModel, TSelection, TWith>[]> {
   /**
    * Type-only record of the builder's state, so e.g. a query with `.with()`
    * isn't accepted where `.select()` requires "no relations yet".
@@ -297,19 +294,23 @@ export class Query<
   /** Filters rows. Several `where()` calls are combined with AND. */
   where(
     condition:
-      | SqlExpression
-      | ((...columns: ColumnArgs<TTables>) => SqlExpression),
+      SqlExpression | ((...columns: ColumnArgs<TTables>) => SqlExpression),
   ): this {
     this.config.where.push(
       typeof condition === 'function'
-        ? (condition as (...c: unknown[]) => SqlExpression)(...this.columnArgs())
+        ? (condition as (...c: unknown[]) => SqlExpression)(
+            ...this.columnArgs(),
+          )
         : condition,
     );
     return this;
   }
 
   /** `orderBy((o) => o.createdAt, 'desc')` or `orderBy(column)`. */
-  orderBy(column: ColumnPick<TTables>, direction: OrderDirection = 'asc'): this {
+  orderBy(
+    column: ColumnPick<TTables>,
+    direction: OrderDirection = 'asc',
+  ): this {
     this.config.orderBy.push({ column: this.pick(column), direction });
     return this;
   }
@@ -341,7 +342,9 @@ export class Query<
   }
 
   /** Runs the query for one row: the first match, or `undefined`. */
-  async first(): Promise<QueryRow<TTables, TModel, TSelection, TWith> | undefined> {
+  async first(): Promise<
+    QueryRow<TTables, TModel, TSelection, TWith> | undefined
+  > {
     this.config.limit = 1;
     return (await this.execute())[0];
   }
@@ -356,14 +359,17 @@ export class Query<
     const rows = (await query.execute()) as Record<string, unknown>[];
 
     return rows.map(
-      (row) => this.decodeRow(fields, row) as QueryRow<TTables, TModel, TSelection, TWith>,
+      (row) =>
+        this.decodeRow(fields, row) as QueryRow<
+          TTables,
+          TModel,
+          TSelection,
+          TWith
+        >,
     );
   }
 
-  then<
-    TOk = QueryRow<TTables, TModel, TSelection, TWith>[],
-    TErr = never,
-  >(
+  then<TOk = QueryRow<TTables, TModel, TSelection, TWith>[], TErr = never>(
     onFulfilled?:
       | ((
           value: QueryRow<TTables, TModel, TSelection, TWith>[],
@@ -380,7 +386,9 @@ export class Query<
     return this.config.sources.map((s) => s.columns);
   }
 
-  private pick(column: AnyColumn | ((...columns: any[]) => AnyColumn)): AnyColumn {
+  private pick(
+    column: AnyColumn | ((...columns: any[]) => AnyColumn),
+  ): AnyColumn {
     return typeof column === 'function' ? column(...this.columnArgs()) : column;
   }
 
@@ -400,7 +408,10 @@ export class Query<
   }
 
   /** The row's fields, plus its relations when `.with()` was called. */
-  private decodeRow(fields: FlatField[], row: Record<string, unknown>): Record<string, unknown> {
+  private decodeRow(
+    fields: FlatField[],
+    row: Record<string, unknown>,
+  ): Record<string, unknown> {
     const result = buildRow(fields, row, this.runtime);
 
     if (!this.hasRelations()) {
@@ -409,7 +420,12 @@ export class Query<
 
     return {
       ...result,
-      ...decodeRelations(this.runtime, this.config.model!, this.config.with, row),
+      ...decodeRelations(
+        this.runtime,
+        this.config.model!,
+        this.config.with,
+        row,
+      ),
     };
   }
 
@@ -440,7 +456,8 @@ export class Query<
       sources.map((s) => s.table),
     );
 
-    const from = (s: SourceConfig) => tableSource(this.runtime.dialect, s.table, s.alias);
+    const from = (s: SourceConfig) =>
+      tableSource(this.runtime.dialect, s.table, s.alias);
 
     let query: any = this.runtime.executor.selectFrom(from(sources[0]!));
     for (const source of sources.slice(1)) {
@@ -466,14 +483,18 @@ export class Query<
       );
     }
     for (const item of orderBy) {
-      query = query.orderBy(kyselySql.ref(columnRef(item.column)), item.direction);
+      query = query.orderBy(
+        kyselySql.ref(columnRef(item.column)),
+        item.direction,
+      );
     }
     if (groupBy.length > 0) {
       query = query.groupBy(groupBy.map((c) => kyselySql.ref(columnRef(c))));
     }
     if (limit !== undefined) query = query.limit(limit);
     if (offset !== undefined) query = query.offset(offset);
-    if (this.config.lock) query = query.modifyEnd(kyselySql.raw(this.runtime.dialect.rowLock));
+    if (this.config.lock)
+      query = query.modifyEnd(kyselySql.raw(this.runtime.dialect.rowLock));
 
     return { query, fields };
   }
@@ -483,10 +504,7 @@ export class Query<
 export function createQuery<S extends TableSource>(
   runtime: DbRuntime,
   source: S,
-): Query<
-  [QueryTable<TableOf<S>, false>],
-  TableClassOf<S>
-> {
+): Query<[QueryTable<TableOf<S>, false>], TableClassOf<S>> {
   return new Query(runtime, {
     model: tableClassOf(source),
     sources: addSource([], toTable(source)),

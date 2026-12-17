@@ -53,7 +53,14 @@ export function relationSelections(
 
   return Object.entries(tree).map(([key, config]) => {
     const relation = relations[key]!;
-    const related = relatedRows(runtime, relation, key, nestedTree(config), alias, depth);
+    const related = relatedRows(
+      runtime,
+      relation,
+      key,
+      nestedTree(config),
+      alias,
+      depth,
+    );
 
     return wrapRelated(runtime, relation, related).as(key);
   });
@@ -93,7 +100,9 @@ function relatedRows(
   const query = runtime.executor
     .selectFrom(tableSource(runtime.dialect, target.table, alias))
     .select([
-      ...fields.map((field) => sql.ref(`${alias}.${field.column.name}`).as(field.alias)),
+      ...fields.map((field) =>
+        sql.ref(`${alias}.${field.column.name}`).as(field.alias),
+      ),
       ...nested,
     ]);
 
@@ -109,11 +118,16 @@ function relatedRows(
 }
 
 /** Sorts by the relation's `orderBy()` columns, then by primary key. */
-function orderRows(query: AnySelect, relation: ResolvedRelation, alias: string): AnySelect {
+function orderRows(
+  query: AnySelect,
+  relation: ResolvedRelation,
+  alias: string,
+): AnySelect {
   const { target, through, orderBy } = relation;
 
   const sorted = orderBy.reduce((ordered, { column, direction }) => {
-    const source = column.table === through?.table ? throughAliasOf(alias) : alias;
+    const source =
+      column.table === through?.table ? throughAliasOf(alias) : alias;
 
     return ordered.orderBy(sql.ref(`${source}.${column.name}`), direction);
   }, query);
@@ -144,8 +158,10 @@ function throughOuterRow(
   const throughAlias = throughAliasOf(alias);
 
   return query
-    .innerJoin(tableSource(runtime.dialect, through.table, throughAlias), (join) =>
-      join.on(columnsEqual(throughAlias, through.to, alias, relation.to)),
+    .innerJoin(
+      tableSource(runtime.dialect, through.table, throughAlias),
+      (join) =>
+        join.on(columnsEqual(throughAlias, through.to, alias, relation.to)),
     )
     .where(columnsEqual(throughAlias, through.from, outerAlias, relation.from));
 }
@@ -185,7 +201,9 @@ export function mergeWithTrees(tree: WithTree, added: WithTree): WithTree {
       continue;
     }
 
-    out[key] = { with: mergeWithTrees(nestedTree(current), nestedTree(config)) };
+    out[key] = {
+      with: mergeWithTrees(nestedTree(current), nestedTree(config)),
+    };
   }
 
   return out;
@@ -206,7 +224,12 @@ export function decodeRelations(
   const out: Record<string, unknown> = {};
 
   for (const [key, config] of Object.entries(tree)) {
-    out[key] = decodeRelated(runtime, relations[key]!, nestedTree(config), row[key]);
+    out[key] = decodeRelated(
+      runtime,
+      relations[key]!,
+      nestedTree(config),
+      row[key],
+    );
   }
 
   return out;
@@ -228,7 +251,12 @@ function decodeRelated(
     return null;
   }
 
-  return decodeJsonRow(runtime, relation, tree, value as Record<string, unknown>);
+  return decodeJsonRow(
+    runtime,
+    relation,
+    tree,
+    value as Record<string, unknown>,
+  );
 }
 
 /** One related row from JSON: each column decoded by its type, then its own relations. */
@@ -240,7 +268,9 @@ function decodeJsonRow(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
 
-  for (const { path, alias, column } of flattenFields(getTableColumns(relation.table))) {
+  for (const { path, alias, column } of flattenFields(
+    getTableColumns(relation.table),
+  )) {
     setPath(out, path, decodeJsonValue(column, json[alias], runtime));
   }
 

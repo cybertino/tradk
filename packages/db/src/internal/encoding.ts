@@ -1,7 +1,18 @@
 import { expressionBuilder } from 'kysely';
 import type { AnyColumn } from '../columnSchema.js';
-import { flattenFields, getPath, isColumn, setPath, type FlatField } from './fields.js';
-import { baseTable, getTableColumns, getTableName, type AnyTable } from '../tableSchema.js';
+import {
+  flattenFields,
+  getPath,
+  isColumn,
+  setPath,
+  type FlatField,
+} from './fields.js';
+import {
+  baseTable,
+  getTableColumns,
+  getTableName,
+  type AnyTable,
+} from '../tableSchema.js';
 import type { SelectedFields } from '../types.js';
 import type { SqlExpression } from '../sql.js';
 import type { Dialect } from '../dialect.js';
@@ -117,7 +128,11 @@ export function buildRow(
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const field of fields) {
-    setPath(result, field.path, decodeValue(field.column, row[field.alias], ctx));
+    setPath(
+      result,
+      field.path,
+      decodeValue(field.column, row[field.alias], ctx),
+    );
   }
   return result;
 }
@@ -190,7 +205,9 @@ function checkKeys(
     const column = Object.hasOwn(columns, key) ? columns[key] : undefined;
 
     if (column === undefined) {
-      throw new Error(`"${getTableName(table)}" has no column "${prefix}${key}".`);
+      throw new Error(
+        `"${getTableName(table)}" has no column "${prefix}${key}".`,
+      );
     }
 
     if (isColumn(column) || value === undefined) {
@@ -198,9 +215,16 @@ function checkKeys(
     }
 
     if (typeof value !== 'object' || value === null) {
-      throw new Error(`"${getTableName(table)}": "${prefix}${key}" must be an object with its columns.`);
+      throw new Error(
+        `"${getTableName(table)}": "${prefix}${key}" must be an object with its columns.`,
+      );
     }
 
-    checkKeys(table, column, value as Record<string, unknown>, `${prefix}${key}.`);
+    checkKeys(
+      table,
+      column,
+      value as Record<string, unknown>,
+      `${prefix}${key}.`,
+    );
   }
 }

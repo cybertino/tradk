@@ -1,4 +1,13 @@
-import { Table, index, integer, one, randomUuid, uuid, string, text } from '@tradk/db';
+import {
+  Table,
+  index,
+  integer,
+  one,
+  randomUuid,
+  uuid,
+  string,
+  text,
+} from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { ProductVariants } from './productVariants.table.js';
@@ -12,7 +21,9 @@ export class ProductImages extends Table('product_images') {
     .references(() => Products, { onDelete: 'cascade' });
 
   /** The variant it shows, if it isn't for the whole product. */
-  variantId = uuid().references(() => ProductVariants, { onDelete: 'set null' });
+  variantId = uuid().references(() => ProductVariants, {
+    onDelete: 'set null',
+  });
 
   url = text().notNull();
   alt = string();
@@ -24,9 +35,6 @@ export class ProductImages extends Table('product_images') {
   variant = one(() => ProductVariants, this.variantId);
 
   protected constraints() {
-    return [
-      index([this.productId, this.sortOrder]),
-      index(this.variantId),
-    ];
+    return [index([this.productId, this.sortOrder]), index(this.variantId)];
   }
 }

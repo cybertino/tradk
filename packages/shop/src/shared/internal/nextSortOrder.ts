@@ -1,10 +1,16 @@
-import { columnsOf, type AnyColumn, type AnyTableClass, type SqlExpression } from '@tradk/db';
+import {
+  columnsOf,
+  type AnyColumn,
+  type AnyTableClass,
+  type SqlExpression,
+} from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { sortOrderAfter } from '../utils/sortOrder.js';
 
 /** A table whose rows have a `sortOrder`. */
-type SortedTable = AnyTableClass & (abstract new () => { sortOrder: AnyColumn });
+type SortedTable = AnyTableClass &
+  (abstract new () => { sortOrder: AnyColumn });
 
 interface SortedList {
   table: SortedTable;
@@ -13,15 +19,19 @@ interface SortedList {
 }
 
 /** The `sortOrder` of a row added at the end of the list. */
-export const nextSortOrder = defineAction(async ({ db }, { table, where }: SortedList) => {
-  const query = db
-    .query(table)
-    .orderBy(columnsOf(table).sortOrder, 'desc')
-    .select(() => ({ sortOrder: columnsOf(table).sortOrder }));
+export const nextSortOrder = defineAction(
+  async ({ db }, { table, where }: SortedList) => {
+    const query = db
+      .query(table)
+      .orderBy(columnsOf(table).sortOrder, 'desc')
+      .select(() => ({ sortOrder: columnsOf(table).sortOrder }));
 
-  if (where) {
-    query.where(where);
-  }
+    if (where) {
+      query.where(where);
+    }
 
-  return sortOrderAfter((await query.first()) as { sortOrder: number } | undefined);
-});
+    return sortOrderAfter(
+      (await query.first()) as { sortOrder: number } | undefined,
+    );
+  },
+);

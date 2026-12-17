@@ -17,13 +17,20 @@ export interface NewCategory {
   sortOrder?: number;
 }
 
-export const createCategory = defineAction(async ({ db }, params: NewCategory) => {
-  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: Categories, where: childrenOf(params.parentId ?? null)(columnsOf(Categories)) }));
+export const createCategory = defineAction(
+  async ({ db }, params: NewCategory) => {
+    const sortOrder =
+      params.sortOrder ??
+      (await nextSortOrder({
+        table: Categories,
+        where: childrenOf(params.parentId ?? null)(columnsOf(Categories)),
+      }));
 
-  const [category] = await db
-    .insert(Categories)
-    .values({ ...params, sortOrder })
-    .returning((t) => ({ id: t.id }));
+    const [category] = await db
+      .insert(Categories)
+      .values({ ...params, sortOrder })
+      .returning((t) => ({ id: t.id }));
 
-  return category!;
-});
+    return category!;
+  },
+);

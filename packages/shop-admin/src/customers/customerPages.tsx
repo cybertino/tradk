@@ -16,20 +16,28 @@ import { FormActions } from '../shared/FormActions.js';
 import { listLocation, ListPage } from '../shared/ListPage.js';
 import { pluginFormSectionProps } from '../shared/pluginSections.js';
 import { DefaultCustomerCard } from './CustomerCard.js';
-import type { BaseCustomer, BaseCustomerChanges, CustomerFormSectionProps, CustomerPages } from './customers.types.js';
+import type {
+  BaseCustomer,
+  BaseCustomerChanges,
+  CustomerFormSectionProps,
+  CustomerPages,
+} from './customers.types.js';
 
 const PATH = '/customers';
 
 /** The pages about customers, for the app's contract: its plugins' columns are in the components' props. */
-export function customerPages<R extends AnyAdminRoutes>(appRoutes: R): CustomerPages<R> {
+export function customerPages<R extends AnyAdminRoutes>(
+  appRoutes: R,
+): CustomerPages<R> {
   // Inside, only the shop's own fields matter
   const routes = appRoutes as unknown as ShopAdminRoutes;
 
   const CustomerCard = defineSlot('CustomerCard', DefaultCustomerCard);
 
-  const CustomerFormSection = defineSectionSlot<CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>>(
-    'CustomerFormSection',
-    ({ customer, ...form }, key) => pluginFormSectionProps(customer, form, key),
+  const CustomerFormSection = defineSectionSlot<
+    CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>
+  >('CustomerFormSection', ({ customer, ...form }, key) =>
+    pluginFormSectionProps(customer, form, key),
   );
 
   const customerList = definePage({
@@ -53,24 +61,40 @@ export function customerPages<R extends AnyAdminRoutes>(appRoutes: R): CustomerP
     source: routes.getCustomer,
     input: ({ params }) => ({ params: { id: params.id! } }),
     transform: ({ data }) => ({ customer: data }),
-    component: ({ customer }) => <CustomerDetail customer={customer} routes={routes} FormSection={CustomerFormSection} />,
+    component: ({ customer }) => (
+      <CustomerDetail
+        customer={customer}
+        routes={routes}
+        FormSection={CustomerFormSection}
+      />
+    ),
   });
 
   return {
     pages: { customerList, customerDetail },
-    slots: { CustomerCard: CustomerCard as Slot, CustomerFormSection: CustomerFormSection as SectionSlot },
+    slots: {
+      CustomerCard: CustomerCard as Slot,
+      CustomerFormSection: CustomerFormSection as SectionSlot,
+    },
   };
 }
 
 interface CustomerDetailProps {
   customer: BaseCustomer;
   routes: ShopAdminRoutes;
-  FormSection: ComponentType<CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>>;
+  FormSection: ComponentType<
+    CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>
+  >;
 }
 
-function CustomerDetail({ customer, routes, FormSection }: CustomerDetailProps) {
+function CustomerDetail({
+  customer,
+  routes,
+  FormSection,
+}: CustomerDetailProps) {
   const { run, running } = useAction(routes.updateCustomer);
-  const { changes, change, changed, errors, fail, reset } = useForm<BaseCustomerChanges>();
+  const { changes, change, changed, errors, fail, reset } =
+    useForm<BaseCustomerChanges>();
   const values = { ...customer, ...changes };
 
   async function save(event: FormEvent): Promise<void> {
@@ -90,7 +114,12 @@ function CustomerDetail({ customer, routes, FormSection }: CustomerDetailProps) 
       <h1>{customer.name ?? customer.email ?? 'Customer'}</h1>
 
       <form className="tradk-form" onSubmit={save}>
-        <TextInput label="Name" value={values.name ?? ''} error={errors.fields.name} onChange={(name) => change({ name: name || null })} />
+        <TextInput
+          label="Name"
+          value={values.name ?? ''}
+          error={errors.fields.name}
+          onChange={(name) => change({ name: name || null })}
+        />
 
         <TextInput
           label="Email"
@@ -109,7 +138,11 @@ function CustomerDetail({ customer, routes, FormSection }: CustomerDetailProps) 
         />
 
         <FormSection customer={customer} changes={changes} onChange={change} />
-        <FormActions submit="Save" disabled={running || !changed} error={errors.form} />
+        <FormActions
+          submit="Save"
+          disabled={running || !changed}
+          error={errors.form}
+        />
       </form>
     </>
   );

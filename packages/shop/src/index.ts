@@ -18,7 +18,11 @@ export * from './features/facets/tables/index.js';
 export * from './features/orders/tables/index.js';
 export * from './features/products/tables/index.js';
 export * from './features/quotes/tables/index.js';
-export type { CartItemChanges, NewCart, NewCartItem } from './features/carts/actions/index.js';
+export type {
+  CartItemChanges,
+  NewCart,
+  NewCartItem,
+} from './features/carts/actions/index.js';
 export type { CartItemProblem } from './features/carts/utils/cartProblems.js';
 export type {
   CategoryChanges,
@@ -27,8 +31,16 @@ export type {
   CategoryProductOrder,
   NewCategory,
 } from './features/categories/actions/index.js';
-export type { CustomerChanges, NewCustomer } from './features/customers/actions/index.js';
-export type { FacetChanges, FacetValueChanges, NewFacet, NewFacetValue } from './features/facets/actions/index.js';
+export type {
+  CustomerChanges,
+  NewCustomer,
+} from './features/customers/actions/index.js';
+export type {
+  FacetChanges,
+  FacetValueChanges,
+  NewFacet,
+  NewFacetValue,
+} from './features/facets/actions/index.js';
 export type {
   NewProduct,
   NewProductImage,
@@ -38,7 +50,10 @@ export type {
   ProductVariantChanges,
 } from './features/products/actions/index.js';
 export type { ListOrdersQuery } from './features/orders/actions/index.js';
-export type { NewCartQuote, QuoteCharge } from './features/quotes/actions/index.js';
+export type {
+  NewCartQuote,
+  QuoteCharge,
+} from './features/quotes/actions/index.js';
 export type { ListQuery } from './shared/utils/paging.js';
 export type { ShopErrorCode } from './shared/utils/shopError.js';
 

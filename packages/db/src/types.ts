@@ -38,8 +38,7 @@ export type JoinNullableColumns<TColumns> = {
 
 /** Value type when writing: like select, but SQL expressions are allowed too. */
 export type InferColumnWrite<C extends AnyColumn> =
-  | InferColumnSelect<C>
-  | SqlExpression;
+  InferColumnSelect<C> | SqlExpression;
 
 // ---------------------------------------------------------------------------
 // Tables
@@ -82,7 +81,9 @@ export type InferSelectModel<T extends AnyTable> = {
     : InferGroupSelect<ColumnsOf<T>[K]>;
 } & RowFrom<T['_']['name']>;
 
-type InferGroupSelect<G> = { [F in keyof G]: G[F] extends AnyColumn ? InferColumnSelect<G[F]> : never };
+type InferGroupSelect<G> = {
+  [F in keyof G]: G[F] extends AnyColumn ? InferColumnSelect<G[F]> : never;
+};
 
 /**
  * Marks a row with its table's name, in types only: rows never have this
@@ -107,16 +108,19 @@ export type WithPluginColumns<T, G> = T extends Primitive | Date | Uint8Array
 
 type Primitive = string | number | bigint | boolean | symbol | null | undefined;
 
-type PluginValues<T, G> = T extends RowFrom<infer TName>
-  ? TName extends keyof G
-    ? { [K in keyof G[TName]]: InferGroupSelect<G[TName][K]> }
-    : {}
-  : {};
+type PluginValues<T, G> =
+  T extends RowFrom<infer TName>
+    ? TName extends keyof G
+      ? { [K in keyof G[TName]]: InferGroupSelect<G[TName][K]> }
+      : {}
+    : {};
 
 /** Values for a column, or for any of a group's: they're all optional. */
 type InferWrite<C> = C extends AnyColumn
   ? InferColumnWrite<C>
-  : { [F in keyof C]?: C[F] extends AnyColumn ? InferColumnWrite<C[F]> : never };
+  : {
+      [F in keyof C]?: C[F] extends AnyColumn ? InferColumnWrite<C[F]> : never;
+    };
 
 /** One row as passed to `insert().values()`. */
 export type InferInsertModel<T extends AnyTable> = {
@@ -147,11 +151,13 @@ type InferNewValue<C> = C extends AnyColumn
  * `notNull()` without a default are required, the rest optional.
  */
 export type InferNewRow<T extends AnyTable> = {
-  [K in Exclude<RequiredInsertKeys<ColumnsOf<T>>, GeneratedKeys<ColumnsOf<T>>>]: InferColumnSelect<
-    ColumnsOf<T>[K]
-  >;
+  [
+    K in Exclude<RequiredInsertKeys<ColumnsOf<T>>, GeneratedKeys<ColumnsOf<T>>>
+  ]: InferColumnSelect<ColumnsOf<T>[K]>;
 } & {
-  [K in Exclude<OptionalInsertKeys<ColumnsOf<T>>, GeneratedKeys<ColumnsOf<T>>>]?: InferNewValue<ColumnsOf<T>[K]>;
+  [
+    K in Exclude<OptionalInsertKeys<ColumnsOf<T>>, GeneratedKeys<ColumnsOf<T>>>
+  ]?: InferNewValue<ColumnsOf<T>[K]>;
 };
 
 /** Values passed to `update().set()`: any subset of the columns, also within a group. */

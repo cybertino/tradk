@@ -52,43 +52,56 @@ type Cart = Awaited<ReturnType<typeof cartContents>>;
  * expires or is cancelled, its items are kept in stock and the cart can't be
  * changed.
  */
-export const createQuoteFromCart = defineAction(async ({ db }, params: NewCartQuote) => {
-  const { cartId, total, charges = [], expiresAt = defaultExpiry(), email, ...details } = params;
-
-  checkCurrency(details.currency);
-  checkExpiry(expiresAt);
-  charges.forEach(checkCharge);
-
-  await touchUnquotedCart(cartId);
-  await lockCartVariants(db, cartId);
-
-  const cart = await cartContents(cartId);
-
-  checkItems(cart);
-
-  const items = [...cart.items.map(productItem), ...charges.map(chargeItem)];
-
-  checkTotal(total, items);
-
-  const [quote] = await db
-    .insert(Quotes)
-    .values({
-      ...details,
-      source: 'cart',
+export const createQuoteFromCart = defineAction(
+  async ({ db }, params: NewCartQuote) => {
+    const {
       cartId,
-      customerId: cart.customerId,
-      email: normalizedEmail(email),
       total,
-      expiresAt,
-    })
-    .returning((t) => ({ id: t.id }));
+      charges = [],
+      expiresAt = defaultExpiry(),
+      email,
+      ...details
+    } = params;
 
-  await db
-    .insert(LineItems)
-    .values(items.map((item, i) => ({ ...item, quoteId: quote!.id, sortOrder: (i + 1) * SORT_ORDER_STEP })));
+    checkCurrency(details.currency);
+    checkExpiry(expiresAt);
+    charges.forEach(checkCharge);
 
-  return { id: quote!.id, expiresAt };
-});
+    await touchUnquotedCart(cartId);
+    await lockCartVariants(db, cartId);
+
+    const cart = await cartContents(cartId);
+
+    checkItems(cart);
+
+    const items = [...cart.items.map(productItem), ...charges.map(chargeItem)];
+
+    checkTotal(total, items);
+
+    const [quote] = await db
+      .insert(Quotes)
+      .values({
+        ...details,
+        source: 'cart',
+        cartId,
+        customerId: cart.customerId,
+        email: normalizedEmail(email),
+        total,
+        expiresAt,
+      })
+      .returning((t) => ({ id: t.id }));
+
+    await db.insert(LineItems).values(
+      items.map((item, i) => ({
+        ...item,
+        quoteId: quote!.id,
+        sortOrder: (i + 1) * SORT_ORDER_STEP,
+      })),
+    );
+
+    return { id: quote!.id, expiresAt };
+  },
+);
 
 function defaultExpiry(): Date {
   return new Date(Date.now() + DEFAULT_MINUTES * 60_000);
@@ -96,7 +109,9 @@ function defaultExpiry(): Date {
 
 function checkCurrency(currency: string): void {
   if (!/^[A-Z]{3}$/.test(currency)) {
-    throw new Error(`The currency has to be a code like "EUR", not "${currency}".`);
+    throw new Error(
+      `The currency has to be a code like "EUR", not "${currency}".`,
+    );
   }
 }
 
@@ -109,13 +124,17 @@ function checkExpiry(expiresAt: Date): void {
 
 function checkCharge({ name, price }: QuoteCharge): void {
   if (!Number.isSafeInteger(price) || price < 0) {
-    throw new Error(`The price of "${name}" has to be a whole number from 0, not ${price}.`);
+    throw new Error(
+      `The price of "${name}" has to be a whole number from 0, not ${price}.`,
+    );
   }
 }
 
 function checkItems(cart: Cart): void {
   if (cart.items.length === 0) {
-    throw shopError('CART_EMPTY', `Cart "${cart.id}" is empty.`, { cartId: cart.id });
+    throw shopError('CART_EMPTY', `Cart "${cart.id}" is empty.`, {
+      cartId: cart.id,
+    });
   }
 
   for (const item of cart.items) {
@@ -127,14 +146,16 @@ function checkTotal(expected: number, items: { total: number }[]): void {
   const total = items.reduce((sum, item) => sum + item.total, 0);
 
   if (total !== expected) {
-    throw shopError('TOTAL_CHANGED', `The total is ${total} by now, not ${expected}.`, { total });
+    throw shopError(
+      'TOTAL_CHANGED',
+      `The total is ${total} by now, not ${expected}.`,
+      { total },
+    );
   }
 }
 
 async function lockCartVariants(db: DbContext, cartId: string): Promise<void> {
-  const items = await db
-    .query(CartItems)
-    .where((t) => eq(t.cartId, cartId));
+  const items = await db.query(CartItems).where((t) => eq(t.cartId, cartId));
 
   await lockVariants(items.map((item) => item.variantId));
 }

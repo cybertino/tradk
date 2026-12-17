@@ -12,11 +12,23 @@ interface CheckoutProps {
 }
 
 /** Orders without paying online, e.g. with cash on delivery. */
-export function Checkout({ cartId, total, onOrdered, onRefused }: CheckoutProps) {
+export function Checkout({
+  cartId,
+  total,
+  onOrdered,
+  onRefused,
+}: CheckoutProps) {
   const order = useMutation({
     mutationFn: async (form: FormData) => {
-      const body = { total, name: textOf(form, 'name'), email: textOf(form, 'email'), address: textOf(form, 'address') };
-      const quote = await dataOf(shopClient.createQuote({ params: { id: cartId }, body }));
+      const body = {
+        total,
+        name: textOf(form, 'name'),
+        email: textOf(form, 'email'),
+        address: textOf(form, 'address'),
+      };
+      const quote = await dataOf(
+        shopClient.createQuote({ params: { id: cartId }, body }),
+      );
 
       return dataOf(shopClient.placeOrder({ params: { id: quote.id } }));
     },

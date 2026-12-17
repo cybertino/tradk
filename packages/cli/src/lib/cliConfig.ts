@@ -29,7 +29,14 @@ import { parse } from 'yaml';
 export const CONFIG_FILE = 'tradk.yaml';
 
 /** Keys that hold secrets: only `${VAR}` references are allowed. */
-const SECRET_KEYS = new Set(['user', 'password', 'url', 'token', 'secret', 'apiKey']);
+const SECRET_KEYS = new Set([
+  'user',
+  'password',
+  'url',
+  'token',
+  'secret',
+  'apiKey',
+]);
 
 type Section = Record<string, unknown>;
 
@@ -62,10 +69,15 @@ export function loadCliConfig(options: LoadCliConfigOptions): CliConfig {
   const profile = options.profile ?? file.profile;
 
   if (!profile) {
-    throw new Error(`No profile: pass --profile or set \`profile\` in ${CONFIG_FILE}.`);
+    throw new Error(
+      `No profile: pass --profile or set \`profile\` in ${CONFIG_FILE}.`,
+    );
   }
 
-  const sections = mergeSections(file.defaults ?? {}, profileSections(file, profile));
+  const sections = mergeSections(
+    file.defaults ?? {},
+    profileSections(file, profile),
+  );
 
   checkSecrets(sections, profile);
 
@@ -73,7 +85,11 @@ export function loadCliConfig(options: LoadCliConfigOptions): CliConfig {
 
   loadEnvFile(options.cwd);
 
-  return { app: file.app, profile, sections: resolveVariables(sections, profile) };
+  return {
+    app: file.app,
+    profile,
+    sections: resolveVariables(sections, profile),
+  };
 }
 
 /** A section of the resolved profile; fails if the profile doesn't have it. */
@@ -81,7 +97,9 @@ export function configSection(config: CliConfig, name: string): Section {
   const section = config.sections[name];
 
   if (!section) {
-    throw new Error(`Profile "${config.profile}" in ${CONFIG_FILE} has no \`${name}\` section.`);
+    throw new Error(
+      `Profile "${config.profile}" in ${CONFIG_FILE} has no \`${name}\` section.`,
+    );
   }
 
   return section;
@@ -101,19 +119,26 @@ function readConfigFile(cwd: string): ConfigFile {
   const parsed = parse(readFileSync(path, 'utf8')) as unknown;
 
   if (parsed !== null && !isObject(parsed)) {
-    throw new Error(`${CONFIG_FILE} must be a mapping (app, profile, defaults, profiles).`);
+    throw new Error(
+      `${CONFIG_FILE} must be a mapping (app, profile, defaults, profiles).`,
+    );
   }
 
   return (parsed ?? {}) as ConfigFile;
 }
 
-function profileSections(file: ConfigFile, profile: string): Record<string, Section> {
+function profileSections(
+  file: ConfigFile,
+  profile: string,
+): Record<string, Section> {
   const sections = file.profiles?.[profile];
 
   if (!sections) {
     const known = Object.keys(file.profiles ?? {}).join(', ') || 'none';
 
-    throw new Error(`Profile "${profile}" isn't in ${CONFIG_FILE} (profiles: ${known}).`);
+    throw new Error(
+      `Profile "${profile}" isn't in ${CONFIG_FILE} (profiles: ${known}).`,
+    );
   }
 
   return sections;
@@ -126,7 +151,10 @@ function mergeSections(
 ): Record<string, Section> {
   const merged: Record<string, Section> = {};
 
-  for (const name of new Set([...Object.keys(defaults), ...Object.keys(profile)])) {
+  for (const name of new Set([
+    ...Object.keys(defaults),
+    ...Object.keys(profile),
+  ])) {
     merged[name] = { ...defaults[name], ...profile[name] };
   }
 
@@ -138,7 +166,10 @@ function mergeSections(
 // ---------------------------------------------------------------------------
 
 /** Secrets must come from the environment, never from the file itself. */
-function checkSecrets(sections: Record<string, Section>, profile: string): void {
+function checkSecrets(
+  sections: Record<string, Section>,
+  profile: string,
+): void {
   for (const [name, section] of Object.entries(sections)) {
     for (const [key, value] of Object.entries(section)) {
       if (!SECRET_KEYS.has(key) || isVariableReference(value)) continue;
@@ -156,7 +187,9 @@ function isVariableReference(value: unknown): boolean {
 }
 
 function envName(section: string, key: string): string {
-  return `TRADK_${section}_${key}`.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+  return `TRADK_${section}_${key}`
+    .replace(/([a-z])([A-Z])/g, '$1_$2')
+    .toUpperCase();
 }
 
 // ---------------------------------------------------------------------------
@@ -164,18 +197,30 @@ function envName(section: string, key: string): string {
 // ---------------------------------------------------------------------------
 
 /** `--set db.database=scratch`: a section key, not a secret (keeps them out of shell history). */
-function applyOverrides(sections: Record<string, Section>, overrides: string[]): void {
+function applyOverrides(
+  sections: Record<string, Section>,
+  overrides: string[],
+): void {
   for (const override of overrides) {
     const match = /^(\w+)\.(\w+)=(.*)$/.exec(override);
 
     if (!match) {
-      throw new Error(`--set ${override}: expected section.key=value, e.g. db.database=scratch.`);
+      throw new Error(
+        `--set ${override}: expected section.key=value, e.g. db.database=scratch.`,
+      );
     }
 
-    const [, name, key, value] = match as unknown as [string, string, string, string];
+    const [, name, key, value] = match as unknown as [
+      string,
+      string,
+      string,
+      string,
+    ];
 
     if (SECRET_KEYS.has(key)) {
-      throw new Error(`--set ${name}.${key}: secrets can't be passed on the command line; use .env.`);
+      throw new Error(
+        `--set ${name}.${key}: secrets can't be passed on the command line; use .env.`,
+      );
     }
 
     sections[name] = { ...sections[name], [key]: parseValue(value) };
@@ -186,7 +231,9 @@ function applyOverrides(sections: Record<string, Section>, overrides: string[]):
 function parseValue(value: string): unknown {
   const parsed = parse(value) as unknown;
 
-  return typeof parsed === 'number' || typeof parsed === 'boolean' ? parsed : value;
+  return typeof parsed === 'number' || typeof parsed === 'boolean'
+    ? parsed
+    : value;
 }
 
 // ---------------------------------------------------------------------------
@@ -200,7 +247,10 @@ function loadEnvFile(cwd: string): void {
   if (existsSync(path)) process.loadEnvFile(path);
 }
 
-function resolveVariables(sections: Record<string, Section>, profile: string): Record<string, Section> {
+function resolveVariables(
+  sections: Record<string, Section>,
+  profile: string,
+): Record<string, Section> {
   const resolved: Record<string, Section> = {};
 
   for (const [name, section] of Object.entries(sections)) {

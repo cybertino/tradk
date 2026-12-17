@@ -1,7 +1,18 @@
-import { Table, many, randomUuid, uuid, string, text, boolean } from '@tradk/db';
+import {
+  Table,
+  many,
+  randomUuid,
+  uuid,
+  string,
+  text,
+  boolean,
+} from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
-import { Categories, ProductCategories } from '../../categories/tables/index.js';
+import {
+  Categories,
+  ProductCategories,
+} from '../../categories/tables/index.js';
 import { FacetValues } from '../../facets/tables/index.js';
 import { ProductFacetValues } from './productFacetValues.table.js';
 import { ProductImages } from './productImages.table.js';

@@ -35,11 +35,19 @@ export function OrderActions({ order, routes }: OrderActionsProps) {
   return (
     <section className="tradk-section">
       <div className="tradk-actions">
-        <ConfirmButton confirm="Complete and take from stock" disabled={running} onConfirm={() => close(complete)}>
+        <ConfirmButton
+          confirm="Complete and take from stock"
+          disabled={running}
+          onConfirm={() => close(complete)}
+        >
           Complete order
         </ConfirmButton>
 
-        <ConfirmButton confirm="Yes, cancel the order" disabled={running} onConfirm={() => close(cancel)}>
+        <ConfirmButton
+          confirm="Yes, cancel the order"
+          disabled={running}
+          onConfirm={() => close(cancel)}
+        >
           Cancel order
         </ConfirmButton>
       </div>

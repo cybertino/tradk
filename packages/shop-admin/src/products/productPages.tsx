@@ -28,20 +28,24 @@ import type {
 const PATH = '/products';
 
 /** The pages about products, for the app's contract: its plugins' columns are in the components' props. */
-export function productPages<R extends AnyAdminRoutes>(appRoutes: R): ProductPages<R> {
+export function productPages<R extends AnyAdminRoutes>(
+  appRoutes: R,
+): ProductPages<R> {
   // Inside, only the shop's own fields matter
   const routes = appRoutes as unknown as ShopAdminRoutes;
 
   const ProductCard = defineSlot('ProductCard', DefaultProductCard);
 
-  const ProductFormSection = defineSectionSlot<ProductFormSectionProps<BaseProduct, BaseProductChanges>>(
-    'ProductFormSection',
-    ({ product, ...form }, key) => pluginFormSectionProps(product, form, key),
+  const ProductFormSection = defineSectionSlot<
+    ProductFormSectionProps<BaseProduct, BaseProductChanges>
+  >('ProductFormSection', ({ product, ...form }, key) =>
+    pluginFormSectionProps(product, form, key),
   );
 
-  const VariantFormSection = defineSectionSlot<VariantFormSectionProps<BaseVariant, BaseVariantChanges>>(
-    'VariantFormSection',
-    ({ variant, ...form }, key) => pluginFormSectionProps(variant, form, key),
+  const VariantFormSection = defineSectionSlot<
+    VariantFormSectionProps<BaseVariant, BaseVariantChanges>
+  >('VariantFormSection', ({ variant, ...form }, key) =>
+    pluginFormSectionProps(variant, form, key),
   );
 
   const productList = definePage({
@@ -52,7 +56,12 @@ export function productPages<R extends AnyAdminRoutes>(appRoutes: R): ProductPag
     transform: ({ data }, location) => ({ ...data, ...listLocation(location) }),
 
     component: ({ products, ...list }) => (
-      <ListPage title="Products" path={PATH} actions={<NewProductButton />} {...list}>
+      <ListPage
+        title="Products"
+        path={PATH}
+        actions={<NewProductButton />}
+        {...list}
+      >
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
@@ -64,7 +73,9 @@ export function productPages<R extends AnyAdminRoutes>(appRoutes: R): ProductPag
     path: `${PATH}/new`,
     source: routes.listFacets,
     transform: ({ data }) => data,
-    component: ({ facets }) => <ProductCreate facets={facets} route={routes.createProduct} />,
+    component: ({ facets }) => (
+      <ProductCreate facets={facets} route={routes.createProduct} />
+    ),
   });
 
   const productDetail = definePage({
@@ -72,7 +83,7 @@ export function productPages<R extends AnyAdminRoutes>(appRoutes: R): ProductPag
     source: routes.getProduct,
     input: ({ params }) => ({ params: { id: params.id! } }),
     transform: ({ data }) => ({ product: data }),
-    
+
     component: ({ product }) => (
       <ProductDetail
         product={product}

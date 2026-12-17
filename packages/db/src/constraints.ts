@@ -60,7 +60,8 @@ export class ForeignKey {
   ) {}
 }
 
-export type TableConstraint = PrimaryKey | Index | UniqueConstraint | ForeignKey;
+export type TableConstraint =
+  PrimaryKey | Index | UniqueConstraint | ForeignKey;
 
 // ---------------------------------------------------------------------------
 // Helpers for a table class's `constraints()` method

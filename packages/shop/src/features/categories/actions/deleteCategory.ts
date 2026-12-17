@@ -13,7 +13,10 @@ export const deleteCategory = defineAction(async ({ db }, id: string) => {
     .first();
 
   if (child) {
-    throw shopError('CATEGORY_NOT_EMPTY', `Category "${id}" has other categories in it, so it can't be deleted.`);
+    throw shopError(
+      'CATEGORY_NOT_EMPTY',
+      `Category "${id}" has other categories in it, so it can't be deleted.`,
+    );
   }
 
   const [deleted] = await db

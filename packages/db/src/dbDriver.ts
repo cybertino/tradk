@@ -15,8 +15,19 @@ import {
   type CompileContext,
   type MigrationOperation,
 } from './migrations/operations.js';
-import { coreRenames, followRenames, type CoreRename } from './migrations/coreRenames.js';
-import { checkCoreTableChanges, dropPlugin, pluginByKey, pluginSchema, renameExtension, type PluginSchema } from './migrations/plugins.js';
+import {
+  coreRenames,
+  followRenames,
+  type CoreRename,
+} from './migrations/coreRenames.js';
+import {
+  checkCoreTableChanges,
+  dropPlugin,
+  pluginByKey,
+  pluginSchema,
+  renameExtension,
+  type PluginSchema,
+} from './migrations/plugins.js';
 import {
   appliedMigrations,
   createNamespace,
@@ -120,11 +131,15 @@ export abstract class DbDriver {
    * with their native SQL. Nothing is run (except creating the tracking
    * table if it doesn't exist).
    */
-  async planMigrations(packages: PackageMigrations[]): Promise<PlannedMigration[]> {
+  async planMigrations(
+    packages: PackageMigrations[],
+  ): Promise<PlannedMigration[]> {
     const applied = await this.applied(packages);
     const pending = this.pending(packages, applied);
 
-    return Promise.all(pending.map((item) => this.plan(packages, applied, item, 'up')));
+    return Promise.all(
+      pending.map((item) => this.plan(packages, applied, item, 'up')),
+    );
   }
 
   /**
@@ -134,7 +149,9 @@ export abstract class DbDriver {
    * created before its first migration. All of them get the same `batch`,
    * so `revertMigrations()` can undo this run. Returns what was applied.
    */
-  async applyMigrations(packages: PackageMigrations[]): Promise<PlannedMigration[]> {
+  async applyMigrations(
+    packages: PackageMigrations[],
+  ): Promise<PlannedMigration[]> {
     const executor = this.connected();
     const applied = await this.applied(packages);
     const batch = nextBatch(applied);
@@ -153,7 +170,12 @@ export abstract class DbDriver {
 
       await executor.transaction().execute(async (trx) => {
         await runStatements(trx, planned.statements);
-        await recordApplied(this.tracking(trx), { package: item.package, namespace, migration: item.migration, batch });
+        await recordApplied(this.tracking(trx), {
+          package: item.package,
+          namespace,
+          migration: item.migration,
+          batch,
+        });
       });
 
       done.push(planned);
@@ -166,7 +188,9 @@ export abstract class DbDriver {
    * Reverts the last batch: everything the last `applyMigrations()`
    * run applied, newest first, using `down`. Returns what was reverted.
    */
-  async revertMigrations(packages: PackageMigrations[]): Promise<PlannedMigration[]> {
+  async revertMigrations(
+    packages: PackageMigrations[],
+  ): Promise<PlannedMigration[]> {
     const applied = await this.applied(packages);
     const last = lastBatch(applied);
 
@@ -182,7 +206,9 @@ export abstract class DbDriver {
    * using their `down`. Namespaces (schemas) are left in place: dropping
    * them is a deliberate step. Returns what was reverted.
    */
-  async dropMigrations(packages: PackageMigrations[]): Promise<PlannedMigration[]> {
+  async dropMigrations(
+    packages: PackageMigrations[],
+  ): Promise<PlannedMigration[]> {
     const applied = await this.applied(packages);
 
     return this.revert(packages, applied, this.inSequence(packages, applied));
@@ -196,9 +222,13 @@ export abstract class DbDriver {
    * The package that has the key `key` in the database, if any, and its
    * namespace: how to find a plugin that the app doesn't have anymore.
    */
-  async findPackage(key: string): Promise<{ name: string; namespace: string } | undefined> {
+  async findPackage(
+    key: string,
+  ): Promise<{ name: string; namespace: string } | undefined> {
     const applied = await this.applied([]);
-    const found = [...applied.values()].find(({ namespace }) => namespace === snakeCase(key));
+    const found = [...applied.values()].find(
+      ({ namespace }) => namespace === snakeCase(key),
+    );
 
     return found && { name: found.package, namespace: found.namespace };
   }
@@ -208,32 +238,56 @@ export abstract class DbDriver {
    * core's tables, in a transaction. `key` is its key in `packages`,
    * `previous` the one the database was created with.
    */
-  async renamePlugin(packages: PackageMigrations[], previous: string, key: string): Promise<void> {
+  async renamePlugin(
+    packages: PackageMigrations[],
+    previous: string,
+    key: string,
+  ): Promise<void> {
     const plugin = pluginByKey(packages, key);
     const applied = await this.applied([]);
 
     checkPreviousKey(plugin, appliedOf(plugin, applied), previous);
 
-    const { extensions } = await pluginSchema(coreOf(packages), plugin, [...applied.values()]);
+    const { extensions } = await pluginSchema(coreOf(packages), plugin, [
+      ...applied.values(),
+    ]);
 
-    await this.connected().transaction().execute(async (trx) => {
-      for (const extension of extensions) {
-        // Named in full already, so it's as if the core renamed them
-        const context = this.compileContext(packages, coreOf(packages)!.name);
+    await this.connected()
+      .transaction()
+      .execute(async (trx) => {
+        for (const extension of extensions) {
+          // Named in full already, so it's as if the core renamed them
+          const context = this.compileContext(packages, coreOf(packages)!.name);
 
-        await runOperations(trx, context, renameExtension(extension, previous, key));
-      }
+          await runOperations(
+            trx,
+            context,
+            renameExtension(extension, previous, key),
+          );
+        }
 
-      await renameNamespace(this.tracking(trx), snakeCase(previous), plugin.namespace);
-      await recordNamespace(this.tracking(trx), plugin.name, plugin.namespace);
-    });
+        await renameNamespace(
+          this.tracking(trx),
+          snakeCase(previous),
+          plugin.namespace,
+        );
+        await recordNamespace(
+          this.tracking(trx),
+          plugin.name,
+          plugin.namespace,
+        );
+      });
   }
 
   /** What `removePlugin()` would drop. */
-  async pluginContents(packages: PackageMigrations[], key: string): Promise<PluginContents> {
+  async pluginContents(
+    packages: PackageMigrations[],
+    key: string,
+  ): Promise<PluginContents> {
     const plugin = pluginByKey(packages, key);
     const { tables, extensions } = await this.pluginSchema(packages, plugin);
-    const nameOf = (namespace: string, table: string) => qualifiedRef(this.dialect.qualify(namespace, table));
+    const nameOf = (namespace: string, table: string) =>
+      qualifiedRef(this.dialect.qualify(namespace, table));
 
     return {
       tables: tables.map((table) => nameOf(plugin.namespace, table.name)),
@@ -241,7 +295,9 @@ export abstract class DbDriver {
       columns: extensions.flatMap(({ coreTable, columns }) => {
         const table = nameOf(coreOf(packages)!.namespace, coreTable);
 
-        return columns.map((column) => `${table}.${extensionColumnName(key, column.name)}`);
+        return columns.map(
+          (column) => `${table}.${extensionColumnName(key, column.name)}`,
+        );
       }),
     };
   }
@@ -251,18 +307,30 @@ export abstract class DbDriver {
    * namespace, and forgets its migrations, in a transaction. Fails if
    * something else in the database uses them.
    */
-  async removePlugin(packages: PackageMigrations[], key: string): Promise<void> {
+  async removePlugin(
+    packages: PackageMigrations[],
+    key: string,
+  ): Promise<void> {
     const plugin = pluginByKey(packages, key);
     const schema = await this.pluginSchema(packages, plugin);
 
-    await this.connected().transaction().execute(async (trx) => {
-      await runOperations(trx, this.compileContext(packages, plugin.name), dropPlugin(schema));
-      await dropNamespace(this.tracking(trx), plugin.namespace);
-      await forgetPackage(this.tracking(trx), plugin.name);
-    });
+    await this.connected()
+      .transaction()
+      .execute(async (trx) => {
+        await runOperations(
+          trx,
+          this.compileContext(packages, plugin.name),
+          dropPlugin(schema),
+        );
+        await dropNamespace(this.tracking(trx), plugin.namespace);
+        await forgetPackage(this.tracking(trx), plugin.name);
+      });
   }
 
-  private async pluginSchema(packages: PackageMigrations[], plugin: PackageMigrations): Promise<PluginSchema> {
+  private async pluginSchema(
+    packages: PackageMigrations[],
+    plugin: PackageMigrations,
+  ): Promise<PluginSchema> {
     const applied = await this.applied(packages);
 
     appliedOf(plugin, applied); // Fails if it has nothing
@@ -287,7 +355,9 @@ export abstract class DbDriver {
     return { executor, dialect: this.dialect };
   }
 
-  private buildMigrationSequence(packages: PackageMigrations[]): SequencedMigration[] {
+  private buildMigrationSequence(
+    packages: PackageMigrations[],
+  ): SequencedMigration[] {
     return buildMigrationSequence(packages);
   }
 
@@ -315,20 +385,29 @@ export abstract class DbDriver {
   }
 
   /** Not yet applied, in sequence order. */
-  private pending(packages: PackageMigrations[], applied: AppliedMap): SequencedMigration[] {
+  private pending(
+    packages: PackageMigrations[],
+    applied: AppliedMap,
+  ): SequencedMigration[] {
     return this.buildMigrationSequence(packages).filter(
       (item) => !applied.has(migrationKey(item.package, item.migration.id)),
     );
   }
 
   /** Already applied, in sequence order. */
-  private inSequence(packages: PackageMigrations[], applied: AppliedMap): SequencedMigration[] {
+  private inSequence(
+    packages: PackageMigrations[],
+    applied: AppliedMap,
+  ): SequencedMigration[] {
     return this.buildMigrationSequence(packages).filter((item) =>
       applied.has(migrationKey(item.package, item.migration.id)),
     );
   }
 
-  private batchOf(applied: AppliedMap, item: SequencedMigration): number | undefined {
+  private batchOf(
+    applied: AppliedMap,
+    item: SequencedMigration,
+  ): number | undefined {
     return applied.get(migrationKey(item.package, item.migration.id))?.batch;
   }
 
@@ -370,7 +449,9 @@ export abstract class DbDriver {
     const run = direction === 'up' ? item.migration.up : item.migration.down;
 
     if (!run) {
-      throw new Error(`${item.package}/${item.migration.id} has no down() and can't be reverted.`);
+      throw new Error(
+        `${item.package}/${item.migration.id} has no down() and can't be reverted.`,
+      );
     }
 
     const operations = await recordOperations(run.bind(item.migration));
@@ -382,7 +463,9 @@ export abstract class DbDriver {
       package: item.package,
       id: item.migration.id,
       version: item.migration.version,
-      statements: operations.map((operation) => compileOperation(context, followRenames(operation, renames))),
+      statements: operations.map((operation) =>
+        compileOperation(context, followRenames(operation, renames)),
+      ),
     };
   }
 
@@ -401,17 +484,25 @@ export abstract class DbDriver {
     if (!core || item.package === core.name) return [];
 
     const sequence = this.buildMigrationSequence(packages);
-    const position = sequence.findIndex(({ migration }) => migration === item.migration);
+    const position = sequence.findIndex(
+      ({ migration }) => migration === item.migration,
+    );
 
     const later = sequence
       .slice(position + 1)
-      .filter(({ package: name, migration }) => name === core.name && applied.has(migrationKey(name, migration.id)));
+      .filter(
+        ({ package: name, migration }) =>
+          name === core.name && applied.has(migrationKey(name, migration.id)),
+      );
 
     return coreRenames(later.map(({ migration }) => migration));
   }
 
   /** How operations of the package `name` become SQL. */
-  private compileContext(packages: PackageMigrations[], name: string): CompileContext {
+  private compileContext(
+    packages: PackageMigrations[],
+    name: string,
+  ): CompileContext {
     const { namespace, key } = packageNamed(packages, name);
 
     return {
@@ -425,31 +516,49 @@ export abstract class DbDriver {
 }
 
 /** The applied migrations of one package; fails if there are none. */
-function appliedOf(plugin: PackageMigrations, applied: AppliedMap): AppliedMigration[] {
-  const own = [...applied.values()].filter((migration) => migration.package === plugin.name);
+function appliedOf(
+  plugin: PackageMigrations,
+  applied: AppliedMap,
+): AppliedMigration[] {
+  const own = [...applied.values()].filter(
+    (migration) => migration.package === plugin.name,
+  );
 
   if (own.length === 0) {
-    throw new Error(`The database has nothing from ${plugin.name}: none of its migrations were applied.`);
+    throw new Error(
+      `The database has nothing from ${plugin.name}: none of its migrations were applied.`,
+    );
   }
 
   return own;
 }
 
 /** Fails unless the database was created with the key `previous`, and not the plugin's current one. */
-function checkPreviousKey(plugin: PackageMigrations, applied: AppliedMigration[], previous: string): void {
+function checkPreviousKey(
+  plugin: PackageMigrations,
+  applied: AppliedMigration[],
+  previous: string,
+): void {
   const { namespace } = applied[0]!;
 
   if (namespace === plugin.namespace) {
-    throw new Error(`Nothing to rename: ${plugin.name} already has the key "${plugin.key}" in the database.`);
+    throw new Error(
+      `Nothing to rename: ${plugin.name} already has the key "${plugin.key}" in the database.`,
+    );
   }
 
   if (namespace !== snakeCase(previous)) {
-    throw new Error(`${plugin.name} has the key "${namespace}" in the database, not "${previous}".`);
+    throw new Error(
+      `${plugin.name} has the key "${namespace}" in the database, not "${previous}".`,
+    );
   }
 }
 
 /** One of the installed packages, by a name that came from them. */
-function packageNamed(packages: PackageMigrations[], name: string): PackageMigrations {
+function packageNamed(
+  packages: PackageMigrations[],
+  name: string,
+): PackageMigrations {
   return packages.find((pkg) => pkg.name === name)!;
 }
 
@@ -457,9 +566,14 @@ function packageNamed(packages: PackageMigrations[], name: string): PackageMigra
  * A package's tables stay where they were created: if its namespace changed
  * since, the runner can't know whether to move them, so it refuses.
  */
-function checkNamespaces(packages: PackageMigrations[], applied: AppliedMap): void {
+function checkNamespaces(
+  packages: PackageMigrations[],
+  applied: AppliedMap,
+): void {
   for (const migration of applied.values()) {
-    const pkg = packages.find((candidate) => candidate.name === migration.package);
+    const pkg = packages.find(
+      (candidate) => candidate.name === migration.package,
+    );
 
     if (!pkg || pkg.namespace === migration.namespace) continue;
 
@@ -476,7 +590,11 @@ function checkNamespaces(packages: PackageMigrations[], applied: AppliedMap): vo
 }
 
 /** A plugin's key names its namespace and its columns in the core's tables. */
-function changedKeyMessage(plugin: PackageMigrations, key: string, previous: string): string {
+function changedKeyMessage(
+  plugin: PackageMigrations,
+  key: string,
+  previous: string,
+): string {
   return (
     `The plugin ${plugin.name} has the key "${key}" in this app, but the database was created with ` +
     `another one: its tables are in "${previous}", and its columns in the core's tables start with ` +
@@ -484,7 +602,10 @@ function changedKeyMessage(plugin: PackageMigrations, key: string, previous: str
   );
 }
 
-async function runStatements(executor: Kysely<any>, statements: CompiledQuery[]): Promise<void> {
+async function runStatements(
+  executor: Kysely<any>,
+  statements: CompiledQuery[],
+): Promise<void> {
   for (const statement of statements) {
     await executor.executeQuery(statement);
   }

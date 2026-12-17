@@ -23,7 +23,11 @@ export function Link({ to, current, children }: LinkProps) {
   }
 
   return (
-    <a href={href(to)} aria-current={current ? 'page' : undefined} onClick={follow}>
+    <a
+      href={href(to)}
+      aria-current={current ? 'page' : undefined}
+      onClick={follow}
+    >
       {children}
     </a>
   );

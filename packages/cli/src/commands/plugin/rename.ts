@@ -15,7 +15,9 @@ export async function renamePlugin(
 
   await withAppDatabase(options, async ({ driver, packages }) => {
     if (!packages.some((pkg) => pkg.key === key)) {
-      throw new Error(`The app has no plugin "${key}". First change its key in createTradk(), and build the app.`);
+      throw new Error(
+        `The app has no plugin "${key}". First change its key in createTradk(), and build the app.`,
+      );
     }
 
     await driver.renamePlugin(packages, previous, key);

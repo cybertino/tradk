@@ -106,9 +106,15 @@ export default defineMigration({
       columns: ['quote_id', 'sort_order'],
     });
 
-    await ctx.createIndex('line_items', { name: 'line_items_variant_id_idx', columns: ['variant_id'] });
+    await ctx.createIndex('line_items', {
+      name: 'line_items_variant_id_idx',
+      columns: ['variant_id'],
+    });
 
-    await ctx.createIndex('line_items', { name: 'line_items_cart_item_id_idx', columns: ['cart_item_id'] });
+    await ctx.createIndex('line_items', {
+      name: 'line_items_cart_item_id_idx',
+      columns: ['cart_item_id'],
+    });
 
     await ctx.addForeignKey('line_items', {
       name: 'line_items_quote_id_fkey',
@@ -131,11 +137,20 @@ export default defineMigration({
       onDelete: 'set null',
     });
 
-    await ctx.createIndex('quotes', { name: 'quotes_cart_id_idx', columns: ['cart_id'] });
+    await ctx.createIndex('quotes', {
+      name: 'quotes_cart_id_idx',
+      columns: ['cart_id'],
+    });
 
-    await ctx.createIndex('quotes', { name: 'quotes_customer_id_idx', columns: ['customer_id'] });
+    await ctx.createIndex('quotes', {
+      name: 'quotes_customer_id_idx',
+      columns: ['customer_id'],
+    });
 
-    await ctx.createIndex('quotes', { name: 'quotes_expires_at_idx', columns: ['expires_at'] });
+    await ctx.createIndex('quotes', {
+      name: 'quotes_expires_at_idx',
+      columns: ['expires_at'],
+    });
 
     await ctx.addForeignKey('quotes', {
       name: 'quotes_cart_id_fkey',

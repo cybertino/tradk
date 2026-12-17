@@ -20,10 +20,14 @@ export function readPackageJson(dir: string): PackageJson | undefined {
 }
 
 /** Reads the package's package.json, which must have a name and a version. */
-export function readNamedPackage(dir: string): PackageJson & { name: string; version: string } {
+export function readNamedPackage(
+  dir: string,
+): PackageJson & { name: string; version: string } {
   const pkg = readPackageJson(dir);
   if (!pkg?.name || !pkg.version) {
-    throw new Error(`No package.json with a "name" and "version" found in ${dir}.`);
+    throw new Error(
+      `No package.json with a "name" and "version" found in ${dir}.`,
+    );
   }
   return pkg as PackageJson & { name: string; version: string };
 }
@@ -37,7 +41,8 @@ export function packageDir(fromDir: string, name: string): string | undefined {
   for (let dir = fromDir; ; dir = dirname(dir)) {
     const candidate = join(dir, 'node_modules', name);
 
-    if (existsSync(join(candidate, 'package.json'))) return realpathSync(candidate);
+    if (existsSync(join(candidate, 'package.json')))
+      return realpathSync(candidate);
 
     if (dirname(dir) === dir) return undefined;
   }

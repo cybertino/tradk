@@ -8,7 +8,10 @@ import {
   type PackageJson,
 } from '../../lib/packageJson.js';
 import { listMigrations } from '../../lib/migrationFiles.js';
-import { describeChanges, packageSchemaChanges } from '../../lib/packageChanges.js';
+import {
+  describeChanges,
+  packageSchemaChanges,
+} from '../../lib/packageChanges.js';
 import { terminalChoose } from '../../lib/prompt.js';
 import { askRenames } from '../../lib/renames.js';
 import type { SchemaChange } from '../../lib/schemaDiff.js';
@@ -41,20 +44,24 @@ const BODY_INDENT = '    ';
  * its migrations index. Writes nothing if there are no changes. When a
  * table or column was dropped and another added, asks if it's a rename.
  */
-export async function generateMigration(options: GenerateMigrationOptions): Promise<void> {
+export async function generateMigration(
+  options: GenerateMigrationOptions,
+): Promise<void> {
   const pkgDir = resolve(options.cwd);
   const pkg = readNamedPackage(pkgDir);
   const migrationsDir = resolve(pkgDir, options.dir);
 
-  const { changes, notes } = await packageSchemaChanges(pkgDir, pkg, migrationsDir, (current, desired) =>
-    askRenames(current, desired, terminalChoose()),
+  const { changes, notes } = await packageSchemaChanges(
+    pkgDir,
+    pkg,
+    migrationsDir,
+    (current, desired) => askRenames(current, desired, terminalChoose()),
   );
 
   if (changes.length === 0) {
     console.log('No changes: the migrations already match the tables.');
     return;
   }
-
 
   const { file, index } = writeMigration(migrationsDir, {
     name: options.name,
@@ -85,7 +92,10 @@ function writeMigration(
   const id = `${nextTimestamp(migrationsDir)}_${slug(input.name ?? 'migration')}`;
   const file = join(migrationsDir, `${id}.ts`);
 
-  writeFileSync(file, migrationSource({ ...input, id, name: input.name ?? id }));
+  writeFileSync(
+    file,
+    migrationSource({ ...input, id, name: input.name ?? id }),
+  );
 
   const index = join(migrationsDir, 'index.ts');
   const ids = listMigrations(migrationsDir).map((migration) => migration.id);
@@ -102,7 +112,10 @@ function ensurePrepackScript(pkgDir: string, pkg: PackageJson): boolean {
 
   if (updated === current) return false;
 
-  writePackageJson(pkgDir, { ...pkg, scripts: { ...pkg.scripts, prepack: updated } });
+  writePackageJson(pkgDir, {
+    ...pkg,
+    scripts: { ...pkg.scripts, prepack: updated },
+  });
 
   return true;
 }
@@ -111,7 +124,9 @@ function ensurePrepackScript(pkgDir: string, pkg: PackageJson): boolean {
 function prepackScript(current: string | undefined): string {
   if (!current) return PREPACK_SCRIPT;
 
-  return current.includes(PREPACK_SCRIPT) ? current : `${PREPACK_SCRIPT} && ${current}`;
+  return current.includes(PREPACK_SCRIPT)
+    ? current
+    : `${PREPACK_SCRIPT} && ${current}`;
 }
 
 /** `prepack` runs `tradk`, so the package needs `@tradk/cli` installed. */
@@ -170,7 +185,14 @@ function timestamp(date = new Date()): string {
 function parseTimestamp(value: string): number {
   const part = (start: number, end: number) => Number(value.slice(start, end));
 
-  return Date.UTC(part(0, 4), part(4, 6) - 1, part(6, 8), part(8, 10), part(10, 12), part(12, 14));
+  return Date.UTC(
+    part(0, 4),
+    part(4, 6) - 1,
+    part(6, 8),
+    part(8, 10),
+    part(10, 12),
+    part(12, 14),
+  );
 }
 
 /**
@@ -208,10 +230,14 @@ function migrationSource(input: {
   changes: SchemaChange[];
 }): string {
   const up = codeBlock(input.changes.map((change) => change.up));
-  const down = codeBlock([...input.changes].reverse().map((change) => change.down));
+  const down = codeBlock(
+    [...input.changes].reverse().map((change) => change.down),
+  );
 
   const core = input.core ? `  core: '${input.core}',\n` : '';
-  const breaking = input.changes.some((change) => change.breaking) ? '  breaking: true,\n' : '';
+  const breaking = input.changes.some((change) => change.breaking)
+    ? '  breaking: true,\n'
+    : '';
 
   return `import { defineMigration } from '@tradk/db';
 

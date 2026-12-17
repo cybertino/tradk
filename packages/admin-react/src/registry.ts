@@ -9,7 +9,10 @@ export interface Slot<P extends object = any> {
 }
 
 /** A place to which each plugin can add a component: `defineSectionSlot()`. `S` has their types, by the plugin's key. */
-export interface SectionSlot<P extends object = any, S extends object = any> extends Slot<P> {
+export interface SectionSlot<
+  P extends object = any,
+  S extends object = any,
+> extends Slot<P> {
   sectionProps(props: P, key: string): object;
   /** Only for its type. */
   sections?: S;
@@ -18,11 +21,18 @@ export interface SectionSlot<P extends object = any, S extends object = any> ext
 type PropsOf<S> = S extends Slot<infer P> ? P : never;
 
 /** Components by the plugins' keys. `component` isn't one: that's an override. */
-type SectionsOf<S> = S extends SectionSlot<any, infer T> ? T & { component?: never } : never;
+type SectionsOf<S> =
+  S extends SectionSlot<any, infer T> ? T & { component?: never } : never;
 
 /** The component's props that the slot doesn't have, or has with another type. */
 type MissingKeys<P, C> = {
-  [K in keyof C]-?: K extends keyof P ? (P[K] extends C[K] ? never : K) : {} extends Pick<C, K> ? never : K;
+  [K in keyof C]-?: K extends keyof P
+    ? P[K] extends C[K]
+      ? never
+      : K
+    : {} extends Pick<C, K>
+      ? never
+      : K;
 }[keyof C];
 
 /** What has to be added to the slot's props `P` for a component with the props `C`. It may change others too. */
@@ -50,7 +60,8 @@ interface WithGetBatchProps<P, C> extends Replacement<P, C> {
 }
 
 /** A component with the slot's props `P`, or one with other props `C` and how to get them. */
-export type Override<P extends object, C> = ComponentType<P> | WithGetProps<P, C> | WithGetBatchProps<P, C>;
+export type Override<P extends object, C> =
+  ComponentType<P> | WithGetProps<P, C> | WithGetBatchProps<P, C>;
 
 /** An override as `defineSlot()` uses it. */
 export interface RegistryEntry {
@@ -81,7 +92,10 @@ let lastId = 0;
  *
  *   CustomerFormSection: { loyalty: LoyaltyFormSection },
  */
-export function defineRegistry<S extends Record<string, Slot>, C extends { [K in keyof S]?: unknown }>(
+export function defineRegistry<
+  S extends Record<string, Slot>,
+  C extends { [K in keyof S]?: unknown },
+>(
   slots: S,
   overrides: {
     [K in keyof C]:
@@ -96,7 +110,10 @@ export function defineRegistry<S extends Record<string, Slot>, C extends { [K in
       throw new Error(`There's no component "${name}" to replace.`);
     }
 
-    return [slot, toEntry(name, slot, override as Override<any, any> | Sections)] as const;
+    return [
+      slot,
+      toEntry(name, slot, override as Override<any, any> | Sections),
+    ] as const;
   });
 
   return new Map(entries);
@@ -104,7 +121,11 @@ export function defineRegistry<S extends Record<string, Slot>, C extends { [K in
 
 type Sections = Record<string, ComponentType<any>>;
 
-function toEntry(name: string, slot: Slot, override: Override<any, any> | Sections): RegistryEntry {
+function toEntry(
+  name: string,
+  slot: Slot,
+  override: Override<any, any> | Sections,
+): RegistryEntry {
   const id = ++lastId;
 
   if (isComponent(override)) {
@@ -112,7 +133,10 @@ function toEntry(name: string, slot: Slot, override: Override<any, any> | Sectio
   }
 
   if ('component' in override) {
-    return { ...(override as Exclude<Override<any, any>, ComponentType<any>>), id };
+    return {
+      ...(override as Exclude<Override<any, any>, ComponentType<any>>),
+      id,
+    };
   }
 
   if (!isSectionSlot(slot)) {

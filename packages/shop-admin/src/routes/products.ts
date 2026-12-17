@@ -3,8 +3,18 @@ import { z } from 'zod';
 
 import { ALREADY_EXISTS, ById, fieldsOf, ListQuery } from './listing.js';
 
-const FacetValue = z.object({ id: z.uuid(), facetId: z.uuid(), code: z.string(), name: z.string() });
-const Facet = z.object({ id: z.uuid(), code: z.string(), name: z.string(), values: z.array(FacetValue) });
+const FacetValue = z.object({
+  id: z.uuid(),
+  facetId: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+});
+const Facet = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  values: z.array(FacetValue),
+});
 
 /** Without its variants. */
 const productFields = {
@@ -56,7 +66,6 @@ const NewProduct = ProductInput.extend({
   variants: z.tuple([NewVariant], NewVariant),
 });
 
-
 const variantErrors = {
   NOT_FOUND: 404,
   ALREADY_EXISTS,
@@ -74,8 +83,15 @@ export interface ProductFields {
 }
 
 export function productRoutes<F extends ProductFields>(fields: F) {
-  const Variant = z.object({ ...variantFields, ...fieldsOf(fields, 'Variant') });
-  const ListedProduct = z.object({ ...productFields, variants: z.array(Variant), ...fieldsOf(fields, 'Product') });
+  const Variant = z.object({
+    ...variantFields,
+    ...fieldsOf(fields, 'Variant'),
+  });
+  const ListedProduct = z.object({
+    ...productFields,
+    variants: z.array(Variant),
+    ...fieldsOf(fields, 'Product'),
+  });
 
   const FullProduct = z.object({
     ...productFields,
@@ -85,8 +101,14 @@ export function productRoutes<F extends ProductFields>(fields: F) {
     ...fieldsOf(fields, 'Product'),
   });
 
-  const ProductChanges = z.object({ ...ProductInput.partial().shape, ...fieldsOf(fields, 'ProductChanges') });
-  const VariantChanges = z.object({ ...NewVariant.partial().shape, ...fieldsOf(fields, 'VariantChanges') });
+  const ProductChanges = z.object({
+    ...ProductInput.partial().shape,
+    ...fieldsOf(fields, 'ProductChanges'),
+  });
+  const VariantChanges = z.object({
+    ...NewVariant.partial().shape,
+    ...fieldsOf(fields, 'VariantChanges'),
+  });
 
   return {
     /** The newest first. Finds them by name, slug or a variant's SKU. */
@@ -94,7 +116,12 @@ export function productRoutes<F extends ProductFields>(fields: F) {
       method: 'get',
       path: '/products',
       query: ListQuery,
-      response: { 200: z.object({ products: z.array(ListedProduct), hasMore: z.boolean() }) },
+      response: {
+        200: z.object({
+          products: z.array(ListedProduct),
+          hasMore: z.boolean(),
+        }),
+      },
     }),
 
     getProduct: defineRoute({

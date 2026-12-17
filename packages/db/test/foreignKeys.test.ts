@@ -18,7 +18,9 @@ class Customers extends Table('customers') {
 
 class Orders extends Table('orders') {
   id = uuid().primaryKey();
-  customerId = uuid().notNull().references(() => Customers, { onDelete: 'cascade' });
+  customerId = uuid()
+    .notNull()
+    .references(() => Customers, { onDelete: 'cascade' });
   customerEmail = string().references(() => columnsOf(Customers).email);
   parentId = uuid().references(() => Orders);
 }
@@ -77,8 +79,14 @@ describe('getTableConfig().foreignKeys', () => {
     const { foreignKeys } = getTableConfig(Parcels.table);
 
     expect(foreignKeys).toHaveLength(1);
-    expect(foreignKeys[0]!.columns).toEqual([parcels.storeId, parcels.shipmentNumber]);
-    expect(foreignKeys[0]!.foreignColumns).toEqual([shipments.storeId, shipments.number]);
+    expect(foreignKeys[0]!.columns).toEqual([
+      parcels.storeId,
+      parcels.shipmentNumber,
+    ]);
+    expect(foreignKeys[0]!.foreignColumns).toEqual([
+      shipments.storeId,
+      shipments.number,
+    ]);
   });
 
   it('fails for a reference to a model without a single-column primary key', () => {
@@ -95,9 +103,14 @@ describe('getForeignKeyTarget()', () => {
     const parcels = columnsOf(Parcels);
     const shipments = columnsOf(Shipments);
 
-    expect(getForeignKeyTarget(Orders.table, [orders.customerId])).toEqual([customers.id]);
+    expect(getForeignKeyTarget(Orders.table, [orders.customerId])).toEqual([
+      customers.id,
+    ]);
     expect(
-      getForeignKeyTarget(Parcels.table, [parcels.storeId, parcels.shipmentNumber]),
+      getForeignKeyTarget(Parcels.table, [
+        parcels.storeId,
+        parcels.shipmentNumber,
+      ]),
     ).toEqual([shipments.storeId, shipments.number]);
   });
 

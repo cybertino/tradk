@@ -52,10 +52,13 @@ function objectLiteral(value: Record<string, unknown>, indent: string): string {
 
   const inline = `{ ${entries.map(([k, v]) => `${key(k)}: ${tsLiteral(v)}`).join(', ')} }`;
 
-  if (!inline.includes('\n') && inline.length <= MAX_INLINE_OBJECT) return inline;
+  if (!inline.includes('\n') && inline.length <= MAX_INLINE_OBJECT)
+    return inline;
 
   const next = `${indent}  `;
-  const lines = entries.map(([k, v]) => `${next}${key(k)}: ${tsLiteral(v, next)},`);
+  const lines = entries.map(
+    ([k, v]) => `${next}${key(k)}: ${tsLiteral(v, next)},`,
+  );
 
   return `{\n${lines.join('\n')}\n${indent}}`;
 }

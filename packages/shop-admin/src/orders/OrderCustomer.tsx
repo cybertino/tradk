@@ -13,7 +13,13 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
       <h2>Customer</h2>
 
       <div className="tradk-panel">
-        <div>{customerId ? <Link to={`/customers/${customerId}`}>{customerOf(order)}</Link> : customerOf(order)}</div>
+        <div>
+          {customerId ? (
+            <Link to={`/customers/${customerId}`}>{customerOf(order)}</Link>
+          ) : (
+            customerOf(order)
+          )}
+        </div>
         {email && <div>{email}</div>}
         {phone && <div>{phone}</div>}
 
@@ -29,7 +35,13 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
   );
 }
 
-function addressLines({ address, postalCode, city, region, country }: BaseOrder): string[] {
+function addressLines({
+  address,
+  postalCode,
+  city,
+  region,
+  country,
+}: BaseOrder): string[] {
   const town = [postalCode, city].filter(Boolean).join(' ');
   const place = [town, region, country].filter(Boolean).join(', ');
 

@@ -1,6 +1,10 @@
 import { runChange } from '../constraintError.js';
 import type { DbRuntime } from '../dialect.js';
-import { buildRow, checkFieldsFrom, selectionOf } from '../internal/encoding.js';
+import {
+  buildRow,
+  checkFieldsFrom,
+  selectionOf,
+} from '../internal/encoding.js';
 import { flattenFields } from '../internal/fields.js';
 import { tableSource } from '../namespaces.js';
 import type { SqlExpression } from '../sql.js';
@@ -31,8 +35,13 @@ export class DeleteBuilder<TTable extends AnyTable> {
     protected readonly table: TTable,
   ) {}
 
-  where(condition: SqlExpression | ((columns: ColumnsOf<TTable>) => SqlExpression)): DeleteQuery<TTable> {
-    const where = typeof condition === 'function' ? condition(getTableColumns(this.table)) : condition;
+  where(
+    condition: SqlExpression | ((columns: ColumnsOf<TTable>) => SqlExpression),
+  ): DeleteQuery<TTable> {
+    const where =
+      typeof condition === 'function'
+        ? condition(getTableColumns(this.table))
+        : condition;
 
     return new DeleteQuery(this.runtime, { table: this.table, where });
   }
@@ -42,7 +51,10 @@ export class DeleteBuilder<TTable extends AnyTable> {
  * Step 2: the actual query. Resolves to `void` unless `returning()` is
  * called, in which case it resolves to the deleted rows.
  */
-export class DeleteQuery<TTable extends AnyTable, TResult = void> implements PromiseLike<TResult> {
+export class DeleteQuery<
+  TTable extends AnyTable,
+  TResult = void,
+> implements PromiseLike<TResult> {
   /** @internal */
   constructor(
     protected readonly runtime: DbRuntime,
@@ -58,10 +70,13 @@ export class DeleteQuery<TTable extends AnyTable, TResult = void> implements Pro
   returning<TFields extends SelectedFields>(
     fields: TFields | ((columns: ColumnsOf<TTable>) => TFields),
   ): DeleteQuery<TTable, InferSelection<TFields>[]>;
-  returning(fields?: SelectedFields | ((columns: any) => SelectedFields)): DeleteQuery<TTable, any> {
+  returning(
+    fields?: SelectedFields | ((columns: any) => SelectedFields),
+  ): DeleteQuery<TTable, any> {
     const columns = getTableColumns(this.config.table);
 
-    this.config.returning = typeof fields === 'function' ? fields(columns) : (fields ?? columns);
+    this.config.returning =
+      typeof fields === 'function' ? fields(columns) : (fields ?? columns);
 
     return this as DeleteQuery<TTable, any>;
   }
@@ -74,9 +89,18 @@ export class DeleteQuery<TTable extends AnyTable, TResult = void> implements Pro
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = await runChange(this.runtime, this.config.table, 'delete', () => query.execute());
+    const rows = await runChange(
+      this.runtime,
+      this.config.table,
+      'delete',
+      () => query.execute(),
+    );
 
-    return (fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined) as TResult;
+    return (
+      fields
+        ? rows.map((row) => buildRow(fields, row, this.runtime))
+        : undefined
+    ) as TResult;
   }
 
   then<TOk = TResult, TErr = never>(

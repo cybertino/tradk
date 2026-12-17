@@ -25,7 +25,9 @@ export const cancelQuote = defineAction(async ({ db }, id: string) => {
     .first();
 
   if (order) {
-    throw shopError('QUOTE_ORDERED', `Quote "${id}" is ordered already.`, { quoteId: id });
+    throw shopError('QUOTE_ORDERED', `Quote "${id}" is ordered already.`, {
+      quoteId: id,
+    });
   }
 
   await db

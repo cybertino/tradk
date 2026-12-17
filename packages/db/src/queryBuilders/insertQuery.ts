@@ -42,7 +42,10 @@ export type InferInsert<TTable extends AnyTable> = InferInsertModel<TTable>;
 export type InsertSet<TTable extends AnyTable> = {
   [K in keyof ColumnsOf<TTable>]?: ColumnsOf<TTable>[K] extends AnyColumn
     ? InferColumnWrite<ColumnsOf<TTable>[K]> | AnyColumn
-    : { [F in keyof ColumnsOf<TTable>[K]]?: InferColumnWrite<ColumnsOf<TTable>[K][F]> | AnyColumn };
+    : {
+        [F in keyof ColumnsOf<TTable>[K]]?:
+          InferColumnWrite<ColumnsOf<TTable>[K][F]> | AnyColumn;
+      };
 };
 
 export type ConflictTarget = AnyColumn | AnyColumn[];
@@ -120,7 +123,8 @@ export class InsertQuery<
    */
   onConflictDoUpdate(config: {
     target: ConflictTarget;
-    set: InsertSet<TTable> | ((excluded: ColumnsOf<TTable>) => InsertSet<TTable>);
+    set:
+      InsertSet<TTable> | ((excluded: ColumnsOf<TTable>) => InsertSet<TTable>);
   }): this {
     const set =
       typeof config.set === 'function'
@@ -157,9 +161,13 @@ export class InsertQuery<
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = await runChange(this.runtime, this.config.table, 'write', () => query.execute());
+    const rows = await runChange(this.runtime, this.config.table, 'write', () =>
+      query.execute(),
+    );
     return (
-      fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
+      fields
+        ? rows.map((row) => buildRow(fields, row, this.runtime))
+        : undefined
     ) as TResult;
   }
 
@@ -193,7 +201,9 @@ function buildInsert(runtime: DbRuntime, config: InsertConfig) {
 
   // Inserts can't be aliased; `returning` still reads `products.id` because
   // the dialect keeps the plain name inside its schema.
-  let query: any = runtime.executor.insertInto(tableRef(runtime.dialect, table)).values(withDefaults(rows, table));
+  let query: any = runtime.executor
+    .insertInto(tableRef(runtime.dialect, table))
+    .values(withDefaults(rows, table));
 
   if (onConflict) {
     const target = onConflict.target
@@ -226,7 +236,10 @@ function buildInsert(runtime: DbRuntime, config: InsertConfig) {
 }
 
 /** SQL has no rows without columns, so if no row has any, they get one with its default. */
-function withDefaults(rows: Record<string, unknown>[], table: AnyTable): Record<string, unknown>[] {
+function withDefaults(
+  rows: Record<string, unknown>[],
+  table: AnyTable,
+): Record<string, unknown>[] {
   if (rows.some((row) => Object.keys(row).length > 0)) {
     return rows;
   }
@@ -300,7 +313,9 @@ export class UpsertQuery<
   }
 
   /** The columns to update on a conflict (default: every column passed in `values()`). */
-  update(columns: (columns: ColumnsOf<TTable>) => AnyColumn | AnyColumn[]): this {
+  update(
+    columns: (columns: ColumnsOf<TTable>) => AnyColumn | AnyColumn[],
+  ): this {
     this.updateColumns = toColumnList(columns(getTableColumns(this.table)));
     return this;
   }
@@ -327,9 +342,13 @@ export class UpsertQuery<
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = await runChange(this.runtime, this.table, 'write', () => query.execute());
+    const rows = await runChange(this.runtime, this.table, 'write', () =>
+      query.execute(),
+    );
     return (
-      fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
+      fields
+        ? rows.map((row) => buildRow(fields, row, this.runtime))
+        : undefined
     ) as TResult;
   }
 
@@ -354,16 +373,24 @@ export class UpsertQuery<
 
     // Default: every column passed in any row, except the conflict target.
     const isPassed = (path: string[]) =>
-      this.rows.some((row) => getPath(row as Record<string, unknown>, path) !== undefined);
+      this.rows.some(
+        (row) => getPath(row as Record<string, unknown>, path) !== undefined,
+      );
 
     const update =
       this.updateColumns ??
       fields
-        .filter(({ path, column }) => isPassed(path) && !target.includes(column))
+        .filter(
+          ({ path, column }) => isPassed(path) && !target.includes(column),
+        )
         .map(({ column }) => column);
 
-    if (update.some((column) => !fields.some((field) => field.column === column))) {
-      throw new Error(`upsert(${name}): .update() columns must be columns of "${name}".`);
+    if (
+      update.some((column) => !fields.some((field) => field.column === column))
+    ) {
+      throw new Error(
+        `upsert(${name}): .update() columns must be columns of "${name}".`,
+      );
     }
 
     // `col = excluded.col` for each updated column, plus `.onUpdate()` values.

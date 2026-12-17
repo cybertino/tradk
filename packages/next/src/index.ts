@@ -21,7 +21,10 @@ type HandledMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
  * Each request runs in an execution context. It only connects to the
  * database: apply migrations when you deploy.
  */
-export function nextHandler(api: Api, { tradk, basePath }: NextHandlerOptions): Record<HandledMethod, RouteHandler> {
+export function nextHandler(
+  api: Api,
+  { tradk, basePath }: NextHandlerOptions,
+): Record<HandledMethod, RouteHandler> {
   const handle: RouteHandler = async (request) => {
     const url = new URL(request.url);
     const body = await readBody(request);
@@ -45,10 +48,18 @@ export function nextHandler(api: Api, { tradk, basePath }: NextHandlerOptions): 
     return toResponse(response);
   };
 
-  return { GET: handle, POST: handle, PUT: handle, PATCH: handle, DELETE: handle };
+  return {
+    GET: handle,
+    POST: handle,
+    PUT: handle,
+    PATCH: handle,
+    DELETE: handle,
+  };
 }
 
-async function readBody(request: Request): Promise<{ valid: boolean; value?: unknown }> {
+async function readBody(
+  request: Request,
+): Promise<{ valid: boolean; value?: unknown }> {
   const text = await request.text();
 
   if (text === '') {
@@ -74,5 +85,7 @@ function queryOf(search: URLSearchParams): Record<string, string | string[]> {
 }
 
 function toResponse({ status, body }: RawResponse): Response {
-  return body === undefined ? new Response(null, { status }) : Response.json(body, { status });
+  return body === undefined
+    ? new Response(null, { status })
+    : Response.json(body, { status });
 }

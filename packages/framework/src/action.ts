@@ -40,7 +40,10 @@ type PluginData = Record<string, unknown>;
 export function defineAction<TArgs extends ActionArgs, TResult>(
   body: (context: ActionContext, ...args: TArgs) => Promise<TResult>,
 ): Action<TArgs, TResult> {
-  const action = async (input?: unknown, data?: PluginData): Promise<unknown> => {
+  const action = async (
+    input?: unknown,
+    data?: PluginData,
+  ): Promise<unknown> => {
     const execution = currentExecution();
     const extensions = execution.extensionsOf(action);
     const parsed = await parseData(extensions, data);
@@ -49,8 +52,14 @@ export function defineAction<TArgs extends ActionArgs, TResult>(
       inTransaction(execution, async (context) => {
         await runBefore(extensions, context, { input, parsed });
 
-        const result = await (body as (context: ActionContext, input: unknown) => Promise<TResult>)(context, input);
-        const added = await runAfter(extensions, context, { input, result, parsed });
+        const result = await (
+          body as (context: ActionContext, input: unknown) => Promise<TResult>
+        )(context, input);
+        const added = await runAfter(extensions, context, {
+          input,
+          result,
+          parsed,
+        });
 
         return withPluginResults(result, added);
       }),
@@ -68,7 +77,11 @@ async function parseData(
   const parsed: Record<string, unknown> = {};
 
   for (const key of Object.keys(data)) {
-    if (!extensions.some((installed) => installed.key === key && installed.extension.input)) {
+    if (
+      !extensions.some(
+        (installed) => installed.key === key && installed.extension.input,
+      )
+    ) {
       throw new Error(`No plugin "${key}" takes data for this action.`);
     }
   }
@@ -83,7 +96,10 @@ async function parseData(
 }
 
 /** A nested action joins the transaction of the one that called it. */
-function inTransaction<R>(execution: Execution, fn: (context: ActionContext) => Promise<R>): Promise<R> {
+function inTransaction<R>(
+  execution: Execution,
+  fn: (context: ActionContext) => Promise<R>,
+): Promise<R> {
   return execution.context.db.transaction((db) => {
     const context = { ...execution.context, db };
 
@@ -106,7 +122,11 @@ async function runBefore(
 async function runAfter(
   extensions: InstalledExtension[],
   context: ActionContext,
-  { input, result, parsed }: { input: unknown; result: unknown; parsed: Record<string, unknown> },
+  {
+    input,
+    result,
+    parsed,
+  }: { input: unknown; result: unknown; parsed: Record<string, unknown> },
 ): Promise<Record<string, unknown>> {
   const added: Record<string, unknown> = {};
 
@@ -115,7 +135,11 @@ async function runAfter(
       continue;
     }
 
-    const value = await extension.after(context, { input, result, data: parsed[key] });
+    const value = await extension.after(context, {
+      input,
+      result,
+      data: parsed[key],
+    });
 
     if (value !== undefined) {
       added[key] = value;
@@ -126,18 +150,28 @@ async function runAfter(
 }
 
 /** The action's result with what plugins added, each under its key. */
-function withPluginResults(result: unknown, added: Record<string, unknown>): unknown {
+function withPluginResults(
+  result: unknown,
+  added: Record<string, unknown>,
+): unknown {
   if (Object.keys(added).length === 0) {
     return result;
   }
 
-  if (result !== undefined && (typeof result !== 'object' || result === null || Array.isArray(result))) {
-    throw new Error('Plugins can only add data to an action that returns an object (or nothing).');
+  if (
+    result !== undefined &&
+    (typeof result !== 'object' || result === null || Array.isArray(result))
+  ) {
+    throw new Error(
+      'Plugins can only add data to an action that returns an object (or nothing).',
+    );
   }
 
   for (const key of Object.keys(added)) {
     if (result && key in result) {
-      throw new Error(`"${key}" can't be a plugin's key: the action's result has a field with that name.`);
+      throw new Error(
+        `"${key}" can't be a plugin's key: the action's result has a field with that name.`,
+      );
     }
   }
 

@@ -23,6 +23,9 @@ export interface OrderPages<R extends AnyAdminRoutes> {
   slots: {
     OrderCard: Slot<{ order: ListedOrderOf<R> }>;
     /** More about an order, e.g. a plugin's data. Empty in the shop. */
-    OrderSection: SectionSlot<{ order: OrderOf<R> }, PluginSections<OrderOf<R>, BaseOrder>>;
+    OrderSection: SectionSlot<
+      { order: OrderOf<R> },
+      PluginSections<OrderOf<R>, BaseOrder>
+    >;
   };
 }

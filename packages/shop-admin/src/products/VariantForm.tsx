@@ -1,8 +1,19 @@
-import { Button, Checkbox, MoneyInput, Select, TextInput, type useForm } from '@tradk/admin-react';
+import {
+  Button,
+  Checkbox,
+  MoneyInput,
+  Select,
+  TextInput,
+  type useForm,
+} from '@tradk/admin-react';
 import type { FormEvent, ReactNode } from 'react';
 
 import { FormActions } from '../shared/FormActions.js';
-import type { BaseProduct, BaseVariant, BaseVariantChanges } from './products.types.js';
+import type {
+  BaseProduct,
+  BaseVariant,
+  BaseVariantChanges,
+} from './products.types.js';
 
 interface VariantFormProps {
   product: BaseProduct;
@@ -18,11 +29,24 @@ interface VariantFormProps {
 }
 
 /** The fields of a variant, new or not. */
-export function VariantForm({ product, variant, form, submit, running, onSubmit, onCancel, children }: VariantFormProps) {
+export function VariantForm({
+  product,
+  variant,
+  form,
+  submit,
+  running,
+  onSubmit,
+  onCancel,
+  children,
+}: VariantFormProps) {
   const { changes, change, changed, errors } = form;
   const values = { ...variant, ...changes };
-  const optionValueIds = changes.optionValueIds ?? variant?.optionValues.map(({ id }) => id) ?? [];
-  const complete = Boolean(values.sku) && typeof values.price === 'number' && optionValueIds.length === product.options.length;
+  const optionValueIds =
+    changes.optionValueIds ?? variant?.optionValues.map(({ id }) => id) ?? [];
+  const complete =
+    Boolean(values.sku) &&
+    typeof values.price === 'number' &&
+    optionValueIds.length === product.options.length;
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault();
@@ -31,11 +55,25 @@ export function VariantForm({ product, variant, form, submit, running, onSubmit,
 
   return (
     <form className="tradk-panel tradk-form" onSubmit={handleSubmit}>
-      <OptionSelects product={product} value={optionValueIds} onChange={(ids) => change({ optionValueIds: ids })} />
+      <OptionSelects
+        product={product}
+        value={optionValueIds}
+        onChange={(ids) => change({ optionValueIds: ids })}
+      />
 
       <div className="tradk-columns">
-        <TextInput label="SKU" value={values.sku ?? ''} error={errors.fields.sku} onChange={(sku) => change({ sku })} />
-        <TextInput label="Name" value={values.name ?? ''} error={errors.fields.name} onChange={(name) => change({ name: name || null })} />
+        <TextInput
+          label="SKU"
+          value={values.sku ?? ''}
+          error={errors.fields.sku}
+          onChange={(sku) => change({ sku })}
+        />
+        <TextInput
+          label="Name"
+          value={values.name ?? ''}
+          error={errors.fields.name}
+          onChange={(name) => change({ name: name || null })}
+        />
 
         {/* The contract has no price that's empty, so an empty one is left out, and the form isn't complete */}
         <MoneyInput
@@ -57,15 +95,29 @@ export function VariantForm({ product, variant, form, submit, running, onSubmit,
           type="number"
           value={String(values.stock ?? '')}
           error={errors.fields.stock}
-          onChange={(stock) => change({ stock: stock === '' ? null : Number(stock) })}
+          onChange={(stock) =>
+            change({ stock: stock === '' ? null : Number(stock) })
+          }
         />
       </div>
 
-      <Checkbox label="Shown in the shop" checked={values.active ?? true} onChange={(active) => change({ active })} />
-      <Checkbox label="Can't be bought" checked={values.unavailable ?? false} onChange={(unavailable) => change({ unavailable })} />
+      <Checkbox
+        label="Shown in the shop"
+        checked={values.active ?? true}
+        onChange={(active) => change({ active })}
+      />
+      <Checkbox
+        label="Can't be bought"
+        checked={values.unavailable ?? false}
+        onChange={(unavailable) => change({ unavailable })}
+      />
       {children}
 
-      <FormActions submit={submit} disabled={running || !changed || !complete} error={errors.form}>
+      <FormActions
+        submit={submit}
+        disabled={running || !changed || !complete}
+        error={errors.form}
+      >
         <Button onPress={onCancel}>Cancel</Button>
       </FormActions>
     </form>
@@ -82,15 +134,21 @@ interface OptionSelectsProps {
 /** One value for each of the product's options. */
 function OptionSelects({ product, value, onChange }: OptionSelectsProps) {
   return product.options.map(({ facet }) => {
-    const ofFacet = (id: string) => facet.values.some((option) => option.id === id);
+    const ofFacet = (id: string) =>
+      facet.values.some((option) => option.id === id);
 
     return (
       <Select
         key={facet.id}
         label={facet.name}
         value={value.find(ofFacet) ?? ''}
-        options={facet.values.map(({ id, name }) => ({ value: id, label: name }))}
-        onChange={(id) => onChange([...value.filter((other) => !ofFacet(other)), id])}
+        options={facet.values.map(({ id, name }) => ({
+          value: id,
+          label: name,
+        }))}
+        onChange={(id) =>
+          onChange([...value.filter((other) => !ofFacet(other)), id])
+        }
       />
     );
   });

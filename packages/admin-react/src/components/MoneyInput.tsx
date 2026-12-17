@@ -12,7 +12,12 @@ export interface MoneyInputProps {
   error?: string;
 }
 
-export function DefaultMoneyInput({ label, value, onChange, error }: MoneyInputProps) {
+export function DefaultMoneyInput({
+  label,
+  value,
+  onChange,
+  error,
+}: MoneyInputProps) {
   const [text, setText] = useState(formatMoney(value));
 
   // What's typed stays as it is (`19.9`), unless the value was changed from outside
@@ -28,7 +33,12 @@ export function DefaultMoneyInput({ label, value, onChange, error }: MoneyInputP
   return (
     <Field label={label} error={error}>
       {(attributes) => (
-        <input inputMode="decimal" value={shown} onChange={(event) => change(event.target.value)} {...attributes} />
+        <input
+          inputMode="decimal"
+          value={shown}
+          onChange={(event) => change(event.target.value)}
+          {...attributes}
+        />
       )}
     </Field>
   );

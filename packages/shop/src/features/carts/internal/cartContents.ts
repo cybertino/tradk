@@ -3,7 +3,10 @@ import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/utils/found.js';
 import type { FacetValues } from '../../facets/tables/index.js';
-import type { ProductOptions, ProductVariants } from '../../products/tables/index.js';
+import type {
+  ProductOptions,
+  ProductVariants,
+} from '../../products/tables/index.js';
 import { quantitiesKeptForOthers } from '../../quotes/internal/activeQuotes.js';
 import { Carts } from '../tables/index.js';
 import { problemOf, totalQuantity } from '../utils/cartProblems.js';
@@ -18,14 +21,27 @@ export const cartContents = defineAction(async ({ db }, id: string) => {
   const row = await db
     .query(Carts)
     .where((t) => eq(t.id, id))
-    .with({ items: { with: { variant: { with: { optionValues: true, product: { with: { options: true } } } } } } })
+    .with({
+      items: {
+        with: {
+          variant: {
+            with: { optionValues: true, product: { with: { options: true } } },
+          },
+        },
+      },
+    })
     .first();
 
   const cart = found(row, Carts, id);
-  const kept = await quantitiesKeptForOthers({ cartId: id, variantIds: cart.items.map((item) => item.variantId) });
+  const kept = await quantitiesKeptForOthers({
+    cartId: id,
+    variantIds: cart.items.map((item) => item.variantId),
+  });
 
   const items = cart.items.map(({ variant, ...item }) => {
-    const sameVariant = cart.items.filter((other) => other.variantId === item.variantId);
+    const sameVariant = cart.items.filter(
+      (other) => other.variantId === item.variantId,
+    );
 
     return {
       id: item.id,
@@ -38,7 +54,9 @@ export const cartContents = defineAction(async ({ db }, id: string) => {
       price: variant.price,
       total: variant.price * item.quantity,
       // Once ordered, its own items are among the reserved ones
-      problem: cart.checkedOutAt ? null : problemOf(variant, totalQuantity(sameVariant), kept.get(variant.id)),
+      problem: cart.checkedOutAt
+        ? null
+        : problemOf(variant, totalQuantity(sameVariant), kept.get(variant.id)),
     };
   });
 
@@ -58,7 +76,9 @@ function variantName(variant: Variant): string | null {
   }
 
   const values = variant.product.options.map(
-    (option) => variant.optionValues.find((value) => value.facetId === option.facetId)?.name,
+    (option) =>
+      variant.optionValues.find((value) => value.facetId === option.facetId)
+        ?.name,
   );
 
   return values.filter((value) => value !== undefined).join(', ') || null;

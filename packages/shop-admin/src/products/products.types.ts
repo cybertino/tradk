@@ -2,7 +2,12 @@ import type { Page, SectionSlot, Slot } from '@tradk/admin-react';
 import type { ResponseOf } from '@tradk/api';
 import type { ShopAdminRoutes } from '../routes.js';
 
-import type { AnyAdminRoutes, BodyOf, FormSectionProps, PluginFormSections } from '../shared/contract.js';
+import type {
+  AnyAdminRoutes,
+  BodyOf,
+  FormSectionProps,
+  PluginFormSections,
+} from '../shared/contract.js';
 
 /** A product as the list has it, with the columns of the app's plugins. */
 export type ListedProductOf<R extends AnyAdminRoutes> =
@@ -11,11 +16,16 @@ export type ListedProductOf<R extends AnyAdminRoutes> =
 /** A product with its options too. */
 export type ProductOf<R extends AnyAdminRoutes> = ResponseOf<R['getProduct']>;
 
-export type ProductChangesOf<R extends AnyAdminRoutes> = BodyOf<R['updateProduct']>;
+export type ProductChangesOf<R extends AnyAdminRoutes> = BodyOf<
+  R['updateProduct']
+>;
 
-export type VariantOf<R extends AnyAdminRoutes> = ProductOf<R> extends { variants: (infer V)[] } ? V : never;
+export type VariantOf<R extends AnyAdminRoutes> =
+  ProductOf<R> extends { variants: (infer V)[] } ? V : never;
 
-export type VariantChangesOf<R extends AnyAdminRoutes> = BodyOf<R['updateVariant']>;
+export type VariantChangesOf<R extends AnyAdminRoutes> = BodyOf<
+  R['updateVariant']
+>;
 
 /** What the shop's own components need. */
 export type BaseProduct = ProductOf<ShopAdminRoutes>;
@@ -26,13 +36,21 @@ export type BaseVariant = VariantOf<ShopAdminRoutes>;
 
 export type BaseVariantChanges = VariantChangesOf<ShopAdminRoutes>;
 
-export type BaseFacet = ResponseOf<ShopAdminRoutes['listFacets']>['facets'][number];
+export type BaseFacet = ResponseOf<
+  ShopAdminRoutes['listFacets']
+>['facets'][number];
 
-export interface ProductFormSectionProps<TProduct, TChanges> extends FormSectionProps<TChanges> {
+export interface ProductFormSectionProps<
+  TProduct,
+  TChanges,
+> extends FormSectionProps<TChanges> {
   product: TProduct;
 }
 
-export interface VariantFormSectionProps<TVariant, TChanges> extends FormSectionProps<TChanges> {
+export interface VariantFormSectionProps<
+  TVariant,
+  TChanges,
+> extends FormSectionProps<TChanges> {
   variant: TVariant;
 }
 

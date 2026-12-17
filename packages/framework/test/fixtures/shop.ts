@@ -1,4 +1,11 @@
-import { defineMigration, eq, randomUuid, string, Table, uuid } from '@tradk/db';
+import {
+  defineMigration,
+  eq,
+  randomUuid,
+  string,
+  Table,
+  uuid,
+} from '@tradk/db';
 
 import { defineAction, defineCore } from '../../src/index.js';
 import { testMigrations } from './migrations.js';
@@ -8,11 +15,13 @@ export class Orders extends Table('orders') {
   customer = string().notNull();
 }
 
-export const createOrder = defineAction(async ({ db }, order: { customer: string }) => {
-  const [created] = await db.insert(Orders).values(order).returning();
+export const createOrder = defineAction(
+  async ({ db }, order: { customer: string }) => {
+    const [created] = await db.insert(Orders).values(order).returning();
 
-  return { id: created!.id };
-});
+    return { id: created!.id };
+  },
+);
 
 /** Reads the core's table: the app gets the plugins' columns too. */
 export const getOrder = defineAction(async ({ db }, id: string) => {
@@ -25,15 +34,17 @@ export const getOrder = defineAction(async ({ db }, id: string) => {
 });
 
 /** Calls another action, which plugins extend. */
-export const checkout = defineAction(async (_context, cart: { customer: string; fail?: boolean }) => {
-  const order = await createOrder({ customer: cart.customer });
+export const checkout = defineAction(
+  async (_context, cart: { customer: string; fail?: boolean }) => {
+    const order = await createOrder({ customer: cart.customer });
 
-  if (cart.fail) {
-    throw new Error('Payment failed');
-  }
+    if (cart.fail) {
+      throw new Error('Payment failed');
+    }
 
-  return { orderId: order.id };
-});
+    return { orderId: order.id };
+  },
+);
 
 const createTables = defineMigration({
   id: '20261216000000_create_tables',
@@ -42,7 +53,12 @@ const createTables = defineMigration({
   up: (ctx) =>
     ctx.createTable('orders', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'customer', type: { kind: 'string' }, notNull: true },
       ],
       primaryKey: { name: 'orders_pkey', columns: ['id'] },

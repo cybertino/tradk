@@ -11,7 +11,8 @@ const CURRENCY = 'EUR';
 export const checkoutHandlers = {
   createCart: () => actions.createCart({}),
   getCart: ({ params: { id } }) => actions.getCart(id),
-  addCartItem: ({ params: { id }, body }) => actions.addCartItem({ ...body, cartId: id }),
+  addCartItem: ({ params: { id }, body }) =>
+    actions.addCartItem({ ...body, cartId: id }),
 
   updateCartItem: async ({ params: { id }, body: { quantity } }) => {
     await actions.updateCartItem({ id, quantity });
@@ -21,7 +22,8 @@ export const checkoutHandlers = {
     await actions.deleteCartItem(id);
   },
 
-  createQuote: ({ params: { id }, body }) => actions.createQuoteFromCart({ ...body, cartId: id, currency: CURRENCY }),
+  createQuote: ({ params: { id }, body }) =>
+    actions.createQuoteFromCart({ ...body, cartId: id, currency: CURRENCY }),
 
   cancelQuote: async ({ params: { id } }) => {
     await actions.cancelQuote(id);

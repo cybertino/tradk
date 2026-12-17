@@ -52,7 +52,11 @@ describe('extendedTableClass()', () => {
       'sorting_order',
     ]);
     expect(columnsOf(Extended).seo.order.table).toBe(Products.table);
-    expect(Object.keys(columnsOf(Products))).toEqual(['id', 'name', 'reviewsCount']);
+    expect(Object.keys(columnsOf(Products))).toEqual([
+      'id',
+      'name',
+      'reviewsCount',
+    ]);
   });
 
   it("fails on a key that is one of the table's fields", () => {
@@ -64,7 +68,9 @@ describe('extendedTableClass()', () => {
 
     const group = bindExtension(Ext, 'stock');
 
-    expect(() => extendedTableClass(Products, { name: group })).toThrow('"name" can\'t be a plugin\'s key');
+    expect(() => extendedTableClass(Products, { name: group })).toThrow(
+      '"name" can\'t be a plugin\'s key',
+    );
   });
 
   it('fails when two keys make the same database column', () => {
@@ -78,14 +84,19 @@ describe('extendedTableClass()', () => {
       name = string();
     }
 
-    const groups = { gift: bindExtension(First, 'gift'), giftCode: bindExtension(Second, 'giftCode') };
+    const groups = {
+      gift: bindExtension(First, 'gift'),
+      giftCode: bindExtension(Second, 'giftCode'),
+    };
 
-    expect(() => extendedTableClass(Products, groups)).toThrow('both add the column "gift_code_name"');
+    expect(() => extendedTableClass(Products, groups)).toThrow(
+      'both add the column "gift_code_name"',
+    );
   });
 });
 
 describe('bindExtension()', () => {
-  it("gives the plugin the table with its own columns, under its own prefix", () => {
+  it('gives the plugin the table with its own columns, under its own prefix', () => {
     const Products = productsTable();
 
     class Seo extends TableExtension(Products, 'seo') {
@@ -96,7 +107,12 @@ describe('bindExtension()', () => {
 
     bindExtension(Seo, 'yoyoSeo');
 
-    expect(Object.keys(columnsOf(Seo))).toEqual(['id', 'name', 'reviewsCount', 'seo']);
+    expect(Object.keys(columnsOf(Seo))).toEqual([
+      'id',
+      'name',
+      'reviewsCount',
+      'seo',
+    ]);
     expect(columnsOf(Seo).seo.title.name).toBe('yoyo_seo_title');
   });
 
@@ -106,7 +122,9 @@ describe('bindExtension()', () => {
     }
 
     expect(bindExtension(Seo, 'seo')).toBe(bindExtension(Seo, 'seo'));
-    expect(() => bindExtension(Seo, 'other')).toThrow('already in use as "seo"');
+    expect(() => bindExtension(Seo, 'other')).toThrow(
+      'already in use as "seo"',
+    );
   });
 
   it("fails on a key that can't start a column name, or is in the table", () => {
@@ -114,7 +132,9 @@ describe('bindExtension()', () => {
       order = integer();
     }
 
-    expect(() => bindExtension(Ext, 'my-mod')).toThrow('must be letters and digits');
+    expect(() => bindExtension(Ext, 'my-mod')).toThrow(
+      'must be letters and digits',
+    );
     expect(() => bindExtension(Ext, 'name')).toThrow('"name" is already used');
   });
 
@@ -123,7 +143,9 @@ describe('bindExtension()', () => {
       count = integer();
     }
 
-    expect(() => bindExtension(Ext, 'reviews')).toThrow('already has a database column "reviews_count"');
+    expect(() => bindExtension(Ext, 'reviews')).toThrow(
+      'already has a database column "reviews_count"',
+    );
   });
 
   it('fails on a required column without a database default', () => {
@@ -132,11 +154,17 @@ describe('bindExtension()', () => {
     }
 
     class AppDefault extends TableExtension(productsTable(), 'reviews') {
-      rating = integer().notNull().default(() => 0);
+      rating = integer()
+        .notNull()
+        .default(() => 0);
     }
 
-    expect(() => bindExtension(Required, 'reviews')).toThrow('must be nullable or have');
-    expect(() => bindExtension(AppDefault, 'reviews')).toThrow('must be nullable or have');
+    expect(() => bindExtension(Required, 'reviews')).toThrow(
+      'must be nullable or have',
+    );
+    expect(() => bindExtension(AppDefault, 'reviews')).toThrow(
+      'must be nullable or have',
+    );
   });
 
   it('fails on primary keys, own database names and relations', () => {
@@ -155,8 +183,12 @@ describe('bindExtension()', () => {
       product = one(() => Products, this.productId);
     }
 
-    expect(() => bindExtension(Key, 'reviews')).toThrow("can't be a primary key");
-    expect(() => bindExtension(Named, 'reviews')).toThrow('own database name ("rating")');
+    expect(() => bindExtension(Key, 'reviews')).toThrow(
+      "can't be a primary key",
+    );
+    expect(() => bindExtension(Named, 'reviews')).toThrow(
+      'own database name ("rating")',
+    );
     expect(() => bindExtension(Related, 'reviews')).toThrow("isn't a column");
   });
 });

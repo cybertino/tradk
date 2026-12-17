@@ -17,7 +17,11 @@ afterAll(async () => {
 });
 
 async function insertCategory(name: string, parentId: string | null = null) {
-  const [category] = await db.insert(Categories).values({ name, parentId }).returning().execute();
+  const [category] = await db
+    .insert(Categories)
+    .values({ name, parentId })
+    .returning()
+    .execute();
 
   return category!;
 }
@@ -33,7 +37,11 @@ async function insertProduct(values: Partial<NewRowOf<typeof Products>> = {}) {
 }
 
 async function insertReview(productId: string, rating = 5) {
-  const [review] = await db.insert(Reviews).values({ productId, rating }).returning().execute();
+  const [review] = await db
+    .insert(Reviews)
+    .values({ productId, rating })
+    .returning()
+    .execute();
 
   return review!;
 }

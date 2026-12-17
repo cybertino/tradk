@@ -14,9 +14,10 @@ interface PageBase {
   nav?: { section: string; title: string };
 }
 
-type Input<R extends Route> = {} extends RequestOf<R>
-  ? { input?(location: PageLocation): RequestOf<R> }
-  : { input(location: PageLocation): RequestOf<R> };
+type Input<R extends Route> =
+  {} extends RequestOf<R>
+    ? { input?(location: PageLocation): RequestOf<R> }
+    : { input(location: PageLocation): RequestOf<R> };
 
 type SourcePage<R extends Route, P extends object> = PageBase & {
   /** The route that has the page's data. */
@@ -50,7 +51,9 @@ export type Pages = Record<string, Page>;
  *     component: CustomerDetail,
  *   });
  */
-export function definePage<R extends Route, P extends object>(page: SourcePage<R, P>): Page;
+export function definePage<R extends Route, P extends object>(
+  page: SourcePage<R, P>,
+): Page;
 export function definePage(page: StaticPage): Page;
 export function definePage(page: unknown): Page {
   return page as Page;

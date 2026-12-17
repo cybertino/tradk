@@ -1,17 +1,20 @@
 import type { Kysely } from 'kysely';
 import type { DbRuntime, Dialect } from './dialect.js';
 import { DeleteBuilder } from './queryBuilders/deleteQuery.js';
-import {
-  InsertBuilder,
-  UpsertBuilder,
-} from './queryBuilders/insertQuery.js';
+import { InsertBuilder, UpsertBuilder } from './queryBuilders/insertQuery.js';
 import {
   createQuery,
   type Query,
   type QueryTable,
 } from './queryBuilders/query.js';
 import { UpdateBuilder } from './queryBuilders/updateQuery.js';
-import { toTable, type AnyTableClass, type TableClassOf, type TableOf, type TableSource } from './tableClass.js';
+import {
+  toTable,
+  type AnyTableClass,
+  type TableClassOf,
+  type TableOf,
+  type TableSource,
+} from './tableClass.js';
 
 /** Table classes, and the classes that stand for them in a context. */
 export type TableReplacements = ReadonlyMap<AnyTableClass, AnyTableClass>;
@@ -32,7 +35,11 @@ export class DbContext {
    * @internal Use a database package's factory to create one (e.g. `usePostgres(...).createContext()`).
    * See `DbDriver.createContext()` for `tables`.
    */
-  constructor(executor: Kysely<any>, dialect: Dialect, tables: TableReplacements = new Map()) {
+  constructor(
+    executor: Kysely<any>,
+    dialect: Dialect,
+    tables: TableReplacements = new Map(),
+  ) {
     this.runtime = { executor, dialect };
     this.tables = tables;
   }
@@ -57,9 +64,7 @@ export class DbContext {
   }
 
   /** Accepts a table or a model: `db.insert(Customer)`. */
-  insert<T extends TableSource>(
-    target: T,
-  ): InsertBuilder<TableOf<T>> {
+  insert<T extends TableSource>(target: T): InsertBuilder<TableOf<T>> {
     return new InsertBuilder(this.runtime, this.tableOf(target));
   }
 
@@ -67,16 +72,12 @@ export class DbContext {
    * Inserts rows, or updates them if they already exist (by primary key,
    * or the columns given to `.on()`): `db.upsert(Customer).values({ id, name })`.
    */
-  upsert<T extends TableSource>(
-    target: T,
-  ): UpsertBuilder<TableOf<T>> {
+  upsert<T extends TableSource>(target: T): UpsertBuilder<TableOf<T>> {
     return new UpsertBuilder(this.runtime, this.tableOf(target));
   }
 
   /** Accepts a table or a model: `db.update(Customer)`. */
-  update<T extends TableSource>(
-    target: T,
-  ): UpdateBuilder<TableOf<T>> {
+  update<T extends TableSource>(target: T): UpdateBuilder<TableOf<T>> {
     return new UpdateBuilder(this.runtime, this.tableOf(target));
   }
 

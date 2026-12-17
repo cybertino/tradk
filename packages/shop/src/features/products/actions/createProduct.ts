@@ -3,7 +3,10 @@ import { defineAction } from '@tradk/framework';
 
 import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
 import { ProductOptions, Products } from '../tables/index.js';
-import { createProductVariant, type NewProductVariant } from './createProductVariant.js';
+import {
+  createProductVariant,
+  type NewProductVariant,
+} from './createProductVariant.js';
 
 type Variant = Omit<NewProductVariant, 'productId'>;
 
@@ -20,36 +23,46 @@ export interface NewProduct {
 }
 
 /** Creates a product with its variants, which are sorted as given. */
-export const createProduct = defineAction(async ({ db }, params: NewProduct) => {
-  const { optionFacetIds = [], variants, ...columns } = params;
+export const createProduct = defineAction(
+  async ({ db }, params: NewProduct) => {
+    const { optionFacetIds = [], variants, ...columns } = params;
 
-  if (variants.length === 0) {
-    throw new Error(`Product "${params.slug}" needs at least one variant.`);
-  }
+    if (variants.length === 0) {
+      throw new Error(`Product "${params.slug}" needs at least one variant.`);
+    }
 
-  const [product] = await db
-    .insert(Products)
-    .values(columns)
-    .returning((t) => ({ id: t.id }));
+    const [product] = await db
+      .insert(Products)
+      .values(columns)
+      .returning((t) => ({ id: t.id }));
 
-  const { id } = product!;
+    const { id } = product!;
 
-  await addOptions(db, id, optionFacetIds);
+    await addOptions(db, id, optionFacetIds);
 
-  // One by one, as each is placed after the one before
-  for (const variant of variants) {
-    await createProductVariant({ ...variant, productId: id });
-  }
+    // One by one, as each is placed after the one before
+    for (const variant of variants) {
+      await createProductVariant({ ...variant, productId: id });
+    }
 
-  return { id };
-});
+    return { id };
+  },
+);
 
-async function addOptions(db: DbContext, productId: string, facetIds: string[]): Promise<void> {
+async function addOptions(
+  db: DbContext,
+  productId: string,
+  facetIds: string[],
+): Promise<void> {
   if (facetIds.length === 0) {
     return;
   }
 
-  await db
-    .insert(ProductOptions)
-    .values(facetIds.map((facetId, i) => ({ productId, facetId, sortOrder: (i + 1) * SORT_ORDER_STEP })));
+  await db.insert(ProductOptions).values(
+    facetIds.map((facetId, i) => ({
+      productId,
+      facetId,
+      sortOrder: (i + 1) * SORT_ORDER_STEP,
+    })),
+  );
 }

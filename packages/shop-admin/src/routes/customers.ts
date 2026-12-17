@@ -24,8 +24,14 @@ export interface CustomerFields {
 }
 
 export function customerRoutes<F extends CustomerFields>(fields: F) {
-  const AppCustomer = z.object({ ...customerFields, ...fieldsOf(fields, 'Customer') });
-  const Changes = z.object({ ...customerChanges, ...fieldsOf(fields, 'CustomerChanges') });
+  const AppCustomer = z.object({
+    ...customerFields,
+    ...fieldsOf(fields, 'Customer'),
+  });
+  const Changes = z.object({
+    ...customerChanges,
+    ...fieldsOf(fields, 'CustomerChanges'),
+  });
 
   return {
     /** The newest first. Finds them by name or email. */
@@ -33,7 +39,12 @@ export function customerRoutes<F extends CustomerFields>(fields: F) {
       method: 'get',
       path: '/customers',
       query: ListQuery,
-      response: { 200: z.object({ customers: z.array(AppCustomer), hasMore: z.boolean() }) },
+      response: {
+        200: z.object({
+          customers: z.array(AppCustomer),
+          hasMore: z.boolean(),
+        }),
+      },
     }),
 
     getCustomer: defineRoute({

@@ -13,8 +13,16 @@ export interface TextInputProps {
   error?: string;
 }
 
-export function DefaultTextInput({ label, value, onChange, type = 'text', multiline, error }: TextInputProps) {
-  const change = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value);
+export function DefaultTextInput({
+  label,
+  value,
+  onChange,
+  type = 'text',
+  multiline,
+  error,
+}: TextInputProps) {
+  const change = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    onChange(event.target.value);
 
   return (
     <Field label={label} error={error}>

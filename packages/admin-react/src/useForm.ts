@@ -31,31 +31,55 @@ export function useForm<TChanges extends object>() {
   const [changes, setChanges] = useState<Partial<TChanges>>({});
   const [errors, setErrors] = useState(NO_ERRORS);
 
-  const change = useCallback((more: Partial<TChanges>) => setChanges((current) => ({ ...current, ...more })), []);
+  const change = useCallback(
+    (more: Partial<TChanges>) =>
+      setChanges((current) => ({ ...current, ...more })),
+    [],
+  );
 
   /** Shows an error. `taken` has the messages for fields whose value has to be unique. */
-  const fail = useCallback((error: FormError, taken: Record<string, string> = {}) => {
-    setErrors(errorsOf(error, taken));
-  }, []);
+  const fail = useCallback(
+    (error: FormError, taken: Record<string, string> = {}) => {
+      setErrors(errorsOf(error, taken));
+    },
+    [],
+  );
 
   const reset = useCallback(() => {
     setChanges({});
     setErrors(NO_ERRORS);
   }, []);
 
-  return { changes, change, errors, fail, reset, changed: Object.keys(changes).length > 0 };
+  return {
+    changes,
+    change,
+    errors,
+    fail,
+    reset,
+    changed: Object.keys(changes).length > 0,
+  };
 }
 
 function errorsOf(error: FormError, taken: Record<string, string>): Errors {
-  const fields = error.code === 'ALREADY_EXISTS' ? takenFields(error, taken) : invalidFields(error);
+  const fields =
+    error.code === 'ALREADY_EXISTS'
+      ? takenFields(error, taken)
+      : invalidFields(error);
 
-  return Object.keys(fields).length > 0 ? { fields } : { fields, form: error.message };
+  return Object.keys(fields).length > 0
+    ? { fields }
+    : { fields, form: error.message };
 }
 
-function takenFields({ details }: FormError, taken: Record<string, string>): Record<string, string> {
+function takenFields(
+  { details }: FormError,
+  taken: Record<string, string>,
+): Record<string, string> {
   const { fields } = details as { fields: string[] };
 
-  return Object.fromEntries(fields.map((field) => [field, taken[field] ?? 'This is already used.']));
+  return Object.fromEntries(
+    fields.map((field) => [field, taken[field] ?? 'This is already used.']),
+  );
 }
 
 /** What the contract's schemas refused. A field in a list has its own name: `variants.0.sku` is `sku`. */
@@ -64,7 +88,11 @@ function invalidFields({ original }: FormError): Record<string, string> {
     return {};
   }
 
-  const { issues } = original.details as { issues: { path: string[]; message: string }[] };
+  const { issues } = original.details as {
+    issues: { path: string[]; message: string }[];
+  };
 
-  return Object.fromEntries(issues.map(({ path, message }) => [path.at(-1)!, message]));
+  return Object.fromEntries(
+    issues.map(({ path, message }) => [path.at(-1)!, message]),
+  );
 }

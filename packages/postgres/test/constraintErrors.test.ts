@@ -18,7 +18,9 @@ class Facets extends Table('facets') {
 
 class FacetValues extends Table('facet_values') {
   id = integer().primaryKey();
-  facetId = integer().notNull().references(() => Facets);
+  facetId = integer()
+    .notNull()
+    .references(() => Facets);
   code = string().notNull();
 
   protected constraints() {
@@ -43,7 +45,12 @@ const createTables = defineMigration({
         { name: 'code', type: { kind: 'string' }, notNull: true },
       ],
       primaryKey: { name: 'facet_values_pkey', columns: ['id'] },
-      unique: [{ name: 'facet_values_facet_id_code_key', columns: ['facet_id', 'code'] }],
+      unique: [
+        {
+          name: 'facet_values_facet_id_code_key',
+          columns: ['facet_id', 'code'],
+        },
+      ],
     });
 
     await ctx.addForeignKey('facet_values', {
@@ -58,7 +65,13 @@ let testDb: TestDb;
 let db: DbContext;
 
 beforeAll(async () => {
-  testDb = await createTestDb([{ namespace: 'shop', tables: [Facets, FacetValues], migrations: [createTables] }]);
+  testDb = await createTestDb([
+    {
+      namespace: 'shop',
+      tables: [Facets, FacetValues],
+      migrations: [createTables],
+    },
+  ]);
   db = testDb.db;
 
   await db.insert(Facets).values([{ id: 1 }, { id: 2 }]);
@@ -73,15 +86,29 @@ afterAll(async () => {
 });
 
 async function errorOf(query: PromiseLike<unknown>): Promise<unknown> {
-  return query.then(() => undefined, (error: unknown) => error);
+  return query.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
 }
 
 describe('ConstraintError', () => {
   it('names the fields whose values are taken', async () => {
-    const taken = { kind: 'taken', table: 'facet_values', fields: ['facetId', 'code'] };
+    const taken = {
+      kind: 'taken',
+      table: 'facet_values',
+      fields: ['facetId', 'code'],
+    };
 
-    const inserted = await errorOf(db.insert(FacetValues).values({ id: 3, facetId: 1, code: 'red' }));
-    const updated = await errorOf(db.update(FacetValues).set({ code: 'a)=(b' }).where((v) => eq(v.id, 1)));
+    const inserted = await errorOf(
+      db.insert(FacetValues).values({ id: 3, facetId: 1, code: 'red' }),
+    );
+    const updated = await errorOf(
+      db
+        .update(FacetValues)
+        .set({ code: 'a)=(b' })
+        .where((v) => eq(v.id, 1)),
+    );
 
     expect(inserted).toBeInstanceOf(ConstraintError);
     expect(inserted).toMatchObject({ ...taken, cause: { code: '23505' } });
@@ -89,21 +116,45 @@ describe('ConstraintError', () => {
   });
 
   it('names the row that is missing', async () => {
-    const missing = { kind: 'missing', table: 'facets', fields: ['facetId'], value: '9' };
+    const missing = {
+      kind: 'missing',
+      table: 'facets',
+      fields: ['facetId'],
+      value: '9',
+    };
 
-    expect(await errorOf(db.insert(FacetValues).values({ id: 3, facetId: 9, code: 'blue' }))).toMatchObject(missing);
-    expect(await errorOf(db.upsert(FacetValues).values({ id: 1, facetId: 9, code: 'red' }))).toMatchObject(missing);
+    expect(
+      await errorOf(
+        db.insert(FacetValues).values({ id: 3, facetId: 9, code: 'blue' }),
+      ),
+    ).toMatchObject(missing);
+    expect(
+      await errorOf(
+        db.upsert(FacetValues).values({ id: 1, facetId: 9, code: 'red' }),
+      ),
+    ).toMatchObject(missing);
   });
 
   it('tells when others refer to the row', async () => {
     const inUse = { kind: 'in_use', table: 'facets', fields: [] };
 
-    expect(await errorOf(db.delete(Facets).where((f) => eq(f.id, 1)))).toMatchObject(inUse);
-    expect(await errorOf(db.update(Facets).set({ id: 5 }).where((f) => eq(f.id, 1)))).toMatchObject(inUse);
+    expect(
+      await errorOf(db.delete(Facets).where((f) => eq(f.id, 1))),
+    ).toMatchObject(inUse);
+    expect(
+      await errorOf(
+        db
+          .update(Facets)
+          .set({ id: 5 })
+          .where((f) => eq(f.id, 1)),
+      ),
+    ).toMatchObject(inUse);
   });
 
   it('leaves other errors as they are', async () => {
-    const error = await errorOf(db.insert(Facets).values({ id: 3_000_000_000 }));
+    const error = await errorOf(
+      db.insert(Facets).values({ id: 3_000_000_000 }),
+    );
 
     expect(error).not.toBeInstanceOf(ConstraintError);
     expect(error).toMatchObject({ code: '22003' });
@@ -112,7 +163,12 @@ describe('ConstraintError', () => {
 
 describe('forUpdate', () => {
   it('waits for others to change the row, and then gets it changed', async () => {
-    const value = (tx: DbContext) => tx.query(FacetValues).where((v) => eq(v.id, 1)).forUpdate().first();
+    const value = (tx: DbContext) =>
+      tx
+        .query(FacetValues)
+        .where((v) => eq(v.id, 1))
+        .forUpdate()
+        .first();
 
     let waiting: Promise<{ code: string } | undefined>;
 
@@ -122,7 +178,10 @@ describe('forUpdate', () => {
       waiting = db.transaction(value);
 
       await new Promise((resolve) => setTimeout(resolve, 50));
-      await tx.update(FacetValues).set({ code: 'green' }).where((v) => eq(v.id, 1));
+      await tx
+        .update(FacetValues)
+        .set({ code: 'green' })
+        .where((v) => eq(v.id, 1));
     });
 
     expect((await waiting!)!.code).toBe('green');
@@ -130,7 +189,10 @@ describe('forUpdate', () => {
 
   it("doesn't keep others from referring to the row", async () => {
     await db.transaction(async (tx) => {
-      await tx.query(Facets).where((f) => eq(f.id, 2)).forUpdate();
+      await tx
+        .query(Facets)
+        .where((f) => eq(f.id, 2))
+        .forUpdate();
 
       // In another transaction, which would wait for this one
       await db.insert(FacetValues).values({ id: 4, facetId: 2, code: 'blue' });

@@ -14,7 +14,10 @@ export const deleteFacetValue = defineAction(async ({ db }, id: string) => {
     .first();
 
   if (variant) {
-    throw shopError('FACET_VALUE_IN_USE', `Facet value "${id}" is an option of variants, so it can't be deleted.`);
+    throw shopError(
+      'FACET_VALUE_IN_USE',
+      `Facet value "${id}" is an option of variants, so it can't be deleted.`,
+    );
   }
 
   const [deleted] = await db

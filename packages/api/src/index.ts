@@ -1,4 +1,9 @@
-export { defineRoute, type Route, type RequestOf, type ResponseOf } from './route.js';
+export {
+  defineRoute,
+  type Route,
+  type RequestOf,
+  type ResponseOf,
+} from './route.js';
 
 export {
   ApiError,

@@ -2,7 +2,10 @@ import { eq } from '@tradk/db';
 import { createTradk, type Tradk } from '@tradk/framework';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { createTestDb, type TestDb } from '../../postgres/test/helpers/testDb.js';
+import {
+  createTestDb,
+  type TestDb,
+} from '../../postgres/test/helpers/testDb.js';
 import shop, {
   Categories,
   Facets,
@@ -19,7 +22,8 @@ let testDb: TestDb;
 let tradk: Tradk<Shop, {}>;
 
 /** A valid id that sorts by `n`. */
-const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const color = uuid(1);
 const size = uuid(2);
@@ -58,11 +62,15 @@ afterAll(async () => {
 
 const names = (rows: { name: string | null }[]) => rows.map((row) => row.name);
 
-function createProduct(input: Parameters<typeof tradk.actions.createProduct>[0]) {
+function createProduct(
+  input: Parameters<typeof tradk.actions.createProduct>[0],
+) {
   return tradk.run(() => tradk.actions.createProduct(input));
 }
 
-function createVariant(input: Parameters<typeof tradk.actions.createProductVariant>[0]) {
+function createVariant(
+  input: Parameters<typeof tradk.actions.createProductVariant>[0],
+) {
   return tradk.run(() => tradk.actions.createProductVariant(input));
 }
 
@@ -72,15 +80,23 @@ function createShirt(slug: string) {
     name: 'T-shirt',
     slug,
     optionFacetIds: [size, color],
-    variants: [{ sku: `${slug}-1`, price: 1500, optionValueIds: [red, medium] }],
+    variants: [
+      { sku: `${slug}-1`, price: 1500, optionValueIds: [red, medium] },
+    ],
   });
 }
 
 describe('facets', () => {
   it('load their values in order, with their products', async () => {
-    const product = await createProduct({ name: 'Mug', slug: 'facet-mug', variants: [{ sku: 'facet-mug', price: 900 }] });
+    const product = await createProduct({
+      name: 'Mug',
+      slug: 'facet-mug',
+      variants: [{ sku: 'facet-mug', price: 900 }],
+    });
 
-    await testDb.db.insert(ProductFacetValues).values({ productId: product.id, facetValueId: small });
+    await testDb.db
+      .insert(ProductFacetValues)
+      .values({ productId: product.id, facetValueId: small });
 
     const facet = await testDb.db
       .query(Facets)
@@ -93,7 +109,9 @@ describe('facets', () => {
   });
 
   it('are created after the last one', async () => {
-    const facet = await tradk.run(() => tradk.actions.createFacet({ code: 'brand', name: 'Brand' }));
+    const facet = await tradk.run(() =>
+      tradk.actions.createFacet({ code: 'brand', name: 'Brand' }),
+    );
 
     const created = await testDb.db
       .query(Facets)
@@ -104,7 +122,9 @@ describe('facets', () => {
   });
 
   it("can't have two values with the same code", async () => {
-    const insert = testDb.db.insert(FacetValues).values({ facetId: color, code: 'red', name: 'Red again' });
+    const insert = testDb.db
+      .insert(FacetValues)
+      .values({ facetId: color, code: 'red', name: 'Red again' });
 
     await expect(insert.execute()).rejects.toThrow('the same facetId and code');
   });
@@ -116,14 +136,36 @@ describe('categories', () => {
 
     await testDb.db.insert(Categories).values([
       { id: root, name: 'Clothes', slug: 'clothes' },
-      { id: uuid(32), parentId: root, name: 'Shoes', slug: 'shoes', sortOrder: 20 },
-      { id: uuid(33), parentId: root, name: 'Shirts', slug: 'shirts', sortOrder: 10 },
+      {
+        id: uuid(32),
+        parentId: root,
+        name: 'Shoes',
+        slug: 'shoes',
+        sortOrder: 20,
+      },
+      {
+        id: uuid(33),
+        parentId: root,
+        name: 'Shirts',
+        slug: 'shirts',
+        sortOrder: 10,
+      },
     ]);
 
-    for (const [name, sortOrder] of [['First', 10], ['Third', 30], ['Second', 20]] as const) {
-      const { id } = await createProduct({ name, slug: name, variants: [{ sku: name, price: 100 }] });
+    for (const [name, sortOrder] of [
+      ['First', 10],
+      ['Third', 30],
+      ['Second', 20],
+    ] as const) {
+      const { id } = await createProduct({
+        name,
+        slug: name,
+        variants: [{ sku: name, price: 100 }],
+      });
 
-      await testDb.db.insert(ProductCategories).values({ productId: id, categoryId: root, sortOrder });
+      await testDb.db
+        .insert(ProductCategories)
+        .values({ productId: id, categoryId: root, sortOrder });
     }
 
     const category = await testDb.db
@@ -140,7 +182,11 @@ describe('categories', () => {
 
 describe('createProduct', () => {
   it('creates a product with one variant', async () => {
-    const { id } = await createProduct({ name: 'Mug', slug: 'mug', variants: [{ sku: 'mug', price: 900, stock: 5 }] });
+    const { id } = await createProduct({
+      name: 'Mug',
+      slug: 'mug',
+      variants: [{ sku: 'mug', price: 900, stock: 5 }],
+    });
 
     const product = await testDb.db
       .query(Products)
@@ -150,7 +196,14 @@ describe('createProduct', () => {
 
     expect(product).toMatchObject({ name: 'Mug', active: true, options: [] });
     expect(product!.variants).toMatchObject([
-      { sku: 'mug', price: 900, stock: 5, reserved: 0, optionsKey: '', sortOrder: 10 },
+      {
+        sku: 'mug',
+        price: 900,
+        stock: 5,
+        reserved: 0,
+        optionsKey: '',
+        sortOrder: 10,
+      },
     ]);
   });
 
@@ -169,12 +222,25 @@ describe('createProduct', () => {
     const product = await testDb.db
       .query(Products)
       .where((p) => eq(p.id, id))
-      .with({ options: { with: { facet: true } }, variants: { with: { optionValues: true } } })
+      .with({
+        options: { with: { facet: true } },
+        variants: { with: { optionValues: true } },
+      })
       .first();
 
-    expect(product!.options.map((option) => option.facet.name)).toEqual(['Size', 'Color']);
-    expect(product!.variants.map((variant) => variant.sku)).toEqual(['red-m', 'blue-m', 'red-s']);
-    expect(names(product!.variants[2]!.optionValues).sort()).toEqual(['Red', 'S']);
+    expect(product!.options.map((option) => option.facet.name)).toEqual([
+      'Size',
+      'Color',
+    ]);
+    expect(product!.variants.map((variant) => variant.sku)).toEqual([
+      'red-m',
+      'blue-m',
+      'red-s',
+    ]);
+    expect(names(product!.variants[2]!.optionValues).sort()).toEqual([
+      'Red',
+      'S',
+    ]);
   });
 
   it('creates nothing when a variant fails', async () => {
@@ -187,19 +253,28 @@ describe('createProduct', () => {
 
     await expect(create).rejects.toThrow('exactly one value for each');
 
-    expect(await testDb.db.query(Products).where((p) => eq(p.slug, 'broken'))).toEqual([]);
+    expect(
+      await testDb.db.query(Products).where((p) => eq(p.slug, 'broken')),
+    ).toEqual([]);
   });
 
   it('needs a variant', async () => {
-    // @ts-expect-error the list can't be empty
-    await expect(createProduct({ name: 'Empty', slug: 'empty', variants: [] })).rejects.toThrow('at least one variant');
+    await expect(
+      // @ts-expect-error the list can't be empty
+      createProduct({ name: 'Empty', slug: 'empty', variants: [] }),
+    ).rejects.toThrow('at least one variant');
   });
 });
 
 describe('createProductVariant', () => {
   it('adds a variant after the last one', async () => {
     const { id: productId } = await createShirt('adds');
-    const { id } = await createVariant({ productId, sku: 'adds-2', price: 1600, optionValueIds: [red, large] });
+    const { id } = await createVariant({
+      productId,
+      sku: 'adds-2',
+      price: 1600,
+      optionValueIds: [red, large],
+    });
 
     const variant = await testDb.db
       .query(ProductVariants)
@@ -211,15 +286,28 @@ describe('createProductVariant', () => {
 
   it('refuses the options of another variant, in any order', async () => {
     const { id: productId } = await createShirt('same');
-    const create = createVariant({ productId, sku: 'same-2', price: 1600, optionValueIds: [medium, red] });
+    const create = createVariant({
+      productId,
+      sku: 'same-2',
+      price: 1600,
+      optionValueIds: [medium, red],
+    });
 
-    await expect(create).rejects.toThrow('already has one with the same options');
+    await expect(create).rejects.toThrow(
+      'already has one with the same options',
+    );
   });
 
   it('refuses a second variant of a product without options', async () => {
-    const { id: productId } = await createProduct({ name: 'Mug', slug: 'one', variants: [{ sku: 'one', price: 900 }] });
+    const { id: productId } = await createProduct({
+      name: 'Mug',
+      slug: 'one',
+      variants: [{ sku: 'one', price: 900 }],
+    });
 
-    await expect(createVariant({ productId, sku: 'two', price: 900 })).rejects.toThrow('the same options');
+    await expect(
+      createVariant({ productId, sku: 'two', price: 900 }),
+    ).rejects.toThrow('the same options');
   });
 
   it.each([
@@ -229,7 +317,12 @@ describe('createProductVariant', () => {
     ['an unknown value', [red, uuid(99)]],
   ])('refuses wrong options: %s', async (name, optionValueIds) => {
     const { id: productId } = await createShirt(`wrong ${name}`);
-    const create = createVariant({ productId, sku: `wrong ${name} 2`, price: 1600, optionValueIds });
+    const create = createVariant({
+      productId,
+      sku: `wrong ${name} 2`,
+      price: 1600,
+      optionValueIds,
+    });
 
     await expect(create).rejects.toThrow('exactly one value for each');
   });
@@ -238,10 +331,20 @@ describe('createProductVariant', () => {
     const { id: productId } = await createShirt('race');
 
     const results = await Promise.allSettled(
-      ['race-2', 'race-3'].map((sku) => createVariant({ productId, sku, price: 1, optionValueIds: [blue, small] })),
+      ['race-2', 'race-3'].map((sku) =>
+        createVariant({
+          productId,
+          sku,
+          price: 1,
+          optionValueIds: [blue, small],
+        }),
+      ),
     );
 
-    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(results.map((result) => result.status).sort()).toEqual([
+      'fulfilled',
+      'rejected',
+    ]);
   });
 });
 
@@ -264,7 +367,10 @@ describe('images', () => {
       .with({ images: { with: { variant: true } } })
       .first();
 
-    expect(product!.images.map((image) => image.url)).toEqual(['front.jpg', 'back.jpg']);
+    expect(product!.images.map((image) => image.url)).toEqual([
+      'front.jpg',
+      'back.jpg',
+    ]);
     expect(product!.images[0]!.variant!.sku).toBe('images-1');
   });
 });

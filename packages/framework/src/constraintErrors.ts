@@ -18,7 +18,9 @@ const CODES: Record<ConstraintErrorKind, ConstraintErrorCode> = {
 };
 
 /** Runs an action's body, with the database's constraint errors as `ActionError`s. */
-export async function withConstraintErrors<R>(fn: () => Promise<R>): Promise<R> {
+export async function withConstraintErrors<R>(
+  fn: () => Promise<R>,
+): Promise<R> {
   try {
     return await fn();
   } catch (error) {
@@ -26,11 +28,18 @@ export async function withConstraintErrors<R>(fn: () => Promise<R>): Promise<R> 
   }
 }
 
-function toActionError(error: ConstraintError): ActionError<ConstraintErrorCode> {
+function toActionError(
+  error: ConstraintError,
+): ActionError<ConstraintErrorCode> {
   return new ActionError(CODES[error.kind], error.message, detailsOf(error));
 }
 
-function detailsOf({ kind, table, fields, value }: ConstraintError): Record<string, unknown> {
+function detailsOf({
+  kind,
+  table,
+  fields,
+  value,
+}: ConstraintError): Record<string, unknown> {
   switch (kind) {
     case 'taken':
       return { entity: table, fields };

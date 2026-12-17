@@ -18,7 +18,8 @@ export const productHandlers = {
     await actions.deleteProduct(id);
   },
 
-  createVariant: ({ params: { id }, body }) => actions.createProductVariant({ ...body, productId: id }),
+  createVariant: ({ params: { id }, body }) =>
+    actions.createProductVariant({ ...body, productId: id }),
 
   updateVariant: async ({ params: { id }, body }) => {
     await actions.updateProductVariant({ ...body, id });

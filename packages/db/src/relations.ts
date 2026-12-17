@@ -1,7 +1,15 @@
 import { ColumnSchema, type AnyColumn } from './columnSchema.js';
 import type { OrderDirection } from './queryBuilders/query.js';
-import { toTable, type AnyTableClass, type RelationKeys, type TableOf } from './tableClass.js';
-import type { AnyTableExtension, ExtendedTableClass } from './tableExtension.js';
+import {
+  toTable,
+  type AnyTableClass,
+  type RelationKeys,
+  type TableOf,
+} from './tableClass.js';
+import type {
+  AnyTableExtension,
+  ExtendedTableClass,
+} from './tableExtension.js';
 import {
   baseTable,
   getForeignKeyTarget,
@@ -64,8 +72,7 @@ export interface Join {
  * that table doesn't need to be imported). Called when relations resolve.
  */
 export type JoinConfig<TTarget extends RelationModel = RelationModel> =
-  | Join
-  | ((target: TableOf<TTarget>) => Join);
+  Join | ((target: TableOf<TTarget>) => Join);
 
 /** Loads a single row of the target model (`TNullable`: may be missing). */
 export class One<
@@ -129,8 +136,7 @@ function resolveJoin(join: JoinConfig<any>, target: AnyTable): Join {
 
 /** One column or several (composite keys). */
 type ColumnOrColumns<TName extends string> =
-  | ColumnOfTable<TName>
-  | NonEmpty<ColumnOfTable<TName>>;
+  ColumnOfTable<TName> | NonEmpty<ColumnOfTable<TName>>;
 
 /** The join table's columns pointing to this model, then those pointing to the target. */
 type ThroughColumns<TJoinTable extends AnyTableClass> = [
@@ -145,11 +151,16 @@ interface ThroughConfig {
 }
 
 /** A column, or a callback picking one from the target's table (and the join table). */
-type OrderColumn<TTables extends AnyTable[]> = AnyColumn | ((...tables: TTables) => AnyColumn);
+type OrderColumn<TTables extends AnyTable[]> =
+  AnyColumn | ((...tables: TTables) => AnyColumn);
 
 /** What `orderBy()` callbacks get: the target's table and, after `through()`, the join table. */
-type OrderTables<TTarget extends RelationModel, TJoinTable extends AnyTableClass | null> =
-  TJoinTable extends AnyTableClass ? [TableOf<TTarget>, TableOf<TJoinTable>] : [TableOf<TTarget>];
+type OrderTables<
+  TTarget extends RelationModel,
+  TJoinTable extends AnyTableClass | null,
+> = TJoinTable extends AnyTableClass
+  ? [TableOf<TTarget>, TableOf<TJoinTable>]
+  : [TableOf<TTarget>];
 
 /** One `.orderBy()` of a `many()`. */
 export interface ManyOrder {
@@ -198,7 +209,11 @@ export class Many<
     const table = toTable(this.join.through.table());
     const [from, to] = this.join.through.columns(table);
 
-    return { table: baseTable(table), from: toColumns(from), to: toColumns(to) };
+    return {
+      table: baseTable(table),
+      from: toColumns(from),
+      to: toColumns(to),
+    };
   }
 
   /** The columns to sort by (calls the callbacks with the target's table and the join table). */
@@ -219,7 +234,9 @@ export class Many<
    * Uses the target's `one()` relation `key` (pointing back to this model)
    * for the join, so it's only written once.
    */
-  inverseOf(key: RelationKeys<InstanceType<ModelOf<TTarget>>> & string): Many<TTarget> {
+  inverseOf(
+    key: RelationKeys<InstanceType<ModelOf<TTarget>>> & string,
+  ): Many<TTarget> {
     return new Many(this.target, { inverseOf: key }, this.order);
   }
 
@@ -235,7 +252,11 @@ export class Many<
     table: () => TLink,
     columns: (link: TableOf<TLink>) => ThroughColumns<TLink>,
   ): Many<TTarget, TLink> {
-    return new Many<TTarget, TLink>(this.target, { through: { table, columns } }, this.order);
+    return new Many<TTarget, TLink>(
+      this.target,
+      { through: { table, columns } },
+      this.order,
+    );
   }
 
   /**
@@ -256,7 +277,10 @@ export class Many<
     column: OrderColumn<OrderTables<TTarget, TJoinTable>>,
     direction: OrderDirection = 'asc',
   ): Many<TTarget, TJoinTable> {
-    return new Many(this.target, this.join, [...this.order, { column, direction }]);
+    return new Many(this.target, this.join, [
+      ...this.order,
+      { column, direction },
+    ]);
   }
 }
 
@@ -268,7 +292,11 @@ export type AnyRelation = One<any, boolean> | Many<any, any>;
 
 /** The model class a relation points to; an extension's has the extension's columns. */
 export type RelationTarget<R> =
-  R extends One<infer C, any> ? ModelOf<C> : R extends Many<infer C, any> ? ModelOf<C> : never;
+  R extends One<infer C, any>
+    ? ModelOf<C>
+    : R extends Many<infer C, any>
+      ? ModelOf<C>
+      : never;
 
 /** The join, typed: `to` must be columns of the target model's table. */
 type TypedJoin<TTarget extends RelationModel, TFrom extends Columns> = {
@@ -302,10 +330,7 @@ export function one<
   target: () => TTarget,
   foreignKey: TColumns,
 ): One<TTarget, IsNullable<TColumns>>;
-export function one<
-  TTarget extends RelationModel,
-  const TFrom extends Columns,
->(
+export function one<TTarget extends RelationModel, const TFrom extends Columns>(
   target: () => TTarget,
   join:
     | TypedJoin<TTarget, TFrom>

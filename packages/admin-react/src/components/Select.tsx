@@ -10,11 +10,21 @@ export interface SelectProps {
   error?: string;
 }
 
-export function DefaultSelect({ label, value, options, onChange, error }: SelectProps) {
+export function DefaultSelect({
+  label,
+  value,
+  options,
+  onChange,
+  error,
+}: SelectProps) {
   return (
     <Field label={label} error={error}>
       {(attributes) => (
-        <select value={value} onChange={(event) => onChange(event.target.value)} {...attributes}>
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          {...attributes}
+        >
           {value === '' && <option value="">Choose…</option>}
 
           {options.map((option) => (

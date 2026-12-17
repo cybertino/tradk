@@ -11,6 +11,12 @@ export const catalogHandlers = {
   getProduct: async ({ params: { slug } }) => {
     const product = await actions.getCatalogProduct(slug);
 
-    return { ...product, options: product.options.map(({ facet }) => ({ facetId: facet.id, name: facet.name })) };
+    return {
+      ...product,
+      options: product.options.map(({ facet }) => ({
+        facetId: facet.id,
+        name: facet.name,
+      })),
+    };
   },
 } satisfies Partial<Handlers<typeof shopRoutes>>;

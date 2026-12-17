@@ -1,7 +1,21 @@
-import { eq, ilike, inArray, or, type ColumnsOf, type DbContext, type SqlExpression, type TableOf } from '@tradk/db';
+import {
+  eq,
+  ilike,
+  inArray,
+  or,
+  type ColumnsOf,
+  type DbContext,
+  type SqlExpression,
+  type TableOf,
+} from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { containing, pageOf, pageRange, type ListQuery } from '../../../shared/utils/paging.js';
+import {
+  containing,
+  pageOf,
+  pageRange,
+  type ListQuery,
+} from '../../../shared/utils/paging.js';
 import { Quotes } from '../../quotes/tables/index.js';
 import { Orders, type OrderStatus } from '../tables/index.js';
 import { withQuote } from '../utils/withQuote.js';
@@ -17,17 +31,19 @@ const MAX_NUMBER = 2 ** 31 - 1;
  * The newest first, with who ordered and for how much. Finds them by number
  * (`12` or `#12`), or by the customer's name, email or phone.
  */
-export const listOrders = defineAction(async ({ db }, listQuery: ListOrdersQuery = {}) => {
-  const { ids, hasMore } = await findOrderIds(db, listQuery);
+export const listOrders = defineAction(
+  async ({ db }, listQuery: ListOrdersQuery = {}) => {
+    const { ids, hasMore } = await findOrderIds(db, listQuery);
 
-  const rows = await db
-    .query(Orders)
-    .where((t) => inArray(t.id, ids))
-    .orderBy((t) => t.number, 'desc')
-    .with({ quote: true });
+    const rows = await db
+      .query(Orders)
+      .where((t) => inArray(t.id, ids))
+      .orderBy((t) => t.number, 'desc')
+      .with({ quote: true });
 
-  return { orders: rows.map(withQuote), hasMore };
-});
+    return { orders: rows.map(withQuote), hasMore };
+  },
+);
 
 /** Who ordered is in the quote, so it's joined to search in it. */
 async function findOrderIds(
@@ -51,7 +67,9 @@ async function findOrderIds(
     query.where((order, quote) => matches(search, order, quote));
   }
 
-  const { rows, hasMore } = pageOf(await query.select((order) => ({ id: order.id })));
+  const { rows, hasMore } = pageOf(
+    await query.select((order) => ({ id: order.id })),
+  );
 
   return { ids: rows.map(({ id }) => id), hasMore };
 }

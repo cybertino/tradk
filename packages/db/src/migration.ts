@@ -86,7 +86,11 @@ export interface MigrationContext {
 
   addColumn(table: string, column: MigrationColumn): Promise<void>;
   dropColumn(table: string, name: string): Promise<void>;
-  alterColumn(table: string, name: string, changes: MigrationColumnChanges): Promise<void>;
+  alterColumn(
+    table: string,
+    name: string,
+    changes: MigrationColumnChanges,
+  ): Promise<void>;
   renameColumn(table: string, from: string, to: string): Promise<void>;
 
   addPrimaryKey(table: string, primaryKey: MigrationConstraint): Promise<void>;
@@ -174,7 +178,10 @@ export interface MigrationList extends PackageInfo {
  * `url` is a file inside the package: the package's name and version are read
  * from its package.json.
  */
-export function defineMigrations(url: string, migrations: Migration[]): MigrationList {
+export function defineMigrations(
+  url: string,
+  migrations: Migration[],
+): MigrationList {
   checkUniqueIds(migrations);
 
   return { kind: 'migrations', ...packageInfo(url), migrations };

@@ -1,8 +1,32 @@
-import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
-import { defineMigration, eq, type DbContext, type NewRowOf, type RowOf } from '@tradk/db';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+} from 'vitest';
+import {
+  defineMigration,
+  eq,
+  type DbContext,
+  type NewRowOf,
+  type RowOf,
+} from '@tradk/db';
 
-import { createTestDb, toPackageMigrations, type TestDb } from './helpers/testDb.js';
-import { AllProducts, ProductRatings, RatedProducts, ratings, sorting, Votes } from './fixtures/extensions.js';
+import {
+  createTestDb,
+  toPackageMigrations,
+  type TestDb,
+} from './helpers/testDb.js';
+import {
+  AllProducts,
+  ProductRatings,
+  RatedProducts,
+  ratings,
+  sorting,
+  Votes,
+} from './fixtures/extensions.js';
 import { Reviews, shop } from './fixtures/shop.js';
 
 let testDb: TestDb;
@@ -17,7 +41,9 @@ afterAll(async () => {
   await testDb?.drop();
 });
 
-async function insertProduct(values: Partial<NewRowOf<typeof AllProducts>> = {}) {
+async function insertProduct(
+  values: Partial<NewRowOf<typeof AllProducts>> = {},
+) {
   const [product] = await db
     .insert(AllProducts)
     .values({ name: 'Mug', price: 9.5, ...values })
@@ -29,7 +55,9 @@ async function insertProduct(values: Partial<NewRowOf<typeof AllProducts>> = {})
 describe('a table extended by other packages', () => {
   it("returns their columns, also when the insert doesn't set them", async () => {
     const created = await insertProduct();
-    const [read] = await db.query(AllProducts).where((p) => eq(p.id, created.id));
+    const [read] = await db
+      .query(AllProducts)
+      .where((p) => eq(p.id, created.id));
 
     expect(created).toMatchObject({
       ratings: { average: 0, ratedAt: null },
@@ -53,7 +81,10 @@ describe('a table extended by other packages', () => {
       .returning();
 
     // `ratedAt` wasn't given, so it stays
-    expect(updated).toMatchObject({ ratings: { average: 5, ratedAt }, sort: { order: 7 } });
+    expect(updated).toMatchObject({
+      ratings: { average: 5, ratedAt },
+      sort: { order: 7 },
+    });
   });
 
   it('upserts their columns, updating only the given ones', async () => {
@@ -65,7 +96,11 @@ describe('a table extended by other packages', () => {
       .values({ id, name: 'Cup', price: 9.5, ratings: { average: 2 } })
       .returning();
 
-    expect(upserted).toMatchObject({ id, name: 'Cup', ratings: { average: 2, ratedAt } });
+    expect(upserted).toMatchObject({
+      id,
+      name: 'Cup',
+      ratings: { average: 2, ratedAt },
+    });
   });
 
   it('selects a whole group in a join', async () => {
@@ -77,20 +112,35 @@ describe('a table extended by other packages', () => {
       .where((p) => eq(p.id, product.id))
       .select((p, r) => ({ ratings: p.ratings, review: r.id }));
 
-    expect(row).toEqual({ ratings: { average: 0, ratedAt: null }, review: null });
+    expect(row).toEqual({
+      ratings: { average: 0, ratedAt: null },
+      review: null,
+    });
   });
 
   it('rejects columns they do not have', async () => {
     const unknown = { name: 'Mug', price: 1, ratings: { total: 1 } } as any;
     const notAnObject = { name: 'Mug', price: 1, ratings: 5 } as any;
 
-    expect(() => db.insert(AllProducts).values(unknown).toSQL()).toThrow('no column "ratings.total"');
-    expect(() => db.insert(AllProducts).values(notAnObject).toSQL()).toThrow('"ratings" must be an object');
+    expect(() => db.insert(AllProducts).values(unknown).toSQL()).toThrow(
+      'no column "ratings.total"',
+    );
+    expect(() => db.insert(AllProducts).values(notAnObject).toSQL()).toThrow(
+      '"ratings" must be an object',
+    );
   });
 
   it('filters, sorts and selects by their columns', async () => {
-    await insertProduct({ name: 'Second', ratings: { average: 99 }, sort: { order: 2 } });
-    await insertProduct({ name: 'First', ratings: { average: 99 }, sort: { order: 1 } });
+    await insertProduct({
+      name: 'Second',
+      ratings: { average: 99 },
+      sort: { order: 2 },
+    });
+    await insertProduct({
+      name: 'First',
+      ratings: { average: 99 },
+      sort: { order: 1 },
+    });
 
     const rows = await db
       .query(AllProducts)
@@ -107,10 +157,17 @@ describe('a table extended by other packages', () => {
 
 describe("a package's extension in queries", () => {
   it("reads the table with the package's own columns only", async () => {
-    const { id } = await insertProduct({ ratings: { average: 3 }, sort: { order: 1 } });
+    const { id } = await insertProduct({
+      ratings: { average: 3 },
+      sort: { order: 1 },
+    });
     const [product] = await db.query(ProductRatings).where((p) => eq(p.id, id));
 
-    expect(product).toMatchObject({ id, name: 'Mug', ratings: { average: 3, ratedAt: null } });
+    expect(product).toMatchObject({
+      id,
+      name: 'Mug',
+      ratings: { average: 3, ratedAt: null },
+    });
     expect(product).not.toHaveProperty('sort');
 
     expectTypeOf(product!.ratings.average).toEqualTypeOf<number>();
@@ -133,11 +190,19 @@ describe("a package's extension in queries", () => {
 
     const [upserted] = await db
       .upsert(ProductRatings)
-      .values({ id: created!.id, name: 'Plate', price: 4, ratings: { average: 6 } })
+      .values({
+        id: created!.id,
+        name: 'Plate',
+        price: 4,
+        ratings: { average: 6 },
+      })
       .returning();
 
     expect(updated).toEqual({ id: created!.id, average: 2 });
-    expect(upserted).toEqual({ ...created, ratings: { average: 6, ratedAt: null } });
+    expect(upserted).toEqual({
+      ...created,
+      ratings: { average: 6, ratedAt: null },
+    });
   });
 
   it("joins, also with the table itself, and loads the table's relations", async () => {
@@ -164,7 +229,10 @@ describe("a package's extension in queries", () => {
 describe("relations to a package's extension", () => {
   it("load the target with the package's own columns, converting values", async () => {
     const ratedAt = new Date('2026-12-15T10:00:00Z');
-    const { id } = await insertProduct({ ratings: { average: 3, ratedAt }, sort: { order: 1 } });
+    const { id } = await insertProduct({
+      ratings: { average: 3, ratedAt },
+      sort: { order: 1 },
+    });
 
     await db.insert(Votes).values({ productId: id, stars: 4 });
     await db.insert(Reviews).values({ productId: id, rating: 5 });
@@ -174,7 +242,10 @@ describe("relations to a package's extension", () => {
       .where((v) => eq(v.productId, id))
       .with({ product: { with: { reviews: true } } });
 
-    expect(vote!.product).toMatchObject({ id, ratings: { average: 3, ratedAt } });
+    expect(vote!.product).toMatchObject({
+      id,
+      ratings: { average: 3, ratedAt },
+    });
     expect(vote!.product).not.toHaveProperty('sort');
     expect(vote!.product.reviews).toHaveLength(1);
 
@@ -184,7 +255,10 @@ describe("relations to a package's extension", () => {
   });
 
   it('join on a column of the extension', async () => {
-    const { id } = await insertProduct({ name: 'Rated 41', ratings: { average: 41 } });
+    const { id } = await insertProduct({
+      name: 'Rated 41',
+      ratings: { average: 41 },
+    });
 
     await db.insert(Votes).values({ productId: id, stars: 41 });
 
@@ -193,7 +267,9 @@ describe("relations to a package's extension", () => {
       .where((v) => eq(v.productId, id))
       .with({ productsWithAverage: true });
 
-    expect(vote!.productsWithAverage.map((product) => product.name)).toEqual(['Rated 41']);
+    expect(vote!.productsWithAverage.map((product) => product.name)).toEqual([
+      'Rated 41',
+    ]);
   });
 
   it('can be used for the inverse relation', async () => {
@@ -220,10 +296,15 @@ describe("migrations of the core's table", () => {
       up: (ctx) => ctx.coreTable('products').dropColumn('name'),
     });
 
-    const broken = { ...ratings, migrations: [...ratings.migrations, dropName] };
+    const broken = {
+      ...ratings,
+      migrations: [...ratings.migrations, dropName],
+    };
 
     await expect(
-      testDb.driver.planMigrations([shop, broken, sorting].map(toPackageMigrations)),
+      testDb.driver.planMigrations(
+        [shop, broken, sorting].map(toPackageMigrations),
+      ),
     ).rejects.toThrow('didn\'t add "name" to "core/products"');
   });
 

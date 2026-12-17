@@ -12,17 +12,28 @@ export interface CategoryProduct {
 }
 
 /** Adds a product to a category. If it's already there, only a given `sortOrder` changes. */
-export const addProductToCategory = defineAction(async ({ db }, params: CategoryProduct) => {
-  const { categoryId, productId, sortOrder } = params;
+export const addProductToCategory = defineAction(
+  async ({ db }, params: CategoryProduct) => {
+    const { categoryId, productId, sortOrder } = params;
 
-  if (sortOrder !== undefined) {
-    await db.upsert(ProductCategories).values({ categoryId, productId, sortOrder });
+    if (sortOrder !== undefined) {
+      await db
+        .upsert(ProductCategories)
+        .values({ categoryId, productId, sortOrder });
 
-    return;
-  }
+      return;
+    }
 
-  await db
-    .insert(ProductCategories)
-    .values({ categoryId, productId, sortOrder: await nextSortOrder({ table: ProductCategories, where: eq(columnsOf(ProductCategories).categoryId, categoryId) }) })
-    .onConflictDoNothing();
-});
+    await db
+      .insert(ProductCategories)
+      .values({
+        categoryId,
+        productId,
+        sortOrder: await nextSortOrder({
+          table: ProductCategories,
+          where: eq(columnsOf(ProductCategories).categoryId, categoryId),
+        }),
+      })
+      .onConflictDoNothing();
+  },
+);

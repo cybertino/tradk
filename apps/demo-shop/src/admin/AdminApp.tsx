@@ -18,9 +18,14 @@ const registry = defineRegistry(
       component: CustomerCard,
 
       getBatchProps: async (cards) => {
-        const visits = await fetchLastVisits(cards.map(({ customer }) => customer.id));
+        const visits = await fetchLastVisits(
+          cards.map(({ customer }) => customer.id),
+        );
 
-        return ({ customer }) => ({ points: customer.loyalty.points, lastVisit: visits[customer.id] });
+        return ({ customer }) => ({
+          points: customer.loyalty.points,
+          lastVisit: visits[customer.id],
+        });
       },
     },
 
@@ -30,5 +35,12 @@ const registry = defineRegistry(
 );
 
 export function AdminApp() {
-  return <Admin pages={shop.pages} registry={registry} apiUrl="/api/admin" basePath="/admin" />;
+  return (
+    <Admin
+      pages={shop.pages}
+      registry={registry}
+      apiUrl="/api/admin"
+      basePath="/admin"
+    />
+  );
 }

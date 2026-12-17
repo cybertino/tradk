@@ -8,7 +8,10 @@ interface Batch {
 const pending = new WeakMap<RegistryEntry, Batch>();
 
 /** Loads the props to add for one component, in one call with the others that appear now. */
-export async function loadInBatch(entry: RegistryEntry, props: object): Promise<object> {
+export async function loadInBatch(
+  entry: RegistryEntry,
+  props: object,
+): Promise<object> {
   const batch = pending.get(entry) ?? startBatch(entry);
 
   batch.all.push(props);

@@ -1,4 +1,10 @@
-import { Button, Select, TextInput, useAdmin, type PageLocation } from '@tradk/admin-react';
+import {
+  Button,
+  Select,
+  TextInput,
+  useAdmin,
+  type PageLocation,
+} from '@tradk/admin-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
 /** How long to wait for the next letter before searching. */
@@ -37,9 +43,19 @@ interface ListPageProps extends ListLocation {
 }
 
 /** A list with a search and pages. */
-export function ListPage({ title, path, search, page, hasMore, filter, actions, children }: ListPageProps) {
+export function ListPage({
+  title,
+  path,
+  search,
+  page,
+  hasMore,
+  filter,
+  actions,
+  children,
+}: ListPageProps) {
   const { navigate } = useAdmin();
-  const goTo = (number: number) => navigate(listPath(path, { search, page: number, filter }));
+  const goTo = (number: number) =>
+    navigate(listPath(path, { search, page: number, filter }));
 
   return (
     <>
@@ -95,12 +111,17 @@ function Search({ path, search, filter }: SearchProps) {
     }
 
     const to = listPath(path, { search: text, page: 1, filter });
-    const timer = setTimeout(() => navigate(to, { replace: true }), SEARCH_DELAY);
+    const timer = setTimeout(
+      () => navigate(to, { replace: true }),
+      SEARCH_DELAY,
+    );
 
     return () => clearTimeout(timer);
   }, [text, search, path, filter, navigate]);
 
-  return <TextInput label="Search" type="search" value={text} onChange={setText} />;
+  return (
+    <TextInput label="Search" type="search" value={text} onChange={setText} />
+  );
 }
 
 /** `Select` takes an empty value as nothing chosen yet. */
@@ -108,7 +129,10 @@ const ALL = 'all';
 
 function Filter({ path, search, filter }: Required<SearchProps>) {
   const { navigate } = useAdmin();
-  const options = Object.entries(filter.options).map(([value, label]) => ({ value, label }));
+  const options = Object.entries(filter.options).map(([value, label]) => ({
+    value,
+    label,
+  }));
 
   function choose(chosen: string): void {
     const value = chosen === ALL ? undefined : chosen;
@@ -126,7 +150,10 @@ function Filter({ path, search, filter }: Required<SearchProps>) {
   );
 }
 
-function listPath(path: string, { search, page, filter }: ListLocation & { filter?: ListFilter }): string {
+function listPath(
+  path: string,
+  { search, page, filter }: ListLocation & { filter?: ListFilter },
+): string {
   const query = new URLSearchParams();
 
   if (filter?.value) {

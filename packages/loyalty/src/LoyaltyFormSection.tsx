@@ -1,7 +1,10 @@
 import { TextInput, type PluginFormSectionProps } from '@tradk/admin-react';
 
 /** For `CustomerFormSection`: changes how many points a customer has. */
-export function LoyaltyFormSection({ value, onChange }: PluginFormSectionProps<{ points: number }>) {
+export function LoyaltyFormSection({
+  value,
+  onChange,
+}: PluginFormSectionProps<{ points: number }>) {
   return (
     <TextInput
       label="Points"

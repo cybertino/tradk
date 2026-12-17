@@ -102,10 +102,14 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
    */
   migrations(): PackageMigrations[] {
     const { core } = this.options;
-    const own = core.migrations ? [{ ...core.migrations, namespace: core.name }] : [];
+    const own = core.migrations
+      ? [{ ...core.migrations, namespace: core.name }]
+      : [];
 
     const plugins = this.installed.flatMap(({ key, definition }) =>
-      definition.migrations ? [pluginMigrations(key, definition.migrations)] : [],
+      definition.migrations
+        ? [pluginMigrations(key, definition.migrations)]
+        : [],
     );
 
     return [...own, ...plugins];
@@ -117,7 +121,9 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
  *
  *   await tradk.start();
  */
-export function createTradk<C extends Core, P extends Plugins<C> = {}>(options: TradkOptions<C, P>): Tradk<C, P> {
+export function createTradk<C extends Core, P extends Plugins<C> = {}>(
+  options: TradkOptions<C, P>,
+): Tradk<C, P> {
   return new Tradk(options);
 }
 
@@ -126,7 +132,10 @@ export function createTradk<C extends Core, P extends Plugins<C> = {}>(options: 
 // ---------------------------------------------------------------------------
 
 function definePlugins(core: Core, plugins: Plugins): InstalledPlugin[] {
-  return Object.entries(plugins).map(([key, plugin]) => ({ key, definition: plugin(core) }));
+  return Object.entries(plugins).map(([key, plugin]) => ({
+    key,
+    definition: plugin(core),
+  }));
 }
 
 /** Each plugin's own tables are in a namespace of its own, named by its key. */
@@ -139,16 +148,23 @@ function bindNamespaces(core: Core, plugins: InstalledPlugin[]): void {
 }
 
 /** The core's tables with the plugins' columns, or as they are if there are none. */
-function appTables(core: Core, plugins: InstalledPlugin[]): Record<string, AnyTableClass> {
+function appTables(
+  core: Core,
+  plugins: InstalledPlugin[],
+): Record<string, AnyTableClass> {
   const groups: Record<string, Record<string, ColumnGroup>> = {};
 
   for (const { key, definition } of plugins) {
-    for (const [name, extension] of Object.entries(extendedTables(definition))) {
+    for (const [name, extension] of Object.entries(
+      extendedTables(definition),
+    )) {
       groups[name] = { ...groups[name], [key]: bindExtension(extension!, key) };
     }
   }
 
-  return Object.keys(groups).length > 0 ? extendTables(core.tables, groups) : core.tables;
+  return Object.keys(groups).length > 0
+    ? extendTables(core.tables, groups)
+    : core.tables;
 }
 
 /** Each of the core's tables that has the plugins' columns in the app, and the app's. */
@@ -156,12 +172,17 @@ function replacedTables(
   core: Record<string, AnyTableClass>,
   app: Record<string, AnyTableClass>,
 ): Map<AnyTableClass, AnyTableClass> {
-  const replaced = Object.entries(core).filter(([name, model]) => app[name] !== model);
+  const replaced = Object.entries(core).filter(
+    ([name, model]) => app[name] !== model,
+  );
 
   return new Map(replaced.map(([name, model]) => [model, app[name]!]));
 }
 
-function actionExtensions(core: Core, plugins: InstalledPlugin[]): Map<AnyAction, InstalledExtension[]> {
+function actionExtensions(
+  core: Core,
+  plugins: InstalledPlugin[],
+): Map<AnyAction, InstalledExtension[]> {
   const extensions = new Map<AnyAction, InstalledExtension[]>();
 
   for (const [name, action] of Object.entries(core.actions)) {
@@ -179,19 +200,29 @@ function actionExtensions(core: Core, plugins: InstalledPlugin[]): Map<AnyAction
 
 function ownParts(plugins: InstalledPlugin[]): Record<string, unknown> {
   return Object.fromEntries(
-    plugins.map(({ key, definition: { tables = {}, actions = {} } }) => [key, { tables, actions }]),
+    plugins.map(({ key, definition: { tables = {}, actions = {} } }) => [
+      key,
+      { tables, actions },
+    ]),
   );
 }
 
-function pluginMigrations(key: string, migrations: MigrationList): PackageMigrations {
+function pluginMigrations(
+  key: string,
+  migrations: MigrationList,
+): PackageMigrations {
   return { ...migrations, namespace: snakeCase(key), key };
 }
 
-function extendedTables(definition: PluginDefinition): Record<string, AnyTableExtension | undefined> {
+function extendedTables(
+  definition: PluginDefinition,
+): Record<string, AnyTableExtension | undefined> {
   return definition.extend?.tables ?? {};
 }
 
-function extendedActions(definition: PluginDefinition): Record<string, ActionExtension | undefined> {
+function extendedActions(
+  definition: PluginDefinition,
+): Record<string, ActionExtension | undefined> {
   return definition.extend?.actions ?? {};
 }
 
@@ -207,16 +238,23 @@ function checkPlugins(core: Core, plugins: InstalledPlugin[]): void {
   }
 }
 
-function checkExtendedParts(core: Core, { key, definition }: InstalledPlugin): void {
+function checkExtendedParts(
+  core: Core,
+  { key, definition }: InstalledPlugin,
+): void {
   for (const name of Object.keys(extendedTables(definition))) {
     if (!core.tables[name]) {
-      throw new Error(`The plugin "${key}" extends the table "${name}", which "${core.name}" doesn't have.`);
+      throw new Error(
+        `The plugin "${key}" extends the table "${name}", which "${core.name}" doesn't have.`,
+      );
     }
   }
 
   for (const name of Object.keys(extendedActions(definition))) {
     if (!core.actions[name]) {
-      throw new Error(`The plugin "${key}" extends the action "${name}", which "${core.name}" doesn't have.`);
+      throw new Error(
+        `The plugin "${key}" extends the action "${name}", which "${core.name}" doesn't have.`,
+      );
     }
   }
 }
@@ -224,7 +262,9 @@ function checkExtendedParts(core: Core, { key, definition }: InstalledPlugin): v
 /** The plugin's tables import the core, so with two copies installed they'd use tables the app doesn't. */
 function checkCoreCopy(core: Core, { key, definition }: InstalledPlugin): void {
   const extended = Object.entries(extendedTables(definition));
-  const extendsOther = extended.some(([name, extension]) => extension!.extendedTable !== core.tables[name]);
+  const extendsOther = extended.some(
+    ([name, extension]) => extension!.extendedTable !== core.tables[name],
+  );
 
   if (extendsOther || referencesOtherTables(core, definition)) {
     throw new Error(
@@ -234,20 +274,36 @@ function checkCoreCopy(core: Core, { key, definition }: InstalledPlugin): void {
   }
 }
 
-function referencesOtherTables(core: Core, definition: PluginDefinition): boolean {
-  const own = Object.values(definition.tables ?? {}).map((model) => model.table);
-  const known = new Set([...Object.values(core.tables).map((model) => model.table), ...own]);
-  const referenced = own.flatMap((table) => getTableConfig(table).foreignKeys.flatMap((key) => key.foreignColumns));
+function referencesOtherTables(
+  core: Core,
+  definition: PluginDefinition,
+): boolean {
+  const own = Object.values(definition.tables ?? {}).map(
+    (model) => model.table,
+  );
+  const known = new Set([
+    ...Object.values(core.tables).map((model) => model.table),
+    ...own,
+  ]);
+  const referenced = own.flatMap((table) =>
+    getTableConfig(table).foreignKeys.flatMap((key) => key.foreignColumns),
+  );
 
   return referenced.some((column) => !known.has(column.table!));
 }
 
 function checkMigrations({ key, definition }: InstalledPlugin): void {
   const tables = Object.values(definition.tables ?? {});
-  const extended = Object.values(extendedTables(definition)).map((extension) => extension!.extendedTable);
-  const names = [...tables, ...extended].map((model) => getTableName(model.table));
+  const extended = Object.values(extendedTables(definition)).map(
+    (extension) => extension!.extendedTable,
+  );
+  const names = [...tables, ...extended].map((model) =>
+    getTableName(model.table),
+  );
 
   if (names.length > 0 && !definition.migrations) {
-    throw new Error(`The plugin "${key}" has no migrations, but needs them for: ${names.join(', ')}.`);
+    throw new Error(
+      `The plugin "${key}" has no migrations, but needs them for: ${names.join(', ')}.`,
+    );
   }
 }

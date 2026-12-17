@@ -31,8 +31,11 @@ export class Orders extends Table('orders') {
   quote = one(() => Quotes, this.quoteId);
 
   /** The same rows as its quote's. */
-  items = many(() => LineItems, (item) => ({
-    from: [this.quoteId],
-    to: [item.quoteId],
-  })).orderBy((item) => item.sortOrder);
+  items = many(
+    () => LineItems,
+    (item) => ({
+      from: [this.quoteId],
+      to: [item.quoteId],
+    }),
+  ).orderBy((item) => item.sortOrder);
 }

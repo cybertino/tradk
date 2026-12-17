@@ -13,7 +13,9 @@ import { shopAdminRoutes } from '../../src/routes.js';
 /** An app's contract: the shop's admin with a plugin's fields. */
 export const routes = shopAdminRoutes({
   Customer: { loyalty: z.object({ points: z.int() }) },
-  CustomerChanges: { loyalty: z.object({ points: z.int().nonnegative() }).optional() },
+  CustomerChanges: {
+    loyalty: z.object({ points: z.int().nonnegative() }).optional(),
+  },
 });
 
 type ShopTradk = ReturnType<typeof createShopTradk>;
@@ -28,8 +30,14 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
     listCustomers: ({ query }) => actions.listCustomers(query),
     getCustomer: ({ params: { id } }) => actions.getCustomer(id),
 
-    updateCustomer: async ({ params: { id }, body: { loyalty: loyaltyChanges, ...changes } }) => {
-      await actions.updateCustomer({ ...changes, id }, { loyalty: loyaltyChanges });
+    updateCustomer: async ({
+      params: { id },
+      body: { loyalty: loyaltyChanges, ...changes },
+    }) => {
+      await actions.updateCustomer(
+        { ...changes, id },
+        { loyalty: loyaltyChanges },
+      );
     },
 
     listProducts: ({ query }) => actions.listProducts(query),
@@ -44,7 +52,8 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
       await actions.deleteProduct(id);
     },
 
-    createVariant: ({ params: { id }, body }) => actions.createProductVariant({ ...body, productId: id }),
+    createVariant: ({ params: { id }, body }) =>
+      actions.createProductVariant({ ...body, productId: id }),
 
     updateVariant: async ({ params: { id }, body }) => {
       await actions.updateProductVariant({ ...body, id });

@@ -49,9 +49,7 @@ export default defineMigration({
         },
       ],
       primaryKey: { name: 'categories_pkey', columns: ['id'] },
-      unique: [
-        { name: 'categories_slug_key', columns: ['slug'] },
-      ],
+      unique: [{ name: 'categories_slug_key', columns: ['slug'] }],
     });
 
     await ctx.createTable('product_categories', {
@@ -142,9 +140,7 @@ export default defineMigration({
         },
       ],
       primaryKey: { name: 'facets_pkey', columns: ['id'] },
-      unique: [
-        { name: 'facets_code_key', columns: ['code'] },
-      ],
+      unique: [{ name: 'facets_code_key', columns: ['code'] }],
     });
 
     await ctx.createTable('product_facet_values', {
@@ -203,7 +199,10 @@ export default defineMigration({
           default: 0,
         },
       ],
-      primaryKey: { name: 'product_options_pkey', columns: ['product_id', 'facet_id'] },
+      primaryKey: {
+        name: 'product_options_pkey',
+        columns: ['product_id', 'facet_id'],
+      },
     });
 
     await ctx.createTable('product_variants', {
@@ -304,9 +303,7 @@ export default defineMigration({
         },
       ],
       primaryKey: { name: 'products_pkey', columns: ['id'] },
-      unique: [
-        { name: 'products_slug_key', columns: ['slug'] },
-      ],
+      unique: [{ name: 'products_slug_key', columns: ['slug'] }],
     });
 
     await ctx.createTable('variant_facet_values', {
@@ -320,7 +317,10 @@ export default defineMigration({
       },
     });
 
-    await ctx.createIndex('categories', { name: 'categories_parent_id_idx', columns: ['parent_id'] });
+    await ctx.createIndex('categories', {
+      name: 'categories_parent_id_idx',
+      columns: ['parent_id'],
+    });
 
     await ctx.addForeignKey('categories', {
       name: 'categories_parent_id_fkey',
@@ -377,7 +377,10 @@ export default defineMigration({
       columns: ['product_id', 'sort_order'],
     });
 
-    await ctx.createIndex('product_images', { name: 'product_images_variant_id_idx', columns: ['variant_id'] });
+    await ctx.createIndex('product_images', {
+      name: 'product_images_variant_id_idx',
+      columns: ['variant_id'],
+    });
 
     await ctx.addForeignKey('product_images', {
       name: 'product_images_product_id_fkey',
@@ -393,7 +396,10 @@ export default defineMigration({
       onDelete: 'set null',
     });
 
-    await ctx.createIndex('product_options', { name: 'product_options_facet_id_idx', columns: ['facet_id'] });
+    await ctx.createIndex('product_options', {
+      name: 'product_options_facet_id_idx',
+      columns: ['facet_id'],
+    });
 
     await ctx.addForeignKey('product_options', {
       name: 'product_options_product_id_fkey',
@@ -435,41 +441,86 @@ export default defineMigration({
   },
 
   async down(ctx) {
-    await ctx.dropForeignKey('variant_facet_values', 'variant_facet_values_facet_value_id_fkey');
+    await ctx.dropForeignKey(
+      'variant_facet_values',
+      'variant_facet_values_facet_value_id_fkey',
+    );
 
-    await ctx.dropForeignKey('variant_facet_values', 'variant_facet_values_variant_id_fkey');
+    await ctx.dropForeignKey(
+      'variant_facet_values',
+      'variant_facet_values_variant_id_fkey',
+    );
 
-    await ctx.dropIndex('variant_facet_values', 'variant_facet_values_facet_value_id_idx');
+    await ctx.dropIndex(
+      'variant_facet_values',
+      'variant_facet_values_facet_value_id_idx',
+    );
 
-    await ctx.dropForeignKey('product_variants', 'product_variants_product_id_fkey');
+    await ctx.dropForeignKey(
+      'product_variants',
+      'product_variants_product_id_fkey',
+    );
 
-    await ctx.dropForeignKey('product_options', 'product_options_facet_id_fkey');
+    await ctx.dropForeignKey(
+      'product_options',
+      'product_options_facet_id_fkey',
+    );
 
-    await ctx.dropForeignKey('product_options', 'product_options_product_id_fkey');
+    await ctx.dropForeignKey(
+      'product_options',
+      'product_options_product_id_fkey',
+    );
 
     await ctx.dropIndex('product_options', 'product_options_facet_id_idx');
 
-    await ctx.dropForeignKey('product_images', 'product_images_variant_id_fkey');
+    await ctx.dropForeignKey(
+      'product_images',
+      'product_images_variant_id_fkey',
+    );
 
-    await ctx.dropForeignKey('product_images', 'product_images_product_id_fkey');
+    await ctx.dropForeignKey(
+      'product_images',
+      'product_images_product_id_fkey',
+    );
 
     await ctx.dropIndex('product_images', 'product_images_variant_id_idx');
 
-    await ctx.dropIndex('product_images', 'product_images_product_id_sort_order_idx');
+    await ctx.dropIndex(
+      'product_images',
+      'product_images_product_id_sort_order_idx',
+    );
 
-    await ctx.dropForeignKey('product_facet_values', 'product_facet_values_facet_value_id_fkey');
+    await ctx.dropForeignKey(
+      'product_facet_values',
+      'product_facet_values_facet_value_id_fkey',
+    );
 
-    await ctx.dropForeignKey('product_facet_values', 'product_facet_values_product_id_fkey');
+    await ctx.dropForeignKey(
+      'product_facet_values',
+      'product_facet_values_product_id_fkey',
+    );
 
-    await ctx.dropIndex('product_facet_values', 'product_facet_values_facet_value_id_idx');
+    await ctx.dropIndex(
+      'product_facet_values',
+      'product_facet_values_facet_value_id_idx',
+    );
 
     await ctx.dropForeignKey('facet_values', 'facet_values_facet_id_fkey');
 
-    await ctx.dropForeignKey('product_categories', 'product_categories_category_id_fkey');
+    await ctx.dropForeignKey(
+      'product_categories',
+      'product_categories_category_id_fkey',
+    );
 
-    await ctx.dropForeignKey('product_categories', 'product_categories_product_id_fkey');
+    await ctx.dropForeignKey(
+      'product_categories',
+      'product_categories_product_id_fkey',
+    );
 
-    await ctx.dropIndex('product_categories', 'product_categories_category_id_sort_order_idx');
+    await ctx.dropIndex(
+      'product_categories',
+      'product_categories_category_id_sort_order_idx',
+    );
 
     await ctx.dropForeignKey('categories', 'categories_parent_id_fkey');
 

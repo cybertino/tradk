@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 import type { ErrorBody } from '../errors.js';
-import { errorDetailsSchema, errorStatus, type ResponseOf, type Route } from '../route.js';
+import {
+  errorDetailsSchema,
+  errorStatus,
+  type ResponseOf,
+  type Route,
+} from '../route.js';
 import type { ReservedCode } from '../errors.js';
 import { matchRoute, sortedRoutes, type NamedRoute } from './matchRoute.js';
 
@@ -25,7 +30,9 @@ export interface RawResponse {
 type Simplify<T> = { [K in keyof T]: T[K] } & {};
 
 /** Present, and checked, when the route has a schema for it. */
-type Field<K extends string, S> = S extends z.ZodType ? { [_ in K]: z.output<S> } : {};
+type Field<K extends string, S> = S extends z.ZodType
+  ? { [_ in K]: z.output<S> }
+  : {};
 
 export type HandlerRequest<R extends Route> = Simplify<
   Field<'params', R['schemas']['params']> &
@@ -38,10 +45,14 @@ export type HandlerRequest<R extends Route> = Simplify<
  * `dateTime()`. An error it throws with a `code` that the route declares
  * (such as an `ActionError`) is sent to the client.
  */
-export type Handler<R extends Route> = (request: HandlerRequest<R>) => Promise<ResponseOf<R>>;
+export type Handler<R extends Route> = (
+  request: HandlerRequest<R>,
+) => Promise<ResponseOf<R>>;
 
 /** One for each route: a missing one doesn't compile. */
-export type Handlers<T extends Record<string, Route>> = { [K in keyof T]: Handler<T[K]> };
+export type Handlers<T extends Record<string, Route>> = {
+  [K in keyof T]: Handler<T[K]>;
+};
 
 export interface ApiOptions {
   /** Whether a request may call a route, by the route's name. Runs before anything else. */
@@ -86,7 +97,11 @@ export function implement<T extends Record<string, Route>>(
           return reservedError(401, 'HTTP_UNAUTHORIZED', 'Not allowed');
         }
 
-        return await runHandler(route, handlers[name] as unknown as AnyHandler, { ...request, params });
+        return await runHandler(
+          route,
+          handlers[name] as unknown as AnyHandler,
+          { ...request, params },
+        );
       } catch (error) {
         return thrownResponse(route, error);
       }
@@ -101,7 +116,9 @@ export function badRequest(message: string): RawResponse {
 
 /** For handlers that weren't type checked. */
 function checkHandlers(routes: NamedRoute[], handlers: object): void {
-  const missing = routes.filter(({ name }) => !(name in handlers)).map(({ name }) => name);
+  const missing = routes
+    .filter(({ name }) => !(name in handlers))
+    .map(({ name }) => name);
 
   if (missing.length > 0) {
     throw new Error(`These routes aren't implemented: ${missing.join(', ')}.`);
@@ -116,10 +133,15 @@ async function runHandler(
   const { data, issues } = parseRequest(route, request);
 
   if (issues.length > 0) {
-    return reservedError(400, 'HTTP_VALIDATION_ERROR', 'Invalid request', { issues });
+    return reservedError(400, 'HTTP_VALIDATION_ERROR', 'Invalid request', {
+      issues,
+    });
   }
 
-  return successResponse(route, await handler({ ...data, headers: request.headers }));
+  return successResponse(
+    route,
+    await handler({ ...data, headers: request.headers }),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +168,12 @@ function parseRequest(
     if (result?.success) {
       data[part] = result.data;
     } else if (result) {
-      issues.push(...result.error.issues.map(({ path, message }) => ({ path: [part, ...path.map(String)], message })));
+      issues.push(
+        ...result.error.issues.map(({ path, message }) => ({
+          path: [part, ...path.map(String)],
+          message,
+        })),
+      );
     }
   }
 
@@ -170,26 +197,44 @@ function successResponse(route: Route, result: unknown): RawResponse {
 }
 
 /** The body as JSON has it. Fields that aren't in the schema are left out, so nothing is sent by accident. */
-function encodedResponse(route: Route, status: number, body: unknown): RawResponse {
+function encodedResponse(
+  route: Route,
+  status: number,
+  body: unknown,
+): RawResponse {
   const schema = route.schemas.response[status];
 
   if (schema === undefined) {
-    throw new Error(`${route.method.toUpperCase()} ${route.path}: undeclared status ${status}.`);
+    throw new Error(
+      `${route.method.toUpperCase()} ${route.path}: undeclared status ${status}.`,
+    );
   }
 
-  return schema === null ? { status } : { status, body: z.encode(schema, body) };
+  return schema === null
+    ? { status }
+    : { status, body: z.encode(schema, body) };
 }
 
-function reservedError(status: number, code: ReservedCode, message: string, details?: unknown): RawResponse {
+function reservedError(
+  status: number,
+  code: ReservedCode,
+  message: string,
+  details?: unknown,
+): RawResponse {
   return { status, body: { code, message, details } satisfies ErrorBody };
 }
 
 function thrownResponse(route: Route, error: unknown): RawResponse {
   const { code, message, details } = error as Partial<ErrorBody>;
-  const declared = typeof code === 'string' ? route.schemas.errors?.[code] : undefined;
+  const declared =
+    typeof code === 'string' ? route.schemas.errors?.[code] : undefined;
 
   if (declared !== undefined) {
-    const body = { code, message, details: errorDetailsSchema(declared) && details };
+    const body = {
+      code,
+      message,
+      details: errorDetailsSchema(declared) && details,
+    };
 
     return { status: errorStatus(declared), body };
   }

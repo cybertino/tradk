@@ -1,5 +1,8 @@
 import { resolve } from 'node:path';
-import { describeChanges, packageSchemaChanges } from '../../lib/packageChanges.js';
+import {
+  describeChanges,
+  packageSchemaChanges,
+} from '../../lib/packageChanges.js';
 import { readNamedPackage } from '../../lib/packageJson.js';
 
 export interface DiffMigrationsOptions {
@@ -12,10 +15,16 @@ export interface DiffMigrationsOptions {
  * migration has yet (what `generate` would write). Exits with 1 if there are
  * any, so CI can check that migrations match the tables, e.g. after a merge.
  */
-export async function diffMigrations(options: DiffMigrationsOptions): Promise<number> {
+export async function diffMigrations(
+  options: DiffMigrationsOptions,
+): Promise<number> {
   const pkgDir = resolve(options.cwd);
   const pkg = readNamedPackage(pkgDir);
-  const { changes, notes } = await packageSchemaChanges(pkgDir, pkg, resolve(pkgDir, options.dir));
+  const { changes, notes } = await packageSchemaChanges(
+    pkgDir,
+    pkg,
+    resolve(pkgDir, options.dir),
+  );
 
   if (changes.length === 0) {
     console.log('No changes: the migrations match the tables.');

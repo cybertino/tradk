@@ -1,6 +1,12 @@
 import type { Expression, RawBuilder } from 'kysely';
 import { jsonArrayFrom, jsonObjectFrom } from 'kysely/helpers/postgres';
-import type { ColumnType, ConstraintViolation, Dialect, GeneratedValue, QualifiedName } from '@tradk/db';
+import type {
+  ColumnType,
+  ConstraintViolation,
+  Dialect,
+  GeneratedValue,
+  QualifiedName,
+} from '@tradk/db';
 import { PgDataType } from './dataTypes.js';
 
 /** `numeric` / `bigint` arrive from node-postgres as strings. */
@@ -29,7 +35,11 @@ const CONSTRAINT_KINDS: Record<string, ConstraintViolation['kind']> = {
 function isConstraintError(error: unknown): error is PgConstraintError {
   const { code, table } = (error ?? {}) as Partial<PgConstraintError>;
 
-  return typeof code === 'string' && code in CONSTRAINT_KINDS && typeof table === 'string';
+  return (
+    typeof code === 'string' &&
+    code in CONSTRAINT_KINDS &&
+    typeof table === 'string'
+  );
 }
 
 /**
@@ -66,7 +76,8 @@ export const postgresDialect: Dialect = {
     }
 
     // `Key (facet_id, code)=(1, red) already exists.`, where the words may be translated
-    const [, columns = '', value] = error.detail?.match(/\((.*?)\)=\((.*)\)/s) ?? [];
+    const [, columns = '', value] =
+      error.detail?.match(/\((.*?)\)=\((.*)\)/s) ?? [];
 
     return {
       kind: CONSTRAINT_KINDS[error.code]!,
@@ -116,7 +127,9 @@ export const postgresDialect: Dialect = {
       case 'time':
         return PgDataType.TIME;
       case 'timestamp':
-        return type.withTimezone ? PgDataType.TIMESTAMPTZ : PgDataType.TIMESTAMP;
+        return type.withTimezone
+          ? PgDataType.TIMESTAMPTZ
+          : PgDataType.TIMESTAMP;
       case 'json':
         return PgDataType.JSONB;
     }

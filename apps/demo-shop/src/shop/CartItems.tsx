@@ -37,7 +37,9 @@ export function CartItems({ items, locked, onChange }: CartItemsProps) {
               <button
                 aria-label={`One ${item.productName} less`}
                 disabled={disabled}
-                onClick={() => change.mutate({ id: item.id, quantity: item.quantity - 1 })}
+                onClick={() =>
+                  change.mutate({ id: item.id, quantity: item.quantity - 1 })
+                }
               >
                 −
               </button>{' '}
@@ -45,7 +47,9 @@ export function CartItems({ items, locked, onChange }: CartItemsProps) {
               <button
                 aria-label={`One ${item.productName} more`}
                 disabled={disabled}
-                onClick={() => change.mutate({ id: item.id, quantity: item.quantity + 1 })}
+                onClick={() =>
+                  change.mutate({ id: item.id, quantity: item.quantity + 1 })
+                }
               >
                 +
               </button>
@@ -63,12 +67,20 @@ export function CartItems({ items, locked, onChange }: CartItemsProps) {
 }
 
 /** Removes the item at 0. */
-async function setQuantity({ id, quantity }: { id: string; quantity: number }): Promise<void> {
+async function setQuantity({
+  id,
+  quantity,
+}: {
+  id: string;
+  quantity: number;
+}): Promise<void> {
   if (quantity === 0) {
     await dataOf(shopClient.deleteCartItem({ params: { id } }));
 
     return;
   }
 
-  await dataOf(shopClient.updateCartItem({ params: { id }, body: { quantity } }));
+  await dataOf(
+    shopClient.updateCartItem({ params: { id }, body: { quantity } }),
+  );
 }

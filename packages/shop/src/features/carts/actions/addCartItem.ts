@@ -26,8 +26,12 @@ export const addCartItem = defineAction(async ({ db }, params: NewCartItem) => {
   checkQuantity(quantity);
   await touchUnquotedCart(cartId);
 
-  const increased = separate ? undefined : await increaseItem(db, { cartId, variantId, quantity });
-  const item = increased ?? (await insertItem(db, { cartId, variantId, quantity, separate }));
+  const increased = separate
+    ? undefined
+    : await increaseItem(db, { cartId, variantId, quantity });
+  const item =
+    increased ??
+    (await insertItem(db, { cartId, variantId, quantity, separate }));
 
   await checkVariantInCart({ cartId, variantId });
 
@@ -37,10 +41,19 @@ export const addCartItem = defineAction(async ({ db }, params: NewCartItem) => {
 type Item = Required<NewCartItem>;
 
 /** Adds to the cart's item of the variant, if it has one. The cart is locked, so it can't change in between. */
-async function increaseItem(db: DbContext, added: Omit<Item, 'separate'>): Promise<{ id: string } | undefined> {
+async function increaseItem(
+  db: DbContext,
+  added: Omit<Item, 'separate'>,
+): Promise<{ id: string } | undefined> {
   const item = await db
     .query(CartItems)
-    .where((t) => and(eq(t.cartId, added.cartId), eq(t.variantId, added.variantId), eq(t.separate, false)))
+    .where((t) =>
+      and(
+        eq(t.cartId, added.cartId),
+        eq(t.variantId, added.variantId),
+        eq(t.separate, false),
+      ),
+    )
     .first();
 
   if (!item) {
@@ -59,10 +72,19 @@ async function increaseItem(db: DbContext, added: Omit<Item, 'separate'>): Promi
   return { id: item.id };
 }
 
-async function insertItem(db: DbContext, values: Item): Promise<{ id: string }> {
+async function insertItem(
+  db: DbContext,
+  values: Item,
+): Promise<{ id: string }> {
   const [item] = await db
     .insert(CartItems)
-    .values({ ...values, sortOrder: await nextSortOrder({ table: CartItems, where: eq(columnsOf(CartItems).cartId, values.cartId) }) })
+    .values({
+      ...values,
+      sortOrder: await nextSortOrder({
+        table: CartItems,
+        where: eq(columnsOf(CartItems).cartId, values.cartId),
+      }),
+    })
     .returning((t) => ({ id: t.id }));
 
   return item!;

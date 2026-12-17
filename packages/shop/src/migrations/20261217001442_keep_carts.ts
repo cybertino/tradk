@@ -22,6 +22,9 @@ export default defineMigration({
   async down(ctx) {
     await ctx.dropColumn('carts', 'checked_out_at');
 
-    await ctx.createIndex('carts', { name: 'carts_updated_at_idx', columns: ['updated_at'] });
+    await ctx.createIndex('carts', {
+      name: 'carts_updated_at_idx',
+      columns: ['updated_at'],
+    });
   },
 });

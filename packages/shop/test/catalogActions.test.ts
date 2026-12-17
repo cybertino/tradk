@@ -2,7 +2,10 @@ import { eq } from '@tradk/db';
 import { createTradk, type Tradk } from '@tradk/framework';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { createTestDb, type TestDb } from '../../postgres/test/helpers/testDb.js';
+import {
+  createTestDb,
+  type TestDb,
+} from '../../postgres/test/helpers/testDb.js';
 import shop, {
   Categories,
   Facets,
@@ -33,7 +36,8 @@ afterAll(async () => {
 type Actions = typeof tradk.actions;
 
 /** Runs actions as a request would. */
-const run = <T>(fn: (actions: Actions) => Promise<T>) => tradk.run(() => fn(tradk.actions));
+const run = <T>(fn: (actions: Actions) => Promise<T>) =>
+  tradk.run(() => fn(tradk.actions));
 
 const unknownId = '00000000-0000-4000-8000-000000000099';
 
@@ -45,11 +49,22 @@ const unique = (name: string) => `${name}-${++count}`;
 /** A facet with a value for each name. */
 async function createFacet(...values: string[]) {
   return run(async (actions) => {
-    const facet = await actions.createFacet({ code: unique('facet'), name: 'Facet' });
+    const facet = await actions.createFacet({
+      code: unique('facet'),
+      name: 'Facet',
+    });
     const ids: string[] = [];
 
     for (const name of values) {
-      ids.push((await actions.createFacetValue({ facetId: facet.id, code: name, name })).id);
+      ids.push(
+        (
+          await actions.createFacetValue({
+            facetId: facet.id,
+            code: name,
+            name,
+          })
+        ).id,
+      );
     }
 
     return { id: facet.id, values: ids };
@@ -59,7 +74,13 @@ async function createFacet(...values: string[]) {
 async function createMug() {
   const slug = unique('mug');
 
-  return run((actions) => actions.createProduct({ name: 'Mug', slug, variants: [{ sku: slug, price: 900 }] }));
+  return run((actions) =>
+    actions.createProduct({
+      name: 'Mug',
+      slug,
+      variants: [{ sku: slug, price: 900 }],
+    }),
+  );
 }
 
 /** A product with one option, and a variant for each of its values. */
@@ -71,7 +92,11 @@ async function createShirt(...sizes: string[]) {
       name: 'Shirt',
       slug: unique('shirt'),
       optionFacetIds: [facet.id],
-      variants: sizes.map((_, i) => ({ sku: unique('shirt'), price: 1, optionValueIds: [facet.values[i]!] })) as [any],
+      variants: sizes.map((_, i) => ({
+        sku: unique('shirt'),
+        price: 1,
+        optionValueIds: [facet.values[i]!],
+      })) as [any],
     }),
   );
 
@@ -82,7 +107,12 @@ async function readProduct(id: string) {
   const product = await testDb.db
     .query(Products)
     .where((p) => eq(p.id, id))
-    .with({ variants: { with: { optionValues: true } }, images: true, facetValues: true, categories: true })
+    .with({
+      variants: { with: { optionValues: true } },
+      images: true,
+      facetValues: true,
+      categories: true,
+    })
     .first();
 
   return product!;
@@ -104,7 +134,10 @@ describe('facets', () => {
 
     await run(async (actions) => {
       await actions.updateFacet({ id: facet.id, name: 'Color' });
-      await actions.updateFacetValue({ id: facet.values[0]!, description: 'Like a rose' });
+      await actions.updateFacetValue({
+        id: facet.values[0]!,
+        description: 'Like a rose',
+      });
     });
 
     expect(await readFacet(facet.id)).toMatchObject({
@@ -119,9 +152,16 @@ describe('facets', () => {
 
     expect(ids((await readFacet(id))!.values)).toEqual(values);
 
-    await run((actions) => actions.reorderFacetValues({ facetId: id, ids: reversed }));
+    await run((actions) =>
+      actions.reorderFacetValues({ facetId: id, ids: reversed }),
+    );
 
-    expect((await readFacet(id))!.values.map((value) => [value.name, value.sortOrder])).toEqual([
+    expect(
+      (await readFacet(id))!.values.map((value) => [
+        value.name,
+        value.sortOrder,
+      ]),
+    ).toEqual([
       ['L', 10],
       ['M', 20],
       ['S', 30],
@@ -136,35 +176,52 @@ describe('facets', () => {
     const { id, values } = await createFacet('A', 'B');
 
     await expect(
-      run((actions) => actions.reorderFacetValues({ facetId: id, ids: order(values) })),
+      run((actions) =>
+        actions.reorderFacetValues({ facetId: id, ids: order(values) }),
+      ),
     ).rejects.toThrow('each id of the list exactly once');
   });
 
   it('are reordered all together', async () => {
-    const reversed = ids(await testDb.db.query(Facets).orderBy((f) => f.sortOrder)).reverse();
+    const reversed = ids(
+      await testDb.db.query(Facets).orderBy((f) => f.sortOrder),
+    ).reverse();
 
     await run((actions) => actions.reorderFacets(reversed));
 
-    expect(ids(await testDb.db.query(Facets).orderBy((f) => f.sortOrder))).toEqual(reversed);
+    expect(
+      ids(await testDb.db.query(Facets).orderBy((f) => f.sortOrder)),
+    ).toEqual(reversed);
   });
 
   it('are deleted with their values, also from products', async () => {
     const facet = await createFacet('Cotton');
     const product = await createMug();
 
-    await run((actions) => actions.setProductFacetValues({ productId: product.id, facetValueIds: facet.values }));
+    await run((actions) =>
+      actions.setProductFacetValues({
+        productId: product.id,
+        facetValueIds: facet.values,
+      }),
+    );
     await run((actions) => actions.deleteFacet(facet.id));
 
     expect(await readFacet(facet.id)).toBeUndefined();
-    expect(await testDb.db.query(FacetValues).where((v) => eq(v.facetId, facet.id))).toEqual([]);
+    expect(
+      await testDb.db.query(FacetValues).where((v) => eq(v.facetId, facet.id)),
+    ).toEqual([]);
     expect((await readProduct(product.id)).facetValues).toEqual([]);
   });
 
   it("aren't deleted while they're options", async () => {
     const { facet } = await createShirt('S');
 
-    await expect(run((actions) => actions.deleteFacet(facet.id))).rejects.toThrow('is an option of products');
-    await expect(run((actions) => actions.deleteFacetValue(facet.values[0]!))).rejects.toThrow('option of variants');
+    await expect(
+      run((actions) => actions.deleteFacet(facet.id)),
+    ).rejects.toThrow('is an option of products');
+    await expect(
+      run((actions) => actions.deleteFacetValue(facet.values[0]!)),
+    ).rejects.toThrow('option of variants');
 
     await run((actions) => actions.deleteFacetValue(facet.values[1]!));
 
@@ -174,7 +231,13 @@ describe('facets', () => {
 
 describe('categories', () => {
   const createCategory = (parentId: string | null = null) =>
-    run((actions) => actions.createCategory({ name: 'Category', slug: unique('category'), parentId }));
+    run((actions) =>
+      actions.createCategory({
+        name: 'Category',
+        slug: unique('category'),
+        parentId,
+      }),
+    );
 
   async function readCategory(id: string) {
     const category = await testDb.db
@@ -193,21 +256,29 @@ describe('categories', () => {
 
     expect(ids((await readCategory(root.id)).children)).toEqual([a.id, b.id]);
 
-    await run((actions) => actions.reorderCategories({ parentId: root.id, ids: [b.id, a.id] }));
+    await run((actions) =>
+      actions.reorderCategories({ parentId: root.id, ids: [b.id, a.id] }),
+    );
 
     expect(ids((await readCategory(root.id)).children)).toEqual([b.id, a.id]);
   });
 
   it('are reordered at the root', async () => {
-    const isRoot = (category: { parentId: string | null }) => category.parentId === null;
-    const roots = async () => (await testDb.db.query(Categories).orderBy((c) => c.sortOrder)).filter(isRoot);
+    const isRoot = (category: { parentId: string | null }) =>
+      category.parentId === null;
+    const roots = async () =>
+      (await testDb.db.query(Categories).orderBy((c) => c.sortOrder)).filter(
+        isRoot,
+      );
 
     await createCategory();
     await createCategory();
 
     const reversed = ids(await roots()).reverse();
 
-    await run((actions) => actions.reorderCategories({ parentId: null, ids: reversed }));
+    await run((actions) =>
+      actions.reorderCategories({ parentId: null, ids: reversed }),
+    );
 
     expect(ids(await roots())).toEqual(reversed);
   });
@@ -217,15 +288,22 @@ describe('categories', () => {
     const child = await createCategory(root.id);
     const grandchild = await createCategory(child.id);
 
-    const move = (id: string, parentId: string | null) => run((actions) => actions.updateCategory({ id, parentId }));
+    const move = (id: string, parentId: string | null) =>
+      run((actions) => actions.updateCategory({ id, parentId }));
 
-    await expect(move(root.id, root.id)).rejects.toThrow("can't be moved into itself");
-    await expect(move(root.id, grandchild.id)).rejects.toThrow("can't be moved into itself");
+    await expect(move(root.id, root.id)).rejects.toThrow(
+      "can't be moved into itself",
+    );
+    await expect(move(root.id, grandchild.id)).rejects.toThrow(
+      "can't be moved into itself",
+    );
 
     await move(grandchild.id, root.id);
     await move(child.id, null);
 
-    expect(ids((await readCategory(root.id)).children)).toEqual([grandchild.id]);
+    expect(ids((await readCategory(root.id)).children)).toEqual([
+      grandchild.id,
+    ]);
   });
 
   it('are deleted when nothing is in them', async () => {
@@ -233,9 +311,16 @@ describe('categories', () => {
     const child = await createCategory(root.id);
     const product = await createMug();
 
-    await run((actions) => actions.addProductToCategory({ categoryId: child.id, productId: product.id }));
+    await run((actions) =>
+      actions.addProductToCategory({
+        categoryId: child.id,
+        productId: product.id,
+      }),
+    );
 
-    await expect(run((actions) => actions.deleteCategory(root.id))).rejects.toThrow('has other categories in it');
+    await expect(
+      run((actions) => actions.deleteCategory(root.id)),
+    ).rejects.toThrow('has other categories in it');
 
     await run((actions) => actions.deleteCategory(child.id));
     await run((actions) => actions.deleteCategory(root.id));
@@ -249,7 +334,9 @@ describe('categories', () => {
 
     const products = async () => ids((await readCategory(categoryId)).products);
     const add = (productId: string, sortOrder?: number) =>
-      run((actions) => actions.addProductToCategory({ categoryId, productId, sortOrder }));
+      run((actions) =>
+        actions.addProductToCategory({ categoryId, productId, sortOrder }),
+      );
 
     await add(a.id);
     await add(b.id);
@@ -263,11 +350,22 @@ describe('categories', () => {
 
     expect(await products()).toEqual([b.id, a.id, c.id]);
 
-    await run((actions) => actions.reorderCategoryProducts({ categoryId, productIds: [c.id, b.id, a.id] }));
-    await run((actions) => actions.removeProductFromCategory({ categoryId, productId: b.id }));
+    await run((actions) =>
+      actions.reorderCategoryProducts({
+        categoryId,
+        productIds: [c.id, b.id, a.id],
+      }),
+    );
+    await run((actions) =>
+      actions.removeProductFromCategory({ categoryId, productId: b.id }),
+    );
 
     expect(await products()).toEqual([c.id, a.id]);
-    expect(await testDb.db.query(ProductCategories).where((t) => eq(t.productId, b.id))).toEqual([]);
+    expect(
+      await testDb.db
+        .query(ProductCategories)
+        .where((t) => eq(t.productId, b.id)),
+    ).toEqual([]);
   });
 });
 
@@ -276,12 +374,25 @@ describe('products', () => {
     const { id } = await createMug();
     const before = await readProduct(id);
 
-    await run((actions) => actions.updateProduct({ id, name: 'Cup', description: undefined, active: false }));
+    await run((actions) =>
+      actions.updateProduct({
+        id,
+        name: 'Cup',
+        description: undefined,
+        active: false,
+      }),
+    );
 
     const after = await readProduct(id);
 
-    expect(after).toMatchObject({ name: 'Cup', slug: before.slug, active: false });
-    expect(after.updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime());
+    expect(after).toMatchObject({
+      name: 'Cup',
+      slug: before.slug,
+      active: false,
+    });
+    expect(after.updatedAt.getTime()).toBeGreaterThan(
+      before.updatedAt.getTime(),
+    );
   });
 
   it('have their facet values replaced', async () => {
@@ -290,7 +401,9 @@ describe('products', () => {
     const [a, b, c] = values as [string, string, string];
 
     const set = (facetValueIds: string[]) =>
-      run((actions) => actions.setProductFacetValues({ productId, facetValueIds }));
+      run((actions) =>
+        actions.setProductFacetValues({ productId, facetValueIds }),
+      );
 
     await set([a, b]);
     await set([c, b, b]);
@@ -305,11 +418,17 @@ describe('products', () => {
   it('are deleted with their variants and images', async () => {
     const { id } = await createShirt('S', 'M');
 
-    await run((actions) => actions.createProductImage({ productId: id, url: 'shirt.jpg' }));
+    await run((actions) =>
+      actions.createProductImage({ productId: id, url: 'shirt.jpg' }),
+    );
     await run((actions) => actions.deleteProduct(id));
 
-    expect(await testDb.db.query(ProductVariants).where((v) => eq(v.productId, id))).toEqual([]);
-    expect(await testDb.db.query(ProductImages).where((i) => eq(i.productId, id))).toEqual([]);
+    expect(
+      await testDb.db.query(ProductVariants).where((v) => eq(v.productId, id)),
+    ).toEqual([]);
+    expect(
+      await testDb.db.query(ProductImages).where((i) => eq(i.productId, id)),
+    ).toEqual([]);
   });
 });
 
@@ -318,10 +437,21 @@ describe('variants', () => {
     const { id: productId, facet, variants } = await createShirt('S');
     const id = variants[0]!.id;
 
-    await run((actions) => actions.updateProductVariant({ id, price: 2000, optionValueIds: [facet.values[1]!] }));
+    await run((actions) =>
+      actions.updateProductVariant({
+        id,
+        price: 2000,
+        optionValueIds: [facet.values[1]!],
+      }),
+    );
 
     expect((await readProduct(productId)).variants).toMatchObject([
-      { price: 2000, sku: variants[0]!.sku, optionsKey: facet.values[1], optionValues: [{ name: 'Unused' }] },
+      {
+        price: 2000,
+        sku: variants[0]!.sku,
+        optionsKey: facet.values[1],
+        optionValues: [{ name: 'Unused' }],
+      },
     ]);
   });
 
@@ -329,14 +459,22 @@ describe('variants', () => {
     const { facet, variants } = await createShirt('S', 'M');
     const optionValueIds = [facet.values[0]!];
 
-    await run((actions) => actions.updateProductVariant({ id: variants[0]!.id, optionValueIds }));
+    await run((actions) =>
+      actions.updateProductVariant({ id: variants[0]!.id, optionValueIds }),
+    );
   });
 
   it("can't be given another variant's options, and then keep the rest too", async () => {
     const { id, facet, variants } = await createShirt('S', 'M');
-    const change = { id: variants[0]!.id, price: 5, optionValueIds: [facet.values[1]!] };
+    const change = {
+      id: variants[0]!.id,
+      price: 5,
+      optionValueIds: [facet.values[1]!],
+    };
 
-    await expect(run((actions) => actions.updateProductVariant(change))).rejects.toThrow('already has the same options');
+    await expect(
+      run((actions) => actions.updateProductVariant(change)),
+    ).rejects.toThrow('already has the same options');
 
     expect((await readProduct(id)).variants[0]).toEqual(variants[0]);
   });
@@ -345,7 +483,9 @@ describe('variants', () => {
     const { id, variants } = await createShirt('S', 'M', 'L');
     const reversed = ids(variants).reverse();
 
-    await run((actions) => actions.reorderProductVariants({ productId: id, ids: reversed }));
+    await run((actions) =>
+      actions.reorderProductVariants({ productId: id, ids: reversed }),
+    );
 
     expect(ids((await readProduct(id)).variants)).toEqual(reversed);
   });
@@ -356,7 +496,9 @@ describe('variants', () => {
 
     await run((actions) => actions.deleteProductVariant(first));
 
-    await expect(run((actions) => actions.deleteProductVariant(second))).rejects.toThrow("product's only one");
+    await expect(
+      run((actions) => actions.deleteProductVariant(second)),
+    ).rejects.toThrow("product's only one");
 
     expect(ids((await readProduct(id)).variants)).toEqual([second]);
   });
@@ -366,20 +508,35 @@ describe('images', () => {
   it('are added, changed, reordered and deleted', async () => {
     const { id: productId, variants } = await createShirt('S');
 
-    const add = (url: string) => run((actions) => actions.createProductImage({ productId, url }));
-    const images = async () => (await readProduct(productId)).images.map((image) => image.url);
+    const add = (url: string) =>
+      run((actions) => actions.createProductImage({ productId, url }));
+    const images = async () =>
+      (await readProduct(productId)).images.map((image) => image.url);
 
     const front = await add('front.jpg');
     const back = await add('back.jpg');
 
     expect(await images()).toEqual(['front.jpg', 'back.jpg']);
 
-    await run((actions) => actions.reorderProductImages({ productId, ids: [back.id, front.id] }));
-    await run((actions) => actions.updateProductImage({ id: back.id, alt: 'Back', variantId: variants[0]!.id }));
+    await run((actions) =>
+      actions.reorderProductImages({ productId, ids: [back.id, front.id] }),
+    );
+    await run((actions) =>
+      actions.updateProductImage({
+        id: back.id,
+        alt: 'Back',
+        variantId: variants[0]!.id,
+      }),
+    );
 
-    expect((await readProduct(productId)).images[0]).toMatchObject({ alt: 'Back', variantId: variants[0]!.id });
+    expect((await readProduct(productId)).images[0]).toMatchObject({
+      alt: 'Back',
+      variantId: variants[0]!.id,
+    });
 
-    expect(await run((actions) => actions.deleteProductImage(front.id))).toEqual({ id: front.id, url: 'front.jpg' });
+    expect(
+      await run((actions) => actions.deleteProductImage(front.id)),
+    ).toEqual({ id: front.id, url: 'front.jpg' });
     expect(await images()).toEqual(['back.jpg']);
   });
 
@@ -389,29 +546,51 @@ describe('images', () => {
     const variantId = variants[0]!.id;
 
     await expect(
-      run((actions) => actions.createProductImage({ productId, url: 'a.jpg', variantId })),
+      run((actions) =>
+        actions.createProductImage({ productId, url: 'a.jpg', variantId }),
+      ),
     ).rejects.toThrow("doesn't exist");
 
-    const image = await run((actions) => actions.createProductImage({ productId, url: 'a.jpg' }));
-
-    await expect(run((actions) => actions.updateProductImage({ id: image.id, variantId }))).rejects.toThrow(
-      "doesn't exist",
+    const image = await run((actions) =>
+      actions.createProductImage({ productId, url: 'a.jpg' }),
     );
 
-    expect((await readProduct(productId)).images).toMatchObject([{ variantId: null }]);
+    await expect(
+      run((actions) => actions.updateProductImage({ id: image.id, variantId })),
+    ).rejects.toThrow("doesn't exist");
+
+    expect((await readProduct(productId)).images).toMatchObject([
+      { variantId: null },
+    ]);
   });
 });
 
 describe('an unknown id', () => {
   it.each<[string, (actions: Actions) => Promise<unknown>]>([
-    ['updateFacet', (actions) => actions.updateFacet({ id: unknownId, name: 'X' })],
+    [
+      'updateFacet',
+      (actions) => actions.updateFacet({ id: unknownId, name: 'X' }),
+    ],
     ['deleteFacetValue', (actions) => actions.deleteFacetValue(unknownId)],
-    ['updateCategory', (actions) => actions.updateCategory({ id: unknownId, name: 'X' })],
+    [
+      'updateCategory',
+      (actions) => actions.updateCategory({ id: unknownId, name: 'X' }),
+    ],
     ['deleteCategory', (actions) => actions.deleteCategory(unknownId)],
-    ['updateProduct', (actions) => actions.updateProduct({ id: unknownId, name: 'X' })],
+    [
+      'updateProduct',
+      (actions) => actions.updateProduct({ id: unknownId, name: 'X' }),
+    ],
     ['deleteProduct', (actions) => actions.deleteProduct(unknownId)],
-    ['updateProductVariant', (actions) => actions.updateProductVariant({ id: unknownId, optionValueIds: [] })],
-    ['deleteProductVariant', (actions) => actions.deleteProductVariant(unknownId)],
+    [
+      'updateProductVariant',
+      (actions) =>
+        actions.updateProductVariant({ id: unknownId, optionValueIds: [] }),
+    ],
+    [
+      'deleteProductVariant',
+      (actions) => actions.deleteProductVariant(unknownId),
+    ],
     ['deleteProductImage', (actions) => actions.deleteProductImage(unknownId)],
   ])('fails in %s', async (_name, action) => {
     await expect(run(action)).rejects.toThrow(`"${unknownId}" doesn't exist`);
@@ -420,7 +599,10 @@ describe('an unknown id', () => {
 
 describe('changes at the same time', () => {
   it("can't put two categories into each other", async () => {
-    const create = () => run((actions) => actions.createCategory({ name: 'Category', slug: unique('category') }));
+    const create = () =>
+      run((actions) =>
+        actions.createCategory({ name: 'Category', slug: unique('category') }),
+      );
 
     for (let i = 0; i < 10; i++) {
       const [a, b] = [await create(), await create()];
@@ -432,7 +614,9 @@ describe('changes at the same time', () => {
 
       const refused = results.filter((result) => result.status === 'rejected');
 
-      expect(refused).toMatchObject([{ reason: { code: 'CATEGORY_IN_ITSELF' } }]);
+      expect(refused).toMatchObject([
+        { reason: { code: 'CATEGORY_IN_ITSELF' } },
+      ]);
     }
   });
 
@@ -441,7 +625,9 @@ describe('changes at the same time', () => {
       const { variants } = await createShirt('S', 'M');
 
       const results = await Promise.allSettled(
-        variants.map(({ id }) => run((actions) => actions.deleteProductVariant(id))),
+        variants.map(({ id }) =>
+          run((actions) => actions.deleteProductVariant(id)),
+        ),
       );
 
       const refused = results.filter((result) => result.status === 'rejected');
@@ -454,8 +640,14 @@ describe('changes at the same time', () => {
     const { id: productId, variants } = await createShirt('S', 'M', 'L', 'XL');
     const ids = variants.map((variant) => variant.id);
 
-    const orders = Array.from({ length: 10 }, (_, i) => (i % 2 ? ids : [...ids].reverse()));
+    const orders = Array.from({ length: 10 }, (_, i) =>
+      i % 2 ? ids : [...ids].reverse(),
+    );
 
-    await Promise.all(orders.map((order) => run((a) => a.reorderProductVariants({ productId, ids: order }))));
+    await Promise.all(
+      orders.map((order) =>
+        run((a) => a.reorderProductVariants({ productId, ids: order })),
+      ),
+    );
   });
 });

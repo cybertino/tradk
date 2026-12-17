@@ -32,7 +32,10 @@ const { GET, POST } = nextHandler(api, { tradk, basePath: '/api/admin' });
 
 it('passes the request on without the base path, in a context', async () => {
   const response = await POST(
-    new Request('http://localhost/api/admin/notes/1?tag=a&tag=b&page=2', { method: 'POST', body: '{"text":"Milk"}' }),
+    new Request('http://localhost/api/admin/notes/1?tag=a&tag=b&page=2', {
+      method: 'POST',
+      body: '{"text":"Milk"}',
+    }),
   );
 
   expect(await response.json()).toEqual({
@@ -51,7 +54,12 @@ it('passes a request without a body', async () => {
 });
 
 it('refuses a body that is not JSON', async () => {
-  const response = await POST(new Request('http://localhost/api/admin/notes', { method: 'POST', body: '{' }));
+  const response = await POST(
+    new Request('http://localhost/api/admin/notes', {
+      method: 'POST',
+      body: '{',
+    }),
+  );
 
   expect(response.status).toBe(400);
   expect(await response.json()).toMatchObject({ code: 'HTTP_BAD_REQUEST' });

@@ -1,4 +1,15 @@
-import { Table, boolean, index, integer, many, one, randomUuid, uuid, string, text } from '@tradk/db';
+import {
+  Table,
+  boolean,
+  index,
+  integer,
+  many,
+  one,
+  randomUuid,
+  uuid,
+  string,
+  text,
+} from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { Products } from '../../products/tables/index.js';

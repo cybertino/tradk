@@ -1,5 +1,10 @@
 import { callRoute, comparePatterns, matchPath, type Route } from '@tradk/api';
-import { keepPreviousData, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { ErrorMessage } from './components/ErrorMessage.js';
@@ -21,9 +26,16 @@ export interface AdminProps {
 
 const NO_REGISTRY: Registry = new Map();
 
-export function Admin({ pages, apiUrl, basePath = '', registry = NO_REGISTRY }: AdminProps) {
+export function Admin({
+  pages,
+  apiUrl,
+  basePath = '',
+  registry = NO_REGISTRY,
+}: AdminProps) {
   // Refused requests would be refused again
-  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
   const { location, href, navigate } = useRouter(basePath);
 
   const context = useMemo(
@@ -48,13 +60,25 @@ export function Admin({ pages, apiUrl, basePath = '', registry = NO_REGISTRY }: 
 
 function CurrentPage({ pages }: { pages: Pages }) {
   const { location } = useAdmin();
-  const sorted = useMemo(() => Object.entries(pages).sort(([, a], [, b]) => comparePatterns(a.path, b.path)), [pages]);
+  const sorted = useMemo(
+    () =>
+      Object.entries(pages).sort(([, a], [, b]) =>
+        comparePatterns(a.path, b.path),
+      ),
+    [pages],
+  );
 
   for (const [name, page] of sorted) {
     const params = matchPath(page.path, location.path);
 
     if (params) {
-      return <PageContent key={name + JSON.stringify(params)} page={page} location={{ params, query: location.query }} />;
+      return (
+        <PageContent
+          key={name + JSON.stringify(params)}
+          page={page}
+          location={{ params, query: location.query }}
+        />
+      );
     }
   }
 
@@ -76,7 +100,11 @@ function PageContent({ page, location }: PageContentProps) {
   return <SourceContent page={page} source={source} location={location} />;
 }
 
-function SourceContent({ page, source, location }: PageContentProps & { source: Route }) {
+function SourceContent({
+  page,
+  source,
+  location,
+}: PageContentProps & { source: Route }) {
   const { apiUrl } = useAdmin();
   const { component: Component, transform } = page;
   const request = page.input?.(location) ?? {};
@@ -101,5 +129,9 @@ function SourceContent({ page, source, location }: PageContentProps & { source: 
     return <ErrorMessage message={error.message} />;
   }
 
-  return data ? <Component {...transform!({ data: data.body }, location)} /> : <div className="tradk-skeleton" aria-busy="true" />;
+  return data ? (
+    <Component {...transform!({ data: data.body }, location)} />
+  ) : (
+    <div className="tradk-skeleton" aria-busy="true" />
+  );
 }

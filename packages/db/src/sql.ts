@@ -30,7 +30,8 @@ export function isSqlExpression(value: unknown): value is SqlExpression {
 }
 
 /** A value compared with a column: a plain value, another column, or SQL. */
-type Operand<C extends AnyColumn> = InferColumnValue<C> | AnyColumn | SqlExpression;
+type Operand<C extends AnyColumn> =
+  InferColumnValue<C> | AnyColumn | SqlExpression;
 
 /** Builds the right side of a comparison, encoded for the left column. */
 function operand(
@@ -120,7 +121,9 @@ export function and(
 ): SqlExpression<boolean> {
   const list = conditions.filter((c): c is SqlExpression<boolean> => !!c);
   return new SqlExpression((eb, ctx) =>
-    list.length === 0 ? eb.lit(true) : eb.and(list.map((c) => c.build(eb, ctx))),
+    list.length === 0
+      ? eb.lit(true)
+      : eb.and(list.map((c) => c.build(eb, ctx))),
   );
 }
 
@@ -130,7 +133,9 @@ export function or(
 ): SqlExpression<boolean> {
   const list = conditions.filter((c): c is SqlExpression<boolean> => !!c);
   return new SqlExpression((eb, ctx) =>
-    list.length === 0 ? eb.lit(false) : eb.or(list.map((c) => c.build(eb, ctx))),
+    list.length === 0
+      ? eb.lit(false)
+      : eb.or(list.map((c) => c.build(eb, ctx))),
   );
 }
 

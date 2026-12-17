@@ -35,10 +35,16 @@ function trackingTable(dialect: Dialect): string {
 }
 
 /** Creates the library's namespace and the tracking table if they don't exist yet. */
-export async function ensureTrackingTable({ executor, dialect }: Tracking): Promise<void> {
-  const string = (length: number) => sql.raw(dialect.nativeType({ kind: 'string', length }));
+export async function ensureTrackingTable({
+  executor,
+  dialect,
+}: Tracking): Promise<void> {
+  const string = (length: number) =>
+    sql.raw(dialect.nativeType({ kind: 'string', length }));
   const integer = sql.raw(dialect.nativeType({ kind: 'integer' }));
-  const timestamp = sql.raw(dialect.nativeType({ kind: 'timestamp', withTimezone: true }));
+  const timestamp = sql.raw(
+    dialect.nativeType({ kind: 'timestamp', withTimezone: true }),
+  );
 
   await createNamespace({ executor, dialect }, TRADK_NAMESPACE);
 
@@ -50,36 +56,56 @@ export async function ensureTrackingTable({ executor, dialect }: Tracking): Prom
     .addColumn('namespace', string(64), (col) => col.notNull())
     .addColumn('version', string(64))
     .addColumn('batch', integer, (col) => col.notNull())
-    .addColumn('applied_at', timestamp, (col) => col.notNull().defaultTo(sql`CURRENT_TIMESTAMP`))
+    .addColumn('applied_at', timestamp, (col) =>
+      col.notNull().defaultTo(sql`CURRENT_TIMESTAMP`),
+    )
     .addPrimaryKeyConstraint(`${MIGRATIONS_TABLE}_pkey`, ['package', 'id'])
     .execute();
 }
 
 /** Creates a namespace if the database needs one (a schema on Postgres). */
-export async function createNamespace({ executor, dialect }: Tracking, namespace: string): Promise<void> {
+export async function createNamespace(
+  { executor, dialect }: Tracking,
+  namespace: string,
+): Promise<void> {
   const statement = dialect.createNamespace(namespace);
 
   if (statement) await sql.raw(statement).execute(executor);
 }
 
 /** Renames a namespace, with what's in it. */
-export async function renameNamespace({ executor, dialect }: Tracking, from: string, to: string): Promise<void> {
+export async function renameNamespace(
+  { executor, dialect }: Tracking,
+  from: string,
+  to: string,
+): Promise<void> {
   await sql.raw(dialect.renameNamespace(from, to)).execute(executor);
 }
 
 /** Drops a namespace, which has to be empty. */
-export async function dropNamespace({ executor, dialect }: Tracking, namespace: string): Promise<void> {
+export async function dropNamespace(
+  { executor, dialect }: Tracking,
+  namespace: string,
+): Promise<void> {
   const statement = dialect.dropNamespace(namespace);
 
   if (statement) await sql.raw(statement).execute(executor);
 }
 
 /** The applied migrations, by key (`package/id`). */
-export async function appliedMigrations({ executor, dialect }: Tracking): Promise<Map<string, AppliedMigration>> {
+export async function appliedMigrations({
+  executor,
+  dialect,
+}: Tracking): Promise<Map<string, AppliedMigration>> {
   const rows = (await executor
     .selectFrom(trackingTable(dialect))
     .select(['package', 'id', 'namespace', 'batch'])
-    .execute()) as { package: string; id: string; namespace: string; batch: number }[];
+    .execute()) as {
+    package: string;
+    id: string;
+    namespace: string;
+    batch: number;
+  }[];
 
   const applied = new Map<string, AppliedMigration>();
 
@@ -113,7 +139,12 @@ export function lastBatch(applied: Map<string, AppliedMigration>): number {
 
 export async function recordApplied(
   { executor, dialect }: Tracking,
-  applied: { package: string; namespace: string; migration: Migration; batch: number },
+  applied: {
+    package: string;
+    namespace: string;
+    migration: Migration;
+    batch: number;
+  },
 ): Promise<void> {
   await executor
     .insertInto(trackingTable(dialect))
@@ -145,10 +176,20 @@ export async function recordNamespace(
   pkg: string,
   namespace: string,
 ): Promise<void> {
-  await executor.updateTable(trackingTable(dialect)).set({ namespace }).where('package', '=', pkg).execute();
+  await executor
+    .updateTable(trackingTable(dialect))
+    .set({ namespace })
+    .where('package', '=', pkg)
+    .execute();
 }
 
 /** Forgets all migrations of a package. */
-export async function forgetPackage({ executor, dialect }: Tracking, pkg: string): Promise<void> {
-  await executor.deleteFrom(trackingTable(dialect)).where('package', '=', pkg).execute();
+export async function forgetPackage(
+  { executor, dialect }: Tracking,
+  pkg: string,
+): Promise<void> {
+  await executor
+    .deleteFrom(trackingTable(dialect))
+    .where('package', '=', pkg)
+    .execute();
 }

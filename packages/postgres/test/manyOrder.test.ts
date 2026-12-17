@@ -12,7 +12,14 @@ import {
   type DbContext,
   type MigrationColumn,
 } from '@tradk/db';
-import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+} from 'vitest';
 
 import { createTestDb, type TestDb } from './helpers/testDb.js';
 
@@ -23,14 +30,19 @@ class Facets extends Table('facets') {
     .inverseOf('facet')
     .orderBy((value) => value.sortOrder);
 
-  valuesByName = many(() => FacetValues, (values) => ({ from: [this.id], to: [values.facetId] }))
+  valuesByName = many(
+    () => FacetValues,
+    (values) => ({ from: [this.id], to: [values.facetId] }),
+  )
     .orderBy((value) => value.sortOrder, 'desc')
     .orderBy((value) => value.name);
 }
 
 class FacetValues extends Table('facet_values') {
   id = integer().primaryKey();
-  facetId = integer().notNull().references(() => Facets);
+  facetId = integer()
+    .notNull()
+    .references(() => Facets);
   name = string().notNull();
   sortOrder = integer().notNull();
 
@@ -44,20 +56,32 @@ class Categories extends Table('categories') {
   sortOrder = integer().notNull();
 
   parent = one(() => Categories, this.parentId);
-  children = many(() => Categories).orderBy(this.sortOrder).inverseOf('parent');
+  children = many(() => Categories)
+    .orderBy(this.sortOrder)
+    .inverseOf('parent');
 
   values = many(() => FacetValues)
-    .through(() => CategoryValues, (link) => [link.categoryId, link.valueId])
+    .through(
+      () => CategoryValues,
+      (link) => [link.categoryId, link.valueId],
+    )
     .orderBy((_value, link) => link.sortOrder);
 
   valuesByName = many(() => FacetValues)
-    .through(() => CategoryValues, (link) => [link.categoryId, link.valueId])
+    .through(
+      () => CategoryValues,
+      (link) => [link.categoryId, link.valueId],
+    )
     .orderBy((value) => value.name);
 }
 
 class CategoryValues extends Table('category_values') {
-  categoryId = integer().notNull().references(() => Categories);
-  valueId = integer().notNull().references(() => FacetValues);
+  categoryId = integer()
+    .notNull()
+    .references(() => Categories);
+  valueId = integer()
+    .notNull()
+    .references(() => FacetValues);
   sortOrder = integer().notNull();
 
   protected constraints() {
@@ -65,7 +89,11 @@ class CategoryValues extends Table('category_values') {
   }
 }
 
-const int = (name: string): MigrationColumn => ({ name, type: { kind: 'integer' }, notNull: true });
+const int = (name: string): MigrationColumn => ({
+  name,
+  type: { kind: 'integer' },
+  notNull: true,
+});
 
 const createTables = defineMigration({
   id: '20261217000000_create_tables',
@@ -88,13 +116,20 @@ const createTables = defineMigration({
     });
 
     await ctx.createTable('categories', {
-      columns: [int('id'), { ...int('parent_id'), notNull: false }, int('sort_order')],
+      columns: [
+        int('id'),
+        { ...int('parent_id'), notNull: false },
+        int('sort_order'),
+      ],
       primaryKey: { name: 'categories_pkey', columns: ['id'] },
     });
 
     await ctx.createTable('category_values', {
       columns: [int('category_id'), int('value_id'), int('sort_order')],
-      primaryKey: { name: 'category_values_pkey', columns: ['category_id', 'value_id'] },
+      primaryKey: {
+        name: 'category_values_pkey',
+        columns: ['category_id', 'value_id'],
+      },
     });
   },
 });
@@ -113,7 +148,11 @@ const sizes = [
 
 beforeAll(async () => {
   testDb = await createTestDb([
-    { namespace: 'shop', tables: [Facets, FacetValues, Categories, CategoryValues], migrations: [createTables] },
+    {
+      namespace: 'shop',
+      tables: [Facets, FacetValues, Categories, CategoryValues],
+      migrations: [createTables],
+    },
   ]);
   db = testDb.db;
 
@@ -176,22 +215,29 @@ describe('many().orderBy()', () => {
   });
 
   it('sorts nested relations', async () => {
-    const value = await db.query(FacetValues).with({ facet: { with: { values: true } } }).first();
+    const value = await db
+      .query(FacetValues)
+      .with({ facet: { with: { values: true } } })
+      .first();
 
     expect(names(value!.facet.values)).toEqual(['S', 'M', 'L', 'Large', 'Big']);
   });
 
   it("sorts in an app's tables too", async () => {
-    const tables = extendTables({ Facets, FacetValues }, {}) as { Facets: typeof Facets };
+    const tables = extendTables({ Facets, FacetValues }, {}) as {
+      Facets: typeof Facets;
+    };
 
     const facet = await db.query(tables.Facets).with({ values: true }).first();
 
     expect(names(facet!.values)).toEqual(['S', 'M', 'L', 'Large', 'Big']);
   });
 
-  it("refuses a column of another table", () => {
+  it('refuses a column of another table', () => {
     class Wrong extends Facets {
-      sorted = many(() => FacetValues).inverseOf('facet').orderBy(columnsOf(Categories).sortOrder);
+      sorted = many(() => FacetValues)
+        .inverseOf('facet')
+        .orderBy(columnsOf(Categories).sortOrder);
     }
 
     expect(() => db.query(Wrong).with({ sorted: true }).toSQL()).toThrow(

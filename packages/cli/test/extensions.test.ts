@@ -1,11 +1,22 @@
 import * as db from '@tradk/db';
 import { describe, expect, it } from 'vitest';
 
-import { alignCoreTables, checkCoreTablesExist } from '../src/lib/packageChanges.js';
+import {
+  alignCoreTables,
+  checkCoreTablesExist,
+} from '../src/lib/packageChanges.js';
 import { diffSchemas } from '../src/lib/schemaDiff.js';
 import { extensionsSchema, tablesSchema } from '../src/lib/tableSchema.js';
 
-const { defineMigration, integer, replayMigrations, string, Table, TableExtension, uuid } = db;
+const {
+  defineMigration,
+  integer,
+  replayMigrations,
+  string,
+  Table,
+  TableExtension,
+  uuid,
+} = db;
 
 function shopPackage() {
   class Products extends Table('products') {
@@ -17,7 +28,11 @@ function shopPackage() {
 }
 
 /** The changes between `migrations` and the extensions, as `generate` writes them. */
-async function changes(desired: db.Schema, migrations: db.Migration[] = [], renames?: any) {
+async function changes(
+  desired: db.Schema,
+  migrations: db.Migration[] = [],
+  renames?: any,
+) {
   const current = await replayMigrations(migrations);
 
   alignCoreTables(db, current, desired);
@@ -28,7 +43,10 @@ async function changes(desired: db.Schema, migrations: db.Migration[] = [], rena
 const addRating = defineMigration({
   id: '20261215000000_add_rating',
   version: null,
-  up: (ctx) => ctx.coreTable('products').addColumn({ name: 'rating', type: { kind: 'integer' } }),
+  up: (ctx) =>
+    ctx
+      .coreTable('products')
+      .addColumn({ name: 'rating', type: { kind: 'integer' } }),
 });
 
 describe('extension columns in generate / diff', () => {
@@ -41,7 +59,11 @@ describe('extension columns in generate / diff', () => {
       similarId = uuid().references(() => Products);
     }
 
-    const schema = extensionsSchema(db, { name: 'reviews', extensions: [ProductExt] }, core);
+    const schema = extensionsSchema(
+      db,
+      { name: 'reviews', extensions: [ProductExt] },
+      core,
+    );
     const found = await changes(schema);
 
     expect(found.map((change) => change.description)).toEqual([
@@ -55,7 +77,9 @@ describe('extension columns in generate / diff', () => {
     expect(found[0]!.down).toBe(
       "await ctx.coreTable('products').dropColumn('rating');",
     );
-    expect(found[4]!.up).toContain("references: { core: true, table: 'products'");
+    expect(found[4]!.up).toContain(
+      "references: { core: true, table: 'products'",
+    );
   });
 
   it('finds nothing when the migrations match', async () => {
@@ -65,7 +89,11 @@ describe('extension columns in generate / diff', () => {
       rating = integer();
     }
 
-    const schema = extensionsSchema(db, { name: 'reviews', extensions: [ProductExt] }, core);
+    const schema = extensionsSchema(
+      db,
+      { name: 'reviews', extensions: [ProductExt] },
+      core,
+    );
 
     expect(await changes(schema, [addRating])).toEqual([]);
   });
@@ -86,7 +114,11 @@ describe('extension columns in generate / diff', () => {
       average = integer();
     }
 
-    const schema = extensionsSchema(db, { name: 'reviews', extensions: [ProductExt] }, core);
+    const schema = extensionsSchema(
+      db,
+      { name: 'reviews', extensions: [ProductExt] },
+      core,
+    );
 
     const renames = {
       tables: [],
@@ -104,7 +136,9 @@ describe('extension columns in generate / diff', () => {
     const { Products } = shopPackage();
     const schema = tablesSchema(db, [Products]);
 
-    expect(schema.get('products')!.columns.map((column) => column.name)).toEqual(['id', 'name']);
+    expect(
+      schema.get('products')!.columns.map((column) => column.name),
+    ).toEqual(['id', 'name']);
   });
 
   it('follows a table that the core renamed', async () => {
@@ -129,21 +163,33 @@ describe('extension columns in generate / diff', () => {
 
       async up(ctx) {
         await addRating.up(ctx);
-        await ctx.coreTable('products').addUnique({ name: 'products_rating_key', columns: ['rating'] });
+        await ctx
+          .coreTable('products')
+          .addUnique({ name: 'products_rating_key', columns: ['rating'] });
       },
     });
 
     const current = await db.replayPlugin(
       { name: '@test/shop', version: '2.0.0', migrations: [renameProducts] },
-      { name: '@test/reviews', version: '1.0.0', migrations: [addUniqueRating] },
+      {
+        name: '@test/reviews',
+        version: '1.0.0',
+        migrations: [addUniqueRating],
+      },
     );
 
     const core = { name: 'shop', tables: { Goods } };
-    const desired = extensionsSchema(db, { name: 'reviews', extensions: [GoodsExt] }, core);
+    const desired = extensionsSchema(
+      db,
+      { name: 'reviews', extensions: [GoodsExt] },
+      core,
+    );
 
     alignCoreTables(db, current, desired);
 
-    expect(diffSchemas(db, current, desired).changes.map((change) => change.up)).toEqual([
+    expect(
+      diffSchemas(db, current, desired).changes.map((change) => change.up),
+    ).toEqual([
       "await ctx.coreTable('goods').renameConstraint('products_rating_key', 'goods_rating_key');",
     ]);
   });
@@ -155,9 +201,13 @@ describe('extension columns in generate / diff', () => {
 
     const current = await replayMigrations([addRating]);
 
-    expect(() => checkCoreTablesExist(db, current, { tables: { Goods } })).toThrow(
+    expect(() =>
+      checkCoreTablesExist(db, current, { tables: { Goods } }),
+    ).toThrow(
       `columns in the core's table "products", which the core doesn't have anymore`,
     );
-    expect(() => checkCoreTablesExist(db, current, shopPackage().core)).not.toThrow();
+    expect(() =>
+      checkCoreTablesExist(db, current, shopPackage().core),
+    ).not.toThrow();
   });
 });

@@ -51,7 +51,11 @@ export type BoundColumns<
   [K in keyof TColumns]: TColumns[K] extends AnyColumn
     ? TColumns[K] & { readonly _: { tableName: TName } }
     : TColumns[K] extends ColumnGroup
-      ? { [F in keyof TColumns[K]]: TColumns[K][F] & { readonly _: { tableName: TName } } }
+      ? {
+          [F in keyof TColumns[K]]: TColumns[K][F] & {
+            readonly _: { tableName: TName };
+          };
+        }
       : never;
 };
 
@@ -189,7 +193,9 @@ export function getTableColumns<T extends AnyTable>(
 
 /** The table that columns are bound to, also for an extension's view of it. */
 export function baseTable(table: AnyTable): AnyTable {
-  return (table as AnyTable & { [BaseTableKey]?: AnyTable })[BaseTableKey] ?? table;
+  return (
+    (table as AnyTable & { [BaseTableKey]?: AnyTable })[BaseTableKey] ?? table
+  );
 }
 
 /** Every column of the table, also those other packages added. */
@@ -266,7 +272,10 @@ function columnForeignKeys(table: AnyTable): ResolvedForeignKey[] {
 }
 
 /** The column a `.references()` points to: the column itself, or a model's primary key. */
-function resolveColumnReference(table: AnyTable, column: AnyColumn): AnyColumn[] {
+function resolveColumnReference(
+  table: AnyTable,
+  column: AnyColumn,
+): AnyColumn[] {
   const target = column.config.references!.ref();
 
   if (typeof target !== 'function') {

@@ -1,7 +1,12 @@
 import type { AnyColumn } from './columnSchema.js';
 import type { ConstraintViolation, DbRuntime } from './dialect.js';
 import { flattenFields, type FlatField } from './internal/fields.js';
-import { getForeignKeyTarget, getTableColumns, getTableName, type AnyTable } from './tableSchema.js';
+import {
+  getForeignKeyTarget,
+  getTableColumns,
+  getTableName,
+  type AnyTable,
+} from './tableSchema.js';
 
 /**
  * - `taken`: a unique value that another row has;
@@ -29,7 +34,10 @@ export class ConstraintError extends Error {
   /** For `missing`: what they refer to, as text, e.g. the id. */
   readonly value: string | undefined;
 
-  constructor({ kind, table, fields, value }: ConstraintErrorInfo, cause?: unknown) {
+  constructor(
+    { kind, table, fields, value }: ConstraintErrorInfo,
+    cause?: unknown,
+  ) {
     super(describe({ kind, table, fields, value }), { cause });
 
     this.kind = kind;
@@ -78,7 +86,9 @@ function errorInfo(
   { kind, table: violated, columns, value }: ConstraintViolation,
 ): ConstraintErrorInfo {
   const name = getTableName(table);
-  const fields = flattenFields(getTableColumns(table)).filter(({ column }) => columns.includes(column.name));
+  const fields = flattenFields(getTableColumns(table)).filter(({ column }) =>
+    columns.includes(column.name),
+  );
   const fieldNames = fields.map(({ path }) => path.join('.'));
 
   if (kind === 'unique') {
@@ -90,11 +100,22 @@ function errorInfo(
     return { kind: 'in_use', table: name, fields: [] };
   }
 
-  return { kind: 'missing', table: referencedTable(table, fields) ?? name, fields: fieldNames, value };
+  return {
+    kind: 'missing',
+    table: referencedTable(table, fields) ?? name,
+    fields: fieldNames,
+    value,
+  };
 }
 
-function referencedTable(table: AnyTable, fields: FlatField[]): string | undefined {
-  const target: AnyColumn[] | undefined = getForeignKeyTarget(table, fields.map(({ column }) => column));
+function referencedTable(
+  table: AnyTable,
+  fields: FlatField[],
+): string | undefined {
+  const target: AnyColumn[] | undefined = getForeignKeyTarget(
+    table,
+    fields.map(({ column }) => column),
+  );
 
   return target?.[0]?.table && getTableName(target[0].table);
 }

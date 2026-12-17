@@ -9,7 +9,9 @@ import { ProductDetail } from '../src/shop/ProductDetail';
 import { ShopProviders } from '../src/shop/ShopProviders';
 import { dropTestDbs, routeFilesFetch } from './helpers/testTradk';
 
-vi.mock('../src/server/tradk', () => import('./helpers/testTradk').then((test) => test.testTradkModule()));
+vi.mock('../src/server/tradk', () =>
+  import('./helpers/testTradk').then((test) => test.testTradkModule()),
+);
 
 beforeAll(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -18,7 +20,11 @@ beforeAll(async () => {
   await tradk.start();
 
   await tradk.run(() =>
-    tradk.actions.createProduct({ name: 'Mug', slug: 'mug', variants: [{ sku: 'MUG', price: 1250, stock: 5 }] }),
+    tradk.actions.createProduct({
+      name: 'Mug',
+      slug: 'mug',
+      variants: [{ sku: 'MUG', price: 1250, stock: 5 }],
+    }),
   );
 });
 
@@ -54,7 +60,9 @@ test('orders a product', async () => {
   fillIn('Address', 'Main street 1');
   fireEvent.click(screen.getByRole('button', { name: 'Order for €25.00' }));
 
-  expect(await screen.findByRole('heading', { name: /Your order is number \d+/ })).toBeTruthy();
+  expect(
+    await screen.findByRole('heading', { name: /Your order is number \d+/ }),
+  ).toBeTruthy();
   expect(localStorage.getItem('cartId')).toBeNull();
 });
 
@@ -64,7 +72,9 @@ test('removes an item', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'One Mug less' }));
 
-  expect(await screen.findByRole('heading', { name: 'Your cart is empty' })).toBeTruthy();
+  expect(
+    await screen.findByRole('heading', { name: 'Your cart is empty' }),
+  ).toBeTruthy();
 });
 
 test("starts a new cart if the browser's one doesn't exist any more", async () => {
@@ -73,5 +83,7 @@ test("starts a new cart if the browser's one doesn't exist any more", async () =
   await addMugToCart();
   render(<Cart />, { wrapper: ShopProviders });
 
-  expect(await screen.findByRole('button', { name: 'Order for €12.50' })).toBeTruthy();
+  expect(
+    await screen.findByRole('button', { name: 'Order for €12.50' }),
+  ).toBeTruthy();
 });

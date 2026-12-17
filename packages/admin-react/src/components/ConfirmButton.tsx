@@ -12,7 +12,12 @@ export interface ConfirmButtonProps {
 }
 
 /** For what can't be undone: asks first. */
-export function DefaultConfirmButton({ children, confirm, disabled, onConfirm }: ConfirmButtonProps) {
+export function DefaultConfirmButton({
+  children,
+  confirm,
+  disabled,
+  onConfirm,
+}: ConfirmButtonProps) {
   const [asking, setAsking] = useState(false);
 
   if (!asking) {

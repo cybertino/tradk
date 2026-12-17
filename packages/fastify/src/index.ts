@@ -18,13 +18,19 @@ export interface FastifyTradkOptions {
  * Register it before plugins whose hooks call actions. Routes, validation
  * and responses are Fastify's own.
  */
-const plugin: FastifyPluginAsync<FastifyTradkOptions> = async (fastify, { tradk }) => {
+const plugin: FastifyPluginAsync<FastifyTradkOptions> = async (
+  fastify,
+  { tradk },
+) => {
   fastify.addHook('onRequest', (_request, _reply, done) => {
     tradk.run(done);
   });
 };
 
 // fastify-plugin makes the hook apply to all routes, not only inside this plugin
-export const fastifyTradk = fp(plugin, { name: '@tradk/fastify', fastify: '5.x' });
+export const fastifyTradk = fp(plugin, {
+  name: '@tradk/fastify',
+  fastify: '5.x',
+});
 
 export { fastifyApi, type FastifyApiOptions } from './fastifyApi.js';

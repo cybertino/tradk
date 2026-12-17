@@ -22,8 +22,15 @@ type OrderColumns = { id: AnyColumn };
  * Not cancelled, expired or ordered: its items are kept in stock. Nothing has
  * to run when it expires. Once it's ordered, the variants' `reserved` has them.
  */
-function isActive(quote: ColumnsOf<TableOf<typeof Quotes>>, order: OrderColumns): SqlExpression<boolean> {
-  return and(isNull(quote.cancelledAt), gt(quote.expiresAt, new Date()), isNull(order.id));
+function isActive(
+  quote: ColumnsOf<TableOf<typeof Quotes>>,
+  order: OrderColumns,
+): SqlExpression<boolean> {
+  return and(
+    isNull(quote.cancelledAt),
+    gt(quote.expiresAt, new Date()),
+    isNull(order.id),
+  );
 }
 
 /** The quote, if it's active. */
@@ -41,14 +48,19 @@ export const activeQuoteOf = defineAction(async ({ db }, cartId: string) => {
   return await db
     .query(Quotes)
     .leftJoin(Orders, (quote, order) => eq(order.quoteId, quote.id))
-    .where((quote, order) => and(eq(quote.cartId, cartId), isActive(quote, order)))
+    .where((quote, order) =>
+      and(eq(quote.cartId, cartId), isActive(quote, order)),
+    )
     .select((quote) => ({ id: quote.id }))
     .first();
 });
 
 /** How many of each variant are kept for active quotes, other than those of the cart itself. */
 export const quantitiesKeptForOthers = defineAction(
-  async ({ db }, { cartId, variantIds }: { cartId: string; variantIds: string[] }) => {
+  async (
+    { db },
+    { cartId, variantIds }: { cartId: string; variantIds: string[] },
+  ) => {
     const items = await db
       .query(LineItems)
       .join(Quotes, (item, quote) => eq(item.quoteId, quote.id))
@@ -60,7 +72,10 @@ export const quantitiesKeptForOthers = defineAction(
           or(isNull(quote.cartId), ne(quote.cartId, cartId)),
         ),
       )
-      .select((item) => ({ variantId: item.variantId, quantity: item.quantity }));
+      .select((item) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+      }));
 
     const kept = new Map<string, number>();
 

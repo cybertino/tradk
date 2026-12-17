@@ -2,7 +2,11 @@ import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { Carts, ProductVariants, type NewCartItem } from '../src/index.js';
-import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
+import {
+  createTestShop,
+  unknownId,
+  type TestShop,
+} from './helpers/testShop.js';
 
 let shop: TestShop;
 
@@ -17,11 +21,17 @@ afterAll(async () => {
 let count = 0;
 
 /** A product with one variant. Returns both ids. */
-async function createMug(fields: { price?: number; stock?: number | null } = {}) {
+async function createMug(
+  fields: { price?: number; stock?: number | null } = {},
+) {
   const sku = `mug-${++count}`;
 
   const product = await shop.run((actions) =>
-    actions.createProduct({ name: 'Mug', slug: sku, variants: [{ sku, price: 900, ...fields }] }),
+    actions.createProduct({
+      name: 'Mug',
+      slug: sku,
+      variants: [{ sku, price: 900, ...fields }],
+    }),
   );
 
   const variant = await shop.db
@@ -32,16 +42,22 @@ async function createMug(fields: { price?: number; stock?: number | null } = {})
   return { productId: product.id, variantId: variant!.id, sku };
 }
 
-const createCart = (customerId?: string) => shop.run((actions) => actions.createCart({ customerId }));
-const createCustomer = () => shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
-const add = (item: NewCartItem) => shop.run((actions) => actions.addCartItem(item));
+const createCart = (customerId?: string) =>
+  shop.run((actions) => actions.createCart({ customerId }));
+const createCustomer = () =>
+  shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+const add = (item: NewCartItem) =>
+  shop.run((actions) => actions.addCartItem(item));
 const getCart = (id: string) => shop.run((actions) => actions.getCart(id));
 
 /** `[variantId, quantity]` of each item. */
-const contents = async (id: string) => (await getCart(id)).items.map((item) => [item.variantId, item.quantity]);
+const contents = async (id: string) =>
+  (await getCart(id)).items.map((item) => [item.variantId, item.quantity]);
 
-const setVariant = (id: string, changes: { price?: number; stock?: number; unavailable?: boolean }) =>
-  shop.run((actions) => actions.updateProductVariant({ id, ...changes }));
+const setVariant = (
+  id: string,
+  changes: { price?: number; stock?: number; unavailable?: boolean },
+) => shop.run((actions) => actions.updateProductVariant({ id, ...changes }));
 
 describe('a cart', () => {
   it('shows what its items cost now, in the order they were added', async () => {
@@ -56,7 +72,14 @@ describe('a cart', () => {
     expect(await getCart(cart.id)).toMatchObject({
       customerId: null,
       items: [
-        { sku: mug.sku, productName: 'Mug', quantity: 1, price: 1000, total: 1000, problem: null },
+        {
+          sku: mug.sku,
+          productName: 'Mug',
+          quantity: 1,
+          price: 1000,
+          total: 1000,
+          problem: null,
+        },
         { sku: cup.sku, quantity: 3, price: 250, total: 750, problem: null },
       ],
       total: 1750,
@@ -64,14 +87,19 @@ describe('a cart', () => {
   });
 
   it('is empty at first', async () => {
-    expect(await getCart((await createCart()).id)).toMatchObject({ items: [], total: 0 });
+    expect(await getCart((await createCart()).id)).toMatchObject({
+      items: [],
+      total: 0,
+    });
   });
 
   it('has to exist', async () => {
     const { variantId } = await createMug();
 
     await expect(getCart(unknownId)).rejects.toThrow("doesn't exist");
-    await expect(add({ cartId: unknownId, variantId })).rejects.toThrow("doesn't exist");
+    await expect(add({ cartId: unknownId, variantId })).rejects.toThrow(
+      "doesn't exist",
+    );
   });
 });
 
@@ -96,14 +124,20 @@ describe('addCartItem', () => {
     await add({ cartId, variantId });
     await add({ cartId, variantId });
 
-    expect(await contents(cartId)).toEqual([[variantId, 1], [variantId, 1], [variantId, 2]]);
+    expect(await contents(cartId)).toEqual([
+      [variantId, 1],
+      [variantId, 1],
+      [variantId, 2],
+    ]);
   });
 
   it('loses nothing when run at the same time', async () => {
     const { id: cartId } = await createCart();
     const { variantId } = await createMug();
 
-    await Promise.all(Array.from({ length: 8 }, () => add({ cartId, variantId })));
+    await Promise.all(
+      Array.from({ length: 8 }, () => add({ cartId, variantId })),
+    );
 
     expect(await contents(cartId)).toEqual([[variantId, 8]]);
   });
@@ -114,20 +148,30 @@ describe('addCartItem', () => {
 
     await add({ cartId, variantId, quantity: 2, separate: true });
 
-    await expect(add({ cartId, variantId, quantity: 2 })).rejects.toThrow("aren't enough");
+    await expect(add({ cartId, variantId, quantity: 2 })).rejects.toThrow(
+      "aren't enough",
+    );
 
     await add({ cartId, variantId });
 
-    expect(await contents(cartId)).toEqual([[variantId, 2], [variantId, 1]]);
+    expect(await contents(cartId)).toEqual([
+      [variantId, 2],
+      [variantId, 1],
+    ]);
   });
 
   it("doesn't count what others ordered", async () => {
     const { id: cartId } = await createCart();
     const { variantId } = await createMug({ stock: 3 });
 
-    await shop.db.update(ProductVariants).set({ reserved: 2 }).where((v) => eq(v.id, variantId));
+    await shop.db
+      .update(ProductVariants)
+      .set({ reserved: 2 })
+      .where((v) => eq(v.id, variantId));
 
-    await expect(add({ cartId, variantId, quantity: 2 })).rejects.toThrow("aren't enough");
+    await expect(add({ cartId, variantId, quantity: 2 })).rejects.toThrow(
+      "aren't enough",
+    );
     await add({ cartId, variantId });
   });
 
@@ -137,10 +181,16 @@ describe('addCartItem', () => {
     const hidden = await createMug();
 
     await setVariant(unavailable.variantId, { unavailable: true });
-    await shop.run((actions) => actions.updateProduct({ id: hidden.productId, active: false }));
+    await shop.run((actions) =>
+      actions.updateProduct({ id: hidden.productId, active: false }),
+    );
 
-    await expect(add({ cartId, variantId: unavailable.variantId })).rejects.toThrow("isn't available");
-    await expect(add({ cartId, variantId: hidden.variantId })).rejects.toThrow("isn't available");
+    await expect(
+      add({ cartId, variantId: unavailable.variantId }),
+    ).rejects.toThrow("isn't available");
+    await expect(add({ cartId, variantId: hidden.variantId })).rejects.toThrow(
+      "isn't available",
+    );
 
     expect(await contents(cartId)).toEqual([]);
   });
@@ -149,7 +199,9 @@ describe('addCartItem', () => {
     const { id: cartId } = await createCart();
     const { variantId } = await createMug();
 
-    await expect(add({ cartId, variantId, quantity })).rejects.toThrow('whole number');
+    await expect(add({ cartId, variantId, quantity })).rejects.toThrow(
+      'whole number',
+    );
   });
 });
 
@@ -159,7 +211,8 @@ describe('items', () => {
     const { variantId } = await createMug({ stock: 5 });
     const { id } = await add({ cartId, variantId });
 
-    const setQuantity = (quantity: number) => shop.run((actions) => actions.updateCartItem({ id, quantity }));
+    const setQuantity = (quantity: number) =>
+      shop.run((actions) => actions.updateCartItem({ id, quantity }));
 
     await setQuantity(5);
     await expect(setQuantity(6)).rejects.toThrow("aren't enough");
@@ -184,7 +237,10 @@ describe('items', () => {
     await shop.run((actions) => actions.updateCartItem({ id, quantity: 2 }));
     await setVariant(variantId, { unavailable: true });
 
-    expect((await getCart(cartId)).items[0]).toMatchObject({ quantity: 2, problem: 'unavailable' });
+    expect((await getCart(cartId)).items[0]).toMatchObject({
+      quantity: 2,
+      problem: 'unavailable',
+    });
   });
 
   it('go when their variant is deleted', async () => {
@@ -229,7 +285,11 @@ describe('claimCart', () => {
 
     await add({ cartId: guest.id, variantId: guests.variantId });
     await add({ cartId: guest.id, variantId: both.variantId, quantity: 2 });
-    await add({ cartId: guest.id, variantId: engraved.variantId, separate: true });
+    await add({
+      cartId: guest.id,
+      variantId: engraved.variantId,
+      separate: true,
+    });
 
     expect(await claim(guest.id, customer.id)).toEqual(existing);
 
@@ -241,8 +301,12 @@ describe('claimCart', () => {
       [engraved.variantId, 1],
     ]);
 
-    expect((await getCart(existing.id)).items[0]!.problem).toBe('not_enough_stock');
-    expect(await shop.db.query(Carts).where((c) => eq(c.id, guest.id))).toEqual([]);
+    expect((await getCart(existing.id)).items[0]!.problem).toBe(
+      'not_enough_stock',
+    );
+    expect(await shop.db.query(Carts).where((c) => eq(c.id, guest.id))).toEqual(
+      [],
+    );
   });
 
   it("doesn't add to a cart that's ordered", async () => {
@@ -250,16 +314,23 @@ describe('claimCart', () => {
     const ordered = await createCart(customer.id);
     const guest = await createCart();
 
-    await shop.db.update(Carts).set({ checkedOutAt: new Date() }).where((c) => eq(c.id, ordered.id));
+    await shop.db
+      .update(Carts)
+      .set({ checkedOutAt: new Date() })
+      .where((c) => eq(c.id, ordered.id));
 
     expect(await claim(guest.id, customer.id)).toEqual(guest);
-    await expect(claim(ordered.id, customer.id)).rejects.toThrow('is ordered already');
+    await expect(claim(ordered.id, customer.id)).rejects.toThrow(
+      'is ordered already',
+    );
   });
 
   it("refuses another customer's cart", async () => {
     const cart = await createCart((await createCustomer()).id);
     const other = await createCustomer();
 
-    await expect(claim(cart.id, other.id)).rejects.toThrow('belongs to another customer');
+    await expect(claim(cart.id, other.id)).rejects.toThrow(
+      'belongs to another customer',
+    );
   });
 });

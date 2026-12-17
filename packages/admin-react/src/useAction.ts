@@ -1,4 +1,10 @@
-import { callRoute, type RequestOf, type ResponseOf, type Result, type Route } from '@tradk/api';
+import {
+  callRoute,
+  type RequestOf,
+  type ResponseOf,
+  type Result,
+  type Route,
+} from '@tradk/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
@@ -15,7 +21,10 @@ export interface UseActionOptions<R extends Route> {
  *   const { run, running } = useAction(routes.updateCustomer);
  *   const [, error] = await run({ params: { id }, body: { name } });
  */
-export function useAction<R extends Route>(route: R, { onSuccess }: UseActionOptions<R> = {}) {
+export function useAction<R extends Route>(
+  route: R,
+  { onSuccess }: UseActionOptions<R> = {},
+) {
   const { apiUrl } = useAdmin();
   const queryClient = useQueryClient();
   const [running, setRunning] = useState(false);

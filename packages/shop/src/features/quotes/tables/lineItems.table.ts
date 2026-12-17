@@ -1,4 +1,13 @@
-import { Table, bigint, index, integer, one, randomUuid, string, uuid } from '@tradk/db';
+import {
+  Table,
+  bigint,
+  index,
+  integer,
+  one,
+  randomUuid,
+  string,
+  uuid,
+} from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { CartItems } from '../../carts/tables/index.js';
@@ -21,7 +30,9 @@ export class LineItems extends Table('line_items') {
   /** The item it was made from, e.g. for plugins to copy their columns. */
   cartItemId = uuid().references(() => CartItems, { onDelete: 'set null' });
   /** Only for products. Empty once the variant is deleted. */
-  variantId = uuid().references(() => ProductVariants, { onDelete: 'set null' });
+  variantId = uuid().references(() => ProductVariants, {
+    onDelete: 'set null',
+  });
 
   kind = string().$type<LineItemKind>().notNull();
 
@@ -43,6 +54,10 @@ export class LineItems extends Table('line_items') {
   variant = one(() => ProductVariants, this.variantId);
 
   protected constraints() {
-    return [index([this.quoteId, this.sortOrder]), index(this.variantId), index(this.cartItemId)];
+    return [
+      index([this.quoteId, this.sortOrder]),
+      index(this.variantId),
+      index(this.cartItemId),
+    ];
   }
 }

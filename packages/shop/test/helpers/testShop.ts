@@ -21,7 +21,11 @@ export async function createTestShop(): Promise<TestShop> {
   vi.spyOn(console, 'log').mockImplementation(() => {});
 
   const testDb = await createTestDb([]);
-  const tradk: Tradk<Shop, {}> = createTradk({ db: testDb.driver, core: shop, plugins: {} });
+  const tradk: Tradk<Shop, {}> = createTradk({
+    db: testDb.driver,
+    core: shop,
+    plugins: {},
+  });
 
   await tradk.start();
 

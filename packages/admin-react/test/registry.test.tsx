@@ -3,13 +3,21 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Admin, definePage, defineRegistry, defineSlot, type Registry } from '../src/index.js';
+import {
+  Admin,
+  definePage,
+  defineRegistry,
+  defineSlot,
+  type Registry,
+} from '../src/index.js';
 
 interface CardProps {
   product: { id: string; name: string };
 }
 
-const Card = defineSlot<CardProps>('Card', ({ product }) => <p>{product.name}</p>);
+const Card = defineSlot<CardProps>('Card', ({ product }) => (
+  <p>{product.name}</p>
+));
 const slots = { Card };
 
 const products = ['a', 'b', 'c'].map((id) => ({ id, name: `Product ${id}` }));
@@ -42,7 +50,14 @@ describe('defineRegistry()', () => {
   });
 
   it('adds props at once when getProps is sync', () => {
-    show(defineRegistry(slots, { Card: { component: RatedCard, getProps: ({ product }) => ({ rating: product.id.length }) } }));
+    show(
+      defineRegistry(slots, {
+        Card: {
+          component: RatedCard,
+          getProps: ({ product }) => ({ rating: product.id.length }),
+        },
+      }),
+    );
 
     expect(screen.getByText('Product a: 1')).toBeTruthy();
   });
@@ -52,7 +67,12 @@ describe('defineRegistry()', () => {
 
     show(
       defineRegistry(slots, {
-        Card: { component: RatedCard, getProps: async ({ product }) => ({ rating: await getRating(product.id) }) },
+        Card: {
+          component: RatedCard,
+          getProps: async ({ product }) => ({
+            rating: await getRating(product.id),
+          }),
+        },
       }),
     );
 
@@ -61,7 +81,9 @@ describe('defineRegistry()', () => {
   });
 
   it('loads props for all components in one call with getBatchProps', async () => {
-    const getRatings = vi.fn(async (ids: string[]) => new Map(ids.map((id) => [id, id.charCodeAt(0)])));
+    const getRatings = vi.fn(
+      async (ids: string[]) => new Map(ids.map((id) => [id, id.charCodeAt(0)])),
+    );
 
     show(
       defineRegistry(slots, {
@@ -69,7 +91,9 @@ describe('defineRegistry()', () => {
           component: RatedCard,
 
           getBatchProps: async (cards) => {
-            const ratings = await getRatings(cards.map(({ product }) => product.id));
+            const ratings = await getRatings(
+              cards.map(({ product }) => product.id),
+            );
 
             return ({ product }) => ({ rating: ratings.get(product.id) ?? 0 });
           },
@@ -98,7 +122,9 @@ describe('defineRegistry()', () => {
       }),
     );
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('No rating'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('No rating'),
+    );
     expect(screen.getByText('Product a: 5')).toBeTruthy();
     expect(screen.getByText('Product c: 5')).toBeTruthy();
   });
@@ -107,8 +133,10 @@ describe('defineRegistry()', () => {
     // @ts-expect-error RatedCard needs a rating
     defineRegistry(slots, { Card: RatedCard });
 
-    // @ts-expect-error The rating has to be a number
-    defineRegistry(slots, { Card: { component: RatedCard, getProps: () => ({ rating: 'high' }) } });
+    defineRegistry(slots, {
+      // @ts-expect-error The rating has to be a number
+      Card: { component: RatedCard, getProps: () => ({ rating: 'high' }) },
+    });
 
     // @ts-expect-error There's no such component
     expect(() => defineRegistry(slots, { Cart: RatedCard })).toThrow('Cart');

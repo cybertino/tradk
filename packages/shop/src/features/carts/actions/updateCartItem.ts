@@ -12,19 +12,24 @@ export interface CartItemChanges {
 }
 
 /** Sets an item's quantity. It can always be lowered, also if there still aren't enough in stock. */
-export const updateCartItem = defineAction(async ({ db }, { id, quantity }: CartItemChanges) => {
-  checkQuantity(quantity);
+export const updateCartItem = defineAction(
+  async ({ db }, { id, quantity }: CartItemChanges) => {
+    checkQuantity(quantity);
 
-  const before = await itemToChange(id);
+    const before = await itemToChange(id);
 
-  await db
-    .update(CartItems)
-    .set({ quantity })
-    .where((t) => eq(t.id, id));
+    await db
+      .update(CartItems)
+      .set({ quantity })
+      .where((t) => eq(t.id, id));
 
-  if (quantity > before.quantity) {
-    await checkVariantInCart({ cartId: before.cartId, variantId: before.variantId });
-  }
+    if (quantity > before.quantity) {
+      await checkVariantInCart({
+        cartId: before.cartId,
+        variantId: before.variantId,
+      });
+    }
 
-  return { id };
-});
+    return { id };
+  },
+);

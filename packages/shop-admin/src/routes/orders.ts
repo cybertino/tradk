@@ -54,8 +54,15 @@ export interface OrderFields {
 }
 
 export function orderRoutes<F extends OrderFields>(fields: F) {
-  const ListedOrder = z.object({ ...orderFields, ...fieldsOf(fields, 'Order') });
-  const FullOrder = z.object({ ...orderFields, ...orderDetails, ...fieldsOf(fields, 'Order') });
+  const ListedOrder = z.object({
+    ...orderFields,
+    ...fieldsOf(fields, 'Order'),
+  });
+  const FullOrder = z.object({
+    ...orderFields,
+    ...orderDetails,
+    ...fieldsOf(fields, 'Order'),
+  });
 
   return {
     /** The newest first. Finds them by number, or by the customer's name, email or phone. */
@@ -63,7 +70,9 @@ export function orderRoutes<F extends OrderFields>(fields: F) {
       method: 'get',
       path: '/orders',
       query: ListQuery.extend({ status: OrderStatus.optional() }),
-      response: { 200: z.object({ orders: z.array(ListedOrder), hasMore: z.boolean() }) },
+      response: {
+        200: z.object({ orders: z.array(ListedOrder), hasMore: z.boolean() }),
+      },
     }),
 
     getOrder: defineRoute({

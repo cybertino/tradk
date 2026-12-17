@@ -23,7 +23,9 @@ export interface ColumnTypeConfig<V = unknown> {
   isPrimaryKey: boolean;
 }
 
-export type NotNull<T extends AnyColumn> = T & { readonly _: { notNull: true } };
+export type NotNull<T extends AnyColumn> = T & {
+  readonly _: { notNull: true };
+};
 export type HasDefault<T extends AnyColumn> = T & {
   readonly _: { hasDefault: true };
 };
@@ -43,11 +45,7 @@ export type $Type<T extends AnyColumn, TData> = T & {
 // ---------------------------------------------------------------------------
 
 export type ReferenceAction =
-  | 'cascade'
-  | 'restrict'
-  | 'no action'
-  | 'set null'
-  | 'set default';
+  'cascade' | 'restrict' | 'no action' | 'set null' | 'set default';
 
 export interface ColumnReference {
   /** The referenced column, or a model (its primary key). */
@@ -131,7 +129,9 @@ export class ColumnSchema<V = unknown> {
    * each dialect translates `randomUuid()` / `now()` to its own SQL.
    */
   default(value: DbGenerated<this['_']['data']>): Generated<this>;
-  default(value: this['_']['data'] | (() => this['_']['data'] | SqlExpression)): HasDefault<this>;
+  default(
+    value: this['_']['data'] | (() => this['_']['data'] | SqlExpression),
+  ): HasDefault<this>;
   default(
     value:
       | this['_']['data']

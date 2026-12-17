@@ -1,7 +1,21 @@
 // @vitest-environment jsdom
 import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { createTestAdmin, routes } from './helpers/testAdmin.js';
 import { createShopAdmin } from '../src/react.js';
@@ -25,7 +39,10 @@ const registry = defineRegistry(
       getBatchProps: async (cards) => {
         await loadVisits(cards.map(({ customer }) => customer.id));
 
-        return ({ customer }) => ({ name: customer.name ?? '', points: customer.loyalty.points });
+        return ({ customer }) => ({
+          name: customer.name ?? '',
+          points: customer.loyalty.points,
+        });
       },
     },
 
@@ -33,7 +50,12 @@ const registry = defineRegistry(
       <input
         aria-label="Points"
         value={changes.loyalty?.points ?? customer.loyalty.points}
-        onChange={(event) => onChange({ ...changes, loyalty: { points: Number(event.target.value) } })}
+        onChange={(event) =>
+          onChange({
+            ...changes,
+            loyalty: { points: Number(event.target.value) },
+          })
+        }
       />
     ),
   },
@@ -43,10 +65,16 @@ let id: string;
 
 beforeAll(async () => {
   await admin.tradk.run(async () => {
-    ({ id } = await admin.tradk.actions.createCustomer({ name: 'Ada', email: 'ada@example.com' }));
+    ({ id } = await admin.tradk.actions.createCustomer({
+      name: 'Ada',
+      email: 'ada@example.com',
+    }));
 
     for (let i = 1; i <= 21; i++) {
-      await admin.tradk.actions.createCustomer({ name: `Bob ${i}`, email: `bob${i}@example.com` });
+      await admin.tradk.actions.createCustomer({
+        name: `Bob ${i}`,
+        email: `bob${i}@example.com`,
+      });
     }
   });
 });
@@ -57,10 +85,18 @@ afterAll(() => admin.drop());
 
 function open(path: string): void {
   window.history.replaceState(null, '', `/admin${path}`);
-  render(<Admin pages={shop.pages} registry={registry} apiUrl={admin.apiUrl} basePath="/admin" />);
+  render(
+    <Admin
+      pages={shop.pages}
+      registry={registry}
+      apiUrl={admin.apiUrl}
+      basePath="/admin"
+    />,
+  );
 }
 
-const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 it('lists customers with the replaced card, whose data is loaded in one call', async () => {
   open('/customers');
@@ -68,7 +104,11 @@ it('lists customers with the replaced card, whose data is loaded in one call', a
   expect(await screen.findByText('Bob 21: 0 points')).toBeTruthy();
   expect(loadVisits).toHaveBeenCalledTimes(1);
   expect(loadVisits.mock.calls[0]![0]).toHaveLength(20);
-  expect(screen.getByRole('link', { name: 'Customers' }).getAttribute('aria-current')).toBe('page');
+  expect(
+    screen
+      .getByRole('link', { name: 'Customers' })
+      .getAttribute('aria-current'),
+  ).toBe('page');
 });
 
 it('goes to the next page and back', async () => {
@@ -89,7 +129,9 @@ it('searches while typing', async () => {
   type('Search', 'ada');
 
   expect(await screen.findByText('Ada: 0 points')).toBeTruthy();
-  await waitFor(() => expect(screen.queryByText('Bob 21: 0 points')).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByText('Bob 21: 0 points')).toBeNull(),
+  );
   expect(window.location.search).toBe('?search=ada');
 });
 
@@ -110,5 +152,7 @@ it('shows at the field that an email is taken', async () => {
   type('Email', 'bob1@example.com');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-  expect((await screen.findByRole('alert')).textContent).toBe('Another customer has this email.');
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Another customer has this email.',
+  );
 });

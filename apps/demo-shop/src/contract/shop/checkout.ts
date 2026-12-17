@@ -42,10 +42,17 @@ const Checkout = z.object({
   note: z.string().nullish(),
 });
 
-const ofVariant = { status: 409, details: z.object({ variantId: z.uuid(), sku: z.string() }) } as const;
+const ofVariant = {
+  status: 409,
+  details: z.object({ variantId: z.uuid(), sku: z.string() }),
+} as const;
 
 /** Why a cart can't be changed. */
-const cartErrors = { NOT_FOUND: 404, CART_BEING_PAID: 409, CART_ORDERED: 409 } as const;
+const cartErrors = {
+  NOT_FOUND: 404,
+  CART_BEING_PAID: 409,
+  CART_ORDERED: 409,
+} as const;
 
 const itemErrors = {
   ...cartErrors,
@@ -74,7 +81,10 @@ export const checkoutRoutes = {
     method: 'post',
     path: '/carts/:id/items',
     params: ById,
-    body: z.object({ variantId: z.uuid(), quantity: z.int().positive().optional() }),
+    body: z.object({
+      variantId: z.uuid(),
+      quantity: z.int().positive().optional(),
+    }),
     response: { 201: ById },
     errors: itemErrors,
   }),
@@ -127,6 +137,12 @@ export const checkoutRoutes = {
     path: '/quotes/:id/order',
     params: ById,
     response: { 200: z.object({ id: z.uuid(), number: z.int() }) },
-    errors: { NOT_FOUND: 404, CART_ORDERED: 409, QUOTE_CANCELLED: 409, QUOTE_EXPIRED: 409, NOT_ENOUGH_STOCK: ofVariant },
+    errors: {
+      NOT_FOUND: 404,
+      CART_ORDERED: 409,
+      QUOTE_CANCELLED: 409,
+      QUOTE_EXPIRED: 409,
+      NOT_ENOUGH_STOCK: ofVariant,
+    },
   }),
 };

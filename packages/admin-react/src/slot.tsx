@@ -14,7 +14,10 @@ const FRESH_FOR = 30_000;
  *
  *   export const CustomerCard = defineSlot('CustomerCard', DefaultCustomerCard);
  */
-export function defineSlot<P extends object>(name: string, Default: ComponentType<P>): Slot<P> {
+export function defineSlot<P extends object>(
+  name: string,
+  Default: ComponentType<P>,
+): Slot<P> {
   const slot: Slot<P> = (props) => {
     const entry = useAdmin().registry.get(slot);
 
@@ -56,7 +59,10 @@ function Replaced({ entry, props }: ReplacedProps) {
 }
 
 /** The entries whose `getProps` is async, with what it returned when that turned out. */
-const asyncEntries = new WeakMap<RegistryEntry, { key: string; added: Promise<object> } | null>();
+const asyncEntries = new WeakMap<
+  RegistryEntry,
+  { key: string; added: Promise<object> } | null
+>();
 
 function Loaded({ entry, props }: ReplacedProps) {
   const { component: Component, loading: Loading = DefaultLoading } = entry;
@@ -83,12 +89,16 @@ function loadAdded(entry: RegistryEntry, props: object): Promise<object> {
 
   asyncEntries.set(entry, null);
 
-  return first?.key === keyOf(props) ? first.added : Promise.resolve(entry.getProps!(props));
+  return first?.key === keyOf(props)
+    ? first.added
+    : Promise.resolve(entry.getProps!(props));
 }
 
 /** The data in the props. Functions aren't part of it, nor are React elements, which can't be JSON. */
 function keyOf(props: object): string {
-  return JSON.stringify(props, (_key, value) => (value?.$$typeof ? undefined : value));
+  return JSON.stringify(props, (_key, value) =>
+    value?.$$typeof ? undefined : value,
+  );
 }
 
 function DefaultLoading() {

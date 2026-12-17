@@ -36,7 +36,9 @@ export function migrationKey(pkg: string, id: string): string {
 }
 
 /** The app's core: the one package without a key. */
-export function coreOf(packages: PackageMigrations[]): PackageMigrations | undefined {
+export function coreOf(
+  packages: PackageMigrations[],
+): PackageMigrations | undefined {
   return packages.find((pkg) => pkg.key === undefined);
 }
 
@@ -50,23 +52,33 @@ export function coreOf(packages: PackageMigrations[]): PackageMigrations | undef
  * core's version it was written for: later ones may rename or drop what it
  * uses. Plugins don't depend on each other.
  */
-export function buildMigrationSequence(packages: PackageMigrations[]): SequencedMigration[] {
+export function buildMigrationSequence(
+  packages: PackageMigrations[],
+): SequencedMigration[] {
   checkPackages(packages);
 
   const core = coreOf(packages);
 
-  return orderMigrations(core, packages.filter((pkg) => pkg !== core));
+  return orderMigrations(
+    core,
+    packages.filter((pkg) => pkg !== core),
+  );
 }
 
 /** What ordering needs to know about a package. */
-export type VersionedMigrations = Pick<PackageMigrations, 'name' | 'version' | 'migrations'>;
+export type VersionedMigrations = Pick<
+  PackageMigrations,
+  'name' | 'version' | 'migrations'
+>;
 
 /** `buildMigrationSequence()` without checking that the packages fit together in an app. */
 export function orderMigrations(
   core: VersionedMigrations | undefined,
   plugins: VersionedMigrations[],
 ): SequencedMigration[] {
-  const own = (core?.migrations ?? []).map((migration) => [{ package: core!.name, migration }]);
+  const own = (core?.migrations ?? []).map((migration) => [
+    { package: core!.name, migration },
+  ]);
 
   // Slot 0 is before the core's first migration, slot 1 right after it, ...
   const slots: SequencedMigration[][] = [[], ...own];
@@ -84,10 +96,16 @@ export function orderMigrations(
 }
 
 /** How many of the core's migrations existed when the plugin's was written. */
-function slotAfter(core: VersionedMigrations, plugin: VersionedMigrations, migration: Migration): number {
+function slotAfter(
+  core: VersionedMigrations,
+  plugin: VersionedMigrations,
+  migration: Migration,
+): number {
   const version = requiredCore(core, plugin, migration);
 
-  const existed = core.migrations.map((candidate) => existedFor(candidate, version, migration));
+  const existed = core.migrations.map((candidate) =>
+    existedFor(candidate, version, migration),
+  );
 
   return existed.lastIndexOf(true) + 1;
 }
@@ -96,7 +114,11 @@ function slotAfter(core: VersionedMigrations, plugin: VersionedMigrations, migra
  * Unreleased migrations have no version to tell; ids start with a timestamp,
  * so the older id was first.
  */
-function existedFor(candidate: Migration, version: string, dependent: Migration): boolean {
+function existedFor(
+  candidate: Migration,
+  version: string,
+  dependent: Migration,
+): boolean {
   if (candidate.version === null) {
     return candidate.id < dependent.id;
   }
@@ -120,7 +142,10 @@ function checkPackages(packages: PackageMigrations[]): void {
 
     checkNamespace(namespace, name);
 
-    if (other) throw new Error(`Packages "${other}" and "${name}" are both named "${namespace}".`);
+    if (other)
+      throw new Error(
+        `Packages "${other}" and "${name}" are both named "${namespace}".`,
+      );
 
     checkReleased(pkg);
     names.add(name);
@@ -134,12 +159,16 @@ function checkOneCore(packages: PackageMigrations[]): void {
   const cores = packages.filter((pkg) => pkg.key === undefined);
 
   if (cores.length > 1) {
-    throw new Error(`An app has one core, but got ${cores.map((core) => core.name).join(' and ')}.`);
+    throw new Error(
+      `An app has one core, but got ${cores.map((core) => core.name).join(' and ')}.`,
+    );
   }
 }
 
 function checkReleased(pkg: PackageMigrations): void {
-  const unreleased = pkg.migrations.find((migration) => migration.version === null);
+  const unreleased = pkg.migrations.find(
+    (migration) => migration.version === null,
+  );
 
   if (!unreleased || pkg.local) return;
 
@@ -150,9 +179,15 @@ function checkReleased(pkg: PackageMigrations): void {
 }
 
 /** The core's version a plugin's migration was written for; the installed one can't be older. */
-function requiredCore(core: VersionedMigrations, plugin: VersionedMigrations, migration: Migration): string {
+function requiredCore(
+  core: VersionedMigrations,
+  plugin: VersionedMigrations,
+  migration: Migration,
+): string {
   if (!migration.core) {
-    throw new Error(`${plugin.name}/${migration.id} needs \`core\`: the version of ${core.name} it was written for.`);
+    throw new Error(
+      `${plugin.name}/${migration.id} needs \`core\`: the version of ${core.name} it was written for.`,
+    );
   }
 
   if (compareVersions(core.version, migration.core) < 0) {
@@ -186,7 +221,8 @@ export function compareVersions(a: string, b: string): number {
 function versionParts(version: string): number[] {
   const parts = version.split('-')[0]!.split('.').map(Number);
 
-  if (parts.some(Number.isNaN)) throw new Error(`Invalid version "${version}".`);
+  if (parts.some(Number.isNaN))
+    throw new Error(`Invalid version "${version}".`);
 
   return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0];
 }

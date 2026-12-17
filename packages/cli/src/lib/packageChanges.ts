@@ -11,7 +11,10 @@ import { extensionsSchema, tablesSchema } from './tableSchema.js';
 type DbLibrary = typeof import('@tradk/db');
 
 /** Decides which dropped + added tables and columns are renames (e.g. by asking). */
-export type ResolveRenames = (current: Schema, desired: Schema) => Promise<Renames>;
+export type ResolveRenames = (
+  current: Schema,
+  desired: Schema,
+) => Promise<Renames>;
 
 /**
  * What changed in the package's tables since its migrations: the schema its
@@ -43,7 +46,9 @@ export async function packageSchemaChanges(
 
   alignCoreTables(db, current, desired);
 
-  const renames = resolveRenames ? await resolveRenames(current, desired) : NO_RENAMES;
+  const renames = resolveRenames
+    ? await resolveRenames(current, desired)
+    : NO_RENAMES;
   const renameNotes = resolveRenames ? [] : possibleRenames(current, desired);
   const diff = diffSchemas(db, current, desired, renames);
 
@@ -60,7 +65,9 @@ async function migrationsSchema(
     return new Map();
   }
 
-  return core ? db.replayPlugin(core.migrations, migrations) : db.replayMigrations(migrations.migrations);
+  return core
+    ? db.replayPlugin(core.migrations, migrations)
+    : db.replayMigrations(migrations.migrations);
 }
 
 /**
@@ -68,7 +75,11 @@ async function migrationsSchema(
  * anymore, though the core's migrations didn't rename or drop it. They would
  * be dropped and added again, with their data lost.
  */
-export function checkCoreTablesExist(db: DbLibrary, current: Schema, core?: LoadedDefinition): void {
+export function checkCoreTablesExist(
+  db: DbLibrary,
+  current: Schema,
+  core?: LoadedDefinition,
+): void {
   const existing = tablesSchema(db, Object.values(core?.tables ?? {}));
 
   for (const { coreTable, columns } of current.values()) {
@@ -86,7 +97,11 @@ export function checkCoreTablesExist(db: DbLibrary, current: Schema, core?: Load
  * added to the other without changes: its columns are then compared, rather
  * than the table created or dropped.
  */
-export function alignCoreTables(db: DbLibrary, current: Schema, desired: Schema): void {
+export function alignCoreTables(
+  db: DbLibrary,
+  current: Schema,
+  desired: Schema,
+): void {
   for (const table of [...current.values(), ...desired.values()]) {
     if (!table.coreTable) continue;
 
@@ -103,7 +118,10 @@ export function alignCoreTables(db: DbLibrary, current: Schema, desired: Schema)
  * files in the migrations directory; otherwise the build is out of date and
  * the comparison would be wrong.
  */
-function checkBuiltMigrations(definition: LoadedDefinition, migrationsDir: string): void {
+function checkBuiltMigrations(
+  definition: LoadedDefinition,
+  migrationsDir: string,
+): void {
   const files = listMigrations(migrationsDir).map((migration) => migration.id);
   const built = definition.migrations?.migrations ?? [];
   const where = relative(process.cwd(), migrationsDir) || migrationsDir;
@@ -126,6 +144,9 @@ function checkBuiltMigrations(definition: LoadedDefinition, migrationsDir: strin
 /** `  customers: add column phone` lines, `(breaking)` marked. */
 export function describeChanges(changes: SchemaChange[]): string {
   return changes
-    .map((change) => `  ${change.description}${change.breaking ? '  (breaking)' : ''}`)
+    .map(
+      (change) =>
+        `  ${change.description}${change.breaking ? '  (breaking)' : ''}`,
+    )
     .join('\n');
 }

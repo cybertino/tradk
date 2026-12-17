@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineMigration, replayMigrations, type Migration, type MigrationContext } from '../src/index.js';
+import {
+  defineMigration,
+  replayMigrations,
+  type Migration,
+  type MigrationContext,
+} from '../src/index.js';
 import { checkCoreTableChanges } from '../src/migrations/plugins.js';
 
 function migration(up: (ctx: MigrationContext) => Promise<void>) {
@@ -26,12 +31,16 @@ describe('checkCoreTableChanges()', () => {
   });
 
   it("fails on the core's constraints, and constraints on their columns", async () => {
-    await expect(check((ctx) => ctx.coreTable('products').dropUnique('products_name_key'))).rejects.toThrow(
+    await expect(
+      check((ctx) => ctx.coreTable('products').dropUnique('products_name_key')),
+    ).rejects.toThrow(
       '@test/reviews/20261215000000_test: "core/products" has no unique constraint',
     );
 
     await expect(
-      check((ctx) => ctx.coreTable('products').addUnique({ name: 'key', columns: ['name'] })),
+      check((ctx) =>
+        ctx.coreTable('products').addUnique({ name: 'key', columns: ['name'] }),
+      ),
     ).rejects.toThrow('didn\'t add "name"');
   });
 
@@ -43,7 +52,9 @@ describe('checkCoreTableChanges()', () => {
       down: (ctx) => ctx.coreTable('products').dropColumn('name'),
     });
 
-    await expect(checkCoreTableChanges(undefined, reviews([broken]))).rejects.toThrow('didn\'t add "name"');
+    await expect(
+      checkCoreTableChanges(undefined, reviews([broken])),
+    ).rejects.toThrow('didn\'t add "name"');
   });
 });
 
@@ -51,8 +62,12 @@ describe("replayMigrations() with the core's table", () => {
   it('keeps what the plugin added, apart from its own table of the same name', async () => {
     const schema = await replayMigrations([
       migration(async (ctx) => {
-        await ctx.createTable('products', { columns: [{ name: 'id', type: { kind: 'uuid' } }] });
-        await ctx.coreTable('products').addColumn({ name: 'rating', type: { kind: 'integer' } });
+        await ctx.createTable('products', {
+          columns: [{ name: 'id', type: { kind: 'uuid' } }],
+        });
+        await ctx
+          .coreTable('products')
+          .addColumn({ name: 'rating', type: { kind: 'integer' } });
       }),
     ]);
 
@@ -66,21 +81,29 @@ describe("replayMigrations() with the core's table", () => {
   it('renames and drops the columns it added', async () => {
     const schema = await replayMigrations([
       migration(async (ctx) => {
-        await ctx.coreTable('products').addColumn({ name: 'rating', type: { kind: 'integer' } });
-        await ctx.coreTable('products').addColumn({ name: 'note', type: { kind: 'string' } });
+        await ctx
+          .coreTable('products')
+          .addColumn({ name: 'rating', type: { kind: 'integer' } });
+        await ctx
+          .coreTable('products')
+          .addColumn({ name: 'note', type: { kind: 'string' } });
         await ctx.coreTable('products').renameColumn('rating', 'average');
         await ctx.coreTable('products').dropColumn('note');
       }),
     ]);
 
-    expect(schema.get('core/products')!.columns.map((column) => column.name)).toEqual([
-      'average',
-    ]);
+    expect(
+      schema.get('core/products')!.columns.map((column) => column.name),
+    ).toEqual(['average']);
   });
 
   it("fails on a column it didn't add", async () => {
-    const drop = migration((ctx) => ctx.coreTable('products').dropColumn('name'));
+    const drop = migration((ctx) =>
+      ctx.coreTable('products').dropColumn('name'),
+    );
 
-    await expect(replayMigrations([drop])).rejects.toThrow('didn\'t add "name" to "core/products"');
+    await expect(replayMigrations([drop])).rejects.toThrow(
+      'didn\'t add "name" to "core/products"',
+    );
   });
 });

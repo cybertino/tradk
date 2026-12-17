@@ -16,17 +16,27 @@ export interface NewProductImage {
   sortOrder?: number;
 }
 
-export const createProductImage = defineAction(async ({ db }, params: NewProductImage) => {
-  if (params.variantId) {
-    await checkImageVariant({ productId: params.productId, variantId: params.variantId });
-  }
+export const createProductImage = defineAction(
+  async ({ db }, params: NewProductImage) => {
+    if (params.variantId) {
+      await checkImageVariant({
+        productId: params.productId,
+        variantId: params.variantId,
+      });
+    }
 
-  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: ProductImages, where: eq(columnsOf(ProductImages).productId, params.productId) }));
+    const sortOrder =
+      params.sortOrder ??
+      (await nextSortOrder({
+        table: ProductImages,
+        where: eq(columnsOf(ProductImages).productId, params.productId),
+      }));
 
-  const [image] = await db
-    .insert(ProductImages)
-    .values({ ...params, sortOrder })
-    .returning((t) => ({ id: t.id }));
+    const [image] = await db
+      .insert(ProductImages)
+      .values({ ...params, sortOrder })
+      .returning((t) => ({ id: t.id }));
 
-  return image!;
-});
+    return image!;
+  },
+);

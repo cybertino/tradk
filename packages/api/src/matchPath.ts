@@ -2,7 +2,10 @@
  * The params of `path` if it has the form of `pattern` (`/customers/:id`),
  * decoded; `undefined` if it doesn't.
  */
-export function matchPath(pattern: string, path: string): Record<string, string> | undefined {
+export function matchPath(
+  pattern: string,
+  path: string,
+): Record<string, string> | undefined {
   const expected = segmentsOf(pattern);
   const actual = segmentsOf(path);
 

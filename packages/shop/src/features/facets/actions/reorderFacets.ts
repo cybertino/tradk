@@ -11,7 +11,10 @@ export const reorderFacets = defineAction(async ({ db }, ids: string[]) => {
     .orderBy((t) => t.id)
     .forUpdate();
 
-  for (const { id, sortOrder } of renumbered(current.map((row) => row.id), ids)) {
+  for (const { id, sortOrder } of renumbered(
+    current.map((row) => row.id),
+    ids,
+  )) {
     await db
       .update(Facets)
       .set({ sortOrder })

@@ -46,7 +46,10 @@ export function ProductDetail({ slug }: { slug: string }) {
             <span>{labelOf(product, variant)}</span>
             <span>{formatPrice(variant.price)}</span>
 
-            <button disabled={!variant.available || add.isPending} onClick={() => add.mutate(variant.id)}>
+            <button
+              disabled={!variant.available || add.isPending}
+              onClick={() => add.mutate(variant.id)}
+            >
               {variant.available ? 'Add to cart' : 'Sold out'}
             </button>
           </li>
@@ -67,7 +70,8 @@ export function ProductDetail({ slug }: { slug: string }) {
 /** Its own name, or else its options in the product's order, e.g. "Red, M". */
 function labelOf(product: Product, variant: Variant): string {
   const values = product.options.map(
-    ({ facetId }) => variant.optionValues.find((value) => value.facetId === facetId)?.name,
+    ({ facetId }) =>
+      variant.optionValues.find((value) => value.facetId === facetId)?.name,
   );
 
   return variant.name ?? (values.filter(Boolean).join(', ') || product.name);

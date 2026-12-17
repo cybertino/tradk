@@ -11,7 +11,9 @@ export type Choose = (question: string, choices: string[]) => Promise<number>;
 export function terminalChoose(): Choose {
   return async (question, choices) => {
     if (!process.stdin.isTTY) {
-      throw new Error(`${question}\nThis needs an answer: run the command in a terminal.`);
+      throw new Error(
+        `${question}\nThis needs an answer: run the command in a terminal.`,
+      );
     }
 
     try {

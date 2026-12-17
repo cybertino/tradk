@@ -21,8 +21,10 @@ interface Command {
   run(options: Options, args: string[]): Promise<number | void>;
 }
 
-const cwd = (options: Options) => (options.cwd as string | undefined) ?? process.cwd();
-const dir = (options: Options) => (options.dir as string | undefined) ?? 'src/migrations';
+const cwd = (options: Options) =>
+  (options.cwd as string | undefined) ?? process.cwd();
+const dir = (options: Options) =>
+  (options.dir as string | undefined) ?? 'src/migrations';
 
 const app = (options: Options): AppOptions => ({
   cwd: cwd(options),
@@ -42,7 +44,8 @@ const PROFILE_OPTIONS =
 /** Commands by their words, e.g. `migration generate`. */
 const commands: Record<string, Command> = {
   'migration apply': {
-    description: "Applies the pending migrations of the app's core and plugins.",
+    description:
+      "Applies the pending migrations of the app's core and plugins.",
     usage:
       'tradk migration apply [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
       '  Applies them to the database of a tradk.yaml profile. `app` in tradk.yaml is\n' +
@@ -52,7 +55,8 @@ const commands: Record<string, Command> = {
     run: (options) => applyMigrations(app(options)),
   },
   'plugin rename': {
-    description: "Renames a plugin's schema and columns after its key was changed in the app.",
+    description:
+      "Renames a plugin's schema and columns after its key was changed in the app.",
     usage:
       'tradk plugin rename <old key> <new key> [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
       '  First change the key in createTradk() and build the app. The previous build\n' +
@@ -61,17 +65,20 @@ const commands: Record<string, Command> = {
     run: (options, args) => renamePlugin(args[0], args[1], app(options)),
   },
   'plugin remove': {
-    description: "Drops a removed plugin's tables and columns, with their data.",
+    description:
+      "Drops a removed plugin's tables and columns, with their data.",
     usage:
       'tradk plugin remove <key> [--yes] [--profile <name>] [--set <section.key=value>]... [--cwd <path>]\n\n' +
       '  First remove the plugin from createTradk(), build and deploy the app; uninstall\n' +
       '  its package after this command, which needs it. Shows what it drops, and asks.\n\n' +
       "  --yes, -y   Don't ask\n" +
       PROFILE_OPTIONS,
-    run: (options, args) => removePlugin(args[0], { ...app(options), yes: options.yes === true }),
+    run: (options, args) =>
+      removePlugin(args[0], { ...app(options), yes: options.yes === true }),
   },
   'migration generate': {
-    description: 'Generates a new (unreleased) migration for the core or plugin.',
+    description:
+      'Generates a new (unreleased) migration for the core or plugin.',
     usage:
       'tradk migration generate [--name <name>] [--dir <dir>] [--cwd <path>]\n\n' +
       '  --name, -n  Name of the migration, e.g. add_customer_email (default: migration)\n' +
@@ -84,14 +91,17 @@ const commands: Record<string, Command> = {
       }),
   },
   'migration diff': {
-    description: 'Shows table changes that have no migration yet (exit code 1 if any).',
+    description:
+      'Shows table changes that have no migration yet (exit code 1 if any).',
     usage: `tradk migration diff [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
     run: (options) => diffMigrations({ cwd: cwd(options), dir: dir(options) }),
   },
   'migration unreleased': {
-    description: 'Shows migrations not released in a version yet (exit code 1 if any).',
+    description:
+      'Shows migrations not released in a version yet (exit code 1 if any).',
     usage: `tradk migration unreleased [--dir <dir>] [--cwd <path>]\n\n${COMMON_OPTIONS}`,
-    run: (options) => unreleasedMigrations({ cwd: cwd(options), dir: dir(options) }),
+    run: (options) =>
+      unreleasedMigrations({ cwd: cwd(options), dir: dir(options) }),
   },
   version: {
     description: "Shows the package's version and its unreleased migrations.",
@@ -99,12 +109,14 @@ const commands: Record<string, Command> = {
     run: (options) => showVersion({ cwd: cwd(options), dir: dir(options) }),
   },
   'version bump': {
-    description: 'Bumps the version and releases the unreleased migrations in it.',
+    description:
+      'Bumps the version and releases the unreleased migrations in it.',
     usage:
       'tradk version bump <major|minor|patch> [--dir <dir>] [--cwd <path>]\n\n' +
       '  A breaking migration can only be released with `major`.\n\n' +
       COMMON_OPTIONS,
-    run: (options, args) => bumpVersion(args[0], { cwd: cwd(options), dir: dir(options) }),
+    run: (options, args) =>
+      bumpVersion(args[0], { cwd: cwd(options), dir: dir(options) }),
   },
 };
 
@@ -147,7 +159,8 @@ async function main(argv: string[]): Promise<number> {
   const { command, args } = findCommand(words);
 
   if (!command) {
-    if (words.length > 0) console.error(`Unknown command: tradk ${positionals.join(' ')}\n`);
+    if (words.length > 0)
+      console.error(`Unknown command: tradk ${positionals.join(' ')}\n`);
     printHelp();
     return words.length > 0 ? 1 : 0;
   }

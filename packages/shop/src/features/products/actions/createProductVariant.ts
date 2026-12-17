@@ -25,28 +25,35 @@ export interface NewProductVariant {
 }
 
 /** Adds a variant to a product. Its options have to differ from the other variants'. */
-export const createProductVariant = defineAction(async ({ db }, params: NewProductVariant) => {
-  const { optionValueIds = [], ...columns } = params;
-  const { productId, sku } = params;
+export const createProductVariant = defineAction(
+  async ({ db }, params: NewProductVariant) => {
+    const { optionValueIds = [], ...columns } = params;
+    const { productId, sku } = params;
 
-  const values = await findOptionValues({ productId, ids: optionValueIds });
-  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: ProductVariants, where: eq(columnsOf(ProductVariants).productId, productId) }));
-  const unique = columnsOf(ProductVariants);
+    const values = await findOptionValues({ productId, ids: optionValueIds });
+    const sortOrder =
+      params.sortOrder ??
+      (await nextSortOrder({
+        table: ProductVariants,
+        where: eq(columnsOf(ProductVariants).productId, productId),
+      }));
+    const unique = columnsOf(ProductVariants);
 
-  const [variant] = await db
-    .insert(ProductVariants)
-    .values({ ...columns, sortOrder, optionsKey: optionsKeyOf(values) })
-    .onConflictDoNothing({ target: [unique.productId, unique.optionsKey] })
-    .returning((t) => ({ id: t.id }));
+    const [variant] = await db
+      .insert(ProductVariants)
+      .values({ ...columns, sortOrder, optionsKey: optionsKeyOf(values) })
+      .onConflictDoNothing({ target: [unique.productId, unique.optionsKey] })
+      .returning((t) => ({ id: t.id }));
 
-  if (!variant) {
-    throw shopError(
-      'VARIANT_OPTIONS_TAKEN',
-      `Can't create variant "${sku}": the product already has one with the same options.`,
-    );
-  }
+    if (!variant) {
+      throw shopError(
+        'VARIANT_OPTIONS_TAKEN',
+        `Can't create variant "${sku}": the product already has one with the same options.`,
+      );
+    }
 
-  await addOptionValues({ variantId: variant.id, values });
+    await addOptionValues({ variantId: variant.id, values });
 
-  return variant;
-});
+    return variant;
+  },
+);

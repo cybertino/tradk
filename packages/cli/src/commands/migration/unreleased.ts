@@ -1,5 +1,8 @@
 import { relative, resolve } from 'node:path';
-import { listMigrations, type MigrationFile } from '../../lib/migrationFiles.js';
+import {
+  listMigrations,
+  type MigrationFile,
+} from '../../lib/migrationFiles.js';
 
 export interface UnreleasedMigrationsOptions {
   cwd: string;
@@ -11,9 +14,13 @@ export interface UnreleasedMigrationsOptions {
  * version yet (what the next `tradk version bump` releases). Exits
  * with 1 if there are any, so `prepack` blocks publishing them.
  */
-export async function unreleasedMigrations(options: UnreleasedMigrationsOptions): Promise<number> {
+export async function unreleasedMigrations(
+  options: UnreleasedMigrationsOptions,
+): Promise<number> {
   const migrationsDir = resolve(options.cwd, options.dir);
-  const unreleased = listMigrations(migrationsDir).filter((migration) => !migration.version);
+  const unreleased = listMigrations(migrationsDir).filter(
+    (migration) => !migration.version,
+  );
 
   if (unreleased.length === 0) {
     console.log('All migrations are released.');

@@ -6,7 +6,10 @@ import { fastifyApi } from '../src/index.js';
 
 /** Gives back what it got. */
 const api: Api = {
-  handle: async ({ method, path, query, body }: RawRequest) => ({ status: 200, body: { method, path, query, body } }),
+  handle: async ({ method, path, query, body }: RawRequest) => ({
+    status: 200,
+    body: { method, path, query, body },
+  }),
 };
 
 let fastify: FastifyInstance;

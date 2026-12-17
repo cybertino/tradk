@@ -29,10 +29,13 @@ export class Categories extends Table('categories') {
   children = many(() => Categories).inverseOf('parent');
 
   /** An explicit join (`Products.category` exists, but isn't used here). */
-  products = many(() => Products, (products) => ({
-    from: [this.id],
-    to: [products.categoryId],
-  }));
+  products = many(
+    () => Products,
+    (products) => ({
+      from: [this.id],
+      to: [products.categoryId],
+    }),
+  );
 }
 
 /** One column of each kind whose values the dialect converts. */
@@ -49,12 +52,17 @@ export class Products extends Table('products') {
 
   category = one(() => Categories, this.categoryId);
   reviews = many(() => Reviews).inverseOf('product');
-  tags = many(() => Tags).through(() => ProductTags, (link) => [link.productId, link.tagId]);
+  tags = many(() => Tags).through(
+    () => ProductTags,
+    (link) => [link.productId, link.tagId],
+  );
 }
 
 export class Reviews extends Table('reviews') {
   id = uuid().primaryKey().default(randomUuid());
-  productId = uuid().notNull().references(() => Products, { onDelete: 'cascade' });
+  productId = uuid()
+    .notNull()
+    .references(() => Products, { onDelete: 'cascade' });
   rating = integer().notNull();
 
   product = one(() => Products, this.productId);
@@ -67,8 +75,12 @@ export class Tags extends Table('tags') {
 
 /** Join table for `Products.tags`: no model relations of its own. */
 export class ProductTags extends Table('product_tags') {
-  productId = uuid().notNull().references(() => Products, { onDelete: 'cascade' });
-  tagId = uuid().notNull().references(() => Tags, { onDelete: 'cascade' });
+  productId = uuid()
+    .notNull()
+    .references(() => Products, { onDelete: 'cascade' });
+  tagId = uuid()
+    .notNull()
+    .references(() => Tags, { onDelete: 'cascade' });
 
   protected constraints() {
     return [primaryKey([this.productId, this.tagId])];
@@ -82,7 +94,12 @@ const createTables = defineMigration({
   async up(ctx) {
     await ctx.createTable('categories', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'name', type: { kind: 'string' }, notNull: true },
         { name: 'parent_id', type: { kind: 'uuid' } },
       ],
@@ -97,12 +114,26 @@ const createTables = defineMigration({
 
     await ctx.createTable('products', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'name', type: { kind: 'string' }, notNull: true },
         { name: 'category_id', type: { kind: 'uuid' } },
-        { name: 'price', type: { kind: 'decimal', precision: 12, scale: 2 }, notNull: true },
+        {
+          name: 'price',
+          type: { kind: 'decimal', precision: 12, scale: 2 },
+          notNull: true,
+        },
         { name: 'stock', type: { kind: 'integer' }, notNull: true, default: 0 },
-        { name: 'active', type: { kind: 'boolean' }, notNull: true, default: true },
+        {
+          name: 'active',
+          type: { kind: 'boolean' },
+          notNull: true,
+          default: true,
+        },
         { name: 'released_on', type: { kind: 'date' } },
         { name: 'attributes', type: { kind: 'json' } },
         {
@@ -123,7 +154,12 @@ const createTables = defineMigration({
 
     await ctx.createTable('reviews', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'product_id', type: { kind: 'uuid' }, notNull: true },
         { name: 'rating', type: { kind: 'integer' }, notNull: true },
       ],
@@ -139,7 +175,12 @@ const createTables = defineMigration({
 
     await ctx.createTable('tags', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'name', type: { kind: 'string' }, notNull: true },
       ],
       primaryKey: { name: 'tags_pkey', columns: ['id'] },
@@ -150,7 +191,10 @@ const createTables = defineMigration({
         { name: 'product_id', type: { kind: 'uuid' }, notNull: true },
         { name: 'tag_id', type: { kind: 'uuid' }, notNull: true },
       ],
-      primaryKey: { name: 'product_tags_pkey', columns: ['product_id', 'tag_id'] },
+      primaryKey: {
+        name: 'product_tags_pkey',
+        columns: ['product_id', 'tag_id'],
+      },
     });
 
     await ctx.addForeignKey('product_tags', {

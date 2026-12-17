@@ -12,6 +12,10 @@ export async function applyMigrations(options: AppOptions): Promise<void> {
       console.log(`Applied ${migration.package}/${migration.id}`);
     }
 
-    console.log(applied.length > 0 ? `${applied.length} migration(s) applied.` : 'Nothing to apply.');
+    console.log(
+      applied.length > 0
+        ? `${applied.length} migration(s) applied.`
+        : 'Nothing to apply.',
+    );
   });
 }

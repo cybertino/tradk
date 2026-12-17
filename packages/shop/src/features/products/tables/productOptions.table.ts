@@ -19,9 +19,6 @@ export class ProductOptions extends Table('product_options') {
   facet = one(() => Facets, this.facetId);
 
   protected constraints() {
-    return [
-      primaryKey([this.productId, this.facetId]),
-      index(this.facetId),
-    ];
+    return [primaryKey([this.productId, this.facetId]), index(this.facetId)];
   }
 }

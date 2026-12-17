@@ -1,6 +1,14 @@
 import type { AnyTableExtension, MigrationList } from '@tradk/db';
-import { loadDefinition, loadCoreDefinition, type LoadedDefinition } from './loadDefinition.js';
-import { packageDir, readPackageJson, type PackageJson } from './packageJson.js';
+import {
+  loadDefinition,
+  loadCoreDefinition,
+  type LoadedDefinition,
+} from './loadDefinition.js';
+import {
+  packageDir,
+  readPackageJson,
+  type PackageJson,
+} from './packageJson.js';
 
 /** A core or plugin, and for a plugin also its core, whose tables it can use. */
 export interface LoadedPackage {
@@ -17,7 +25,10 @@ type LoadedPlugin = (core: unknown) => {
 };
 
 /** Loads the core or plugin in `dir`, which has to be built. */
-export async function loadPackage(dir: string, pkg: PackageJson): Promise<LoadedPackage> {
+export async function loadPackage(
+  dir: string,
+  pkg: PackageJson,
+): Promise<LoadedPackage> {
   const definition = await loadDefinition(dir, pkg);
 
   if (typeof definition === 'function') {
@@ -25,24 +36,38 @@ export async function loadPackage(dir: string, pkg: PackageJson): Promise<Loaded
   }
 
   if (!pkg.tradk?.core) {
-    throw new Error('Add `"tradk": { "core": true }` to the core\'s package.json, so its plugins can find it.');
+    throw new Error(
+      'Add `"tradk": { "core": true }` to the core\'s package.json, so its plugins can find it.',
+    );
   }
 
   return { definition: definition as LoadedDefinition };
 }
 
 /** A plugin describes itself when it's given its core, as the app does. */
-async function loadPlugin(dir: string, pkg: PackageJson, plugin: LoadedPlugin): Promise<LoadedPackage> {
+async function loadPlugin(
+  dir: string,
+  pkg: PackageJson,
+  plugin: LoadedPlugin,
+): Promise<LoadedPackage> {
   const core = await loadCore(dir, pkg);
   const { name, tables, migrations, extend } = plugin(core);
 
   return {
-    definition: { name, tables, migrations, extensions: Object.values(extend?.tables ?? {}) },
+    definition: {
+      name,
+      tables,
+      migrations,
+      extensions: Object.values(extend?.tables ?? {}),
+    },
     core,
   };
 }
 
-async function loadCore(pluginDir: string, plugin: PackageJson): Promise<LoadedDefinition> {
+async function loadCore(
+  pluginDir: string,
+  plugin: PackageJson,
+): Promise<LoadedDefinition> {
   const dir = packageDir(pluginDir, coreName(pluginDir, plugin))!;
 
   return loadCoreDefinition(dir, readPackageJson(dir)!);
@@ -54,14 +79,19 @@ function coreName(pluginDir: string, plugin: PackageJson): string {
   const [name] = peers;
 
   if (peers.length > 1) {
-    throw new Error(`A plugin extends one core, but its peerDependencies have ${peers.join(' and ')}.`);
+    throw new Error(
+      `A plugin extends one core, but its peerDependencies have ${peers.join(' and ')}.`,
+    );
   }
 
   if (name) {
     return name;
   }
 
-  const [misplaced] = coresIn(pluginDir, { ...plugin.dependencies, ...plugin.devDependencies });
+  const [misplaced] = coresIn(pluginDir, {
+    ...plugin.dependencies,
+    ...plugin.devDependencies,
+  });
 
   if (misplaced) {
     throw new Error(
@@ -76,7 +106,10 @@ function coreName(pluginDir: string, plugin: PackageJson): string {
   );
 }
 
-function coresIn(fromDir: string, dependencies: Record<string, string> = {}): string[] {
+function coresIn(
+  fromDir: string,
+  dependencies: Record<string, string> = {},
+): string[] {
   return Object.keys(dependencies).filter((name) => {
     const dir = packageDir(fromDir, name);
 

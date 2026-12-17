@@ -9,7 +9,10 @@ export interface PluginSectionProps<TValue> {
 }
 
 /** What a plugin's section in a form gets. It's saved with the form. */
-export interface PluginFormSectionProps<TValue, TChanges = TValue> extends PluginSectionProps<TValue> {
+export interface PluginFormSectionProps<
+  TValue,
+  TChanges = TValue,
+> extends PluginSectionProps<TValue> {
   /** With what was changed, but isn't saved yet. */
   value: TValue;
   /** Adds changes to those there are. */
@@ -32,8 +35,14 @@ export function defineSectionSlot<P extends object>(
 }
 
 /** One component that shows those of all plugins, in their order in the registry. */
-export function allSections(slot: SectionSlot, sections: Record<string, ComponentType<any>>): ComponentType<object> {
+export function allSections(
+  slot: SectionSlot,
+  sections: Record<string, ComponentType<any>>,
+): ComponentType<object> {
   const entries = Object.entries(sections);
 
-  return (props) => entries.map(([key, Section]) => <Section key={key} {...slot.sectionProps(props, key)} />);
+  return (props) =>
+    entries.map(([key, Section]) => (
+      <Section key={key} {...slot.sectionProps(props, key)} />
+    ));
 }

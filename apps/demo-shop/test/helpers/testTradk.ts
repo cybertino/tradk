@@ -2,7 +2,10 @@ import { createTradk } from '@tradk/framework';
 import loyalty from '@tradk/loyalty';
 import shop from '@tradk/shop';
 
-import { createTestDb, type TestDb } from '../../../../packages/postgres/test/helpers/testDb.js';
+import {
+  createTestDb,
+  type TestDb,
+} from '../../../../packages/postgres/test/helpers/testDb.js';
 
 const testDbs: TestDb[] = [];
 
@@ -16,7 +19,9 @@ export async function testTradkModule() {
 
   testDbs.push(testDb);
 
-  return { tradk: createTradk({ db: testDb.driver, core: shop, plugins: { loyalty } }) };
+  return {
+    tradk: createTradk({ db: testDb.driver, core: shop, plugins: { loyalty } }),
+  };
 }
 
 export async function dropTestDbs(): Promise<void> {
@@ -29,7 +34,9 @@ type RouteFile = Record<string, (request: Request) => Promise<Response>>;
 export function routeFilesFetch(routeFiles: Record<string, RouteFile>) {
   return (url: string, init: RequestInit = {}): Promise<Response> => {
     const { pathname, search } = new URL(url, 'http://localhost');
-    const basePath = Object.keys(routeFiles).find((path) => pathname.startsWith(path));
+    const basePath = Object.keys(routeFiles).find((path) =>
+      pathname.startsWith(path),
+    );
 
     if (!basePath) {
       throw new Error(`No route file for ${pathname}.`);
@@ -37,6 +44,8 @@ export function routeFilesFetch(routeFiles: Record<string, RouteFile>) {
 
     const method = init.method ?? 'GET';
 
-    return routeFiles[basePath]![method]!(new Request(`http://localhost${pathname}${search}`, init));
+    return routeFiles[basePath]![method]!(
+      new Request(`http://localhost${pathname}${search}`, init),
+    );
   };
 }

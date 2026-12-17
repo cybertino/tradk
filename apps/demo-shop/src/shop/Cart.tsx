@@ -12,7 +12,11 @@ import { dataOf, shopClient } from './shopClient';
 export function Cart() {
   const queryClient = useQueryClient();
   const [orderNumber, setOrderNumber] = useState<number>();
-  const { data: cart, error, isPending } = useQuery({ queryKey: ['cart'], queryFn: loadCart });
+  const {
+    data: cart,
+    error,
+    isPending,
+  } = useQuery({ queryKey: ['cart'], queryFn: loadCart });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['cart'] });
 
@@ -42,13 +46,22 @@ export function Cart() {
   return (
     <>
       <h1>Cart</h1>
-      <CartItems items={cart.items} locked={cart.quoteId !== null} onChange={refresh} />
+      <CartItems
+        items={cart.items}
+        locked={cart.quoteId !== null}
+        onChange={refresh}
+      />
       <p>Total: {formatPrice(cart.total)}</p>
 
       {cart.quoteId ? (
         <UnfinishedOrder quoteId={cart.quoteId} onCancel={refresh} />
       ) : (
-        <Checkout cartId={cart.id} total={cart.total} onOrdered={ordered} onRefused={refresh} />
+        <Checkout
+          cartId={cart.id}
+          total={cart.total}
+          onOrdered={ordered}
+          onRefused={refresh}
+        />
       )}
     </>
   );
@@ -78,15 +91,23 @@ async function loadCart() {
 }
 
 /** If the page was closed in between, the cart can't be changed until the quote ends. */
-function UnfinishedOrder({ quoteId, onCancel }: { quoteId: string; onCancel(): void }) {
+function UnfinishedOrder({
+  quoteId,
+  onCancel,
+}: {
+  quoteId: string;
+  onCancel(): void;
+}) {
   const cancel = useMutation({
-    mutationFn: () => dataOf(shopClient.cancelQuote({ params: { id: quoteId } })),
+    mutationFn: () =>
+      dataOf(shopClient.cancelQuote({ params: { id: quoteId } })),
     onSettled: onCancel,
   });
 
   return (
     <p>
-      You started to order this cart. <button onClick={() => cancel.mutate()}>Change the cart</button>
+      You started to order this cart.{' '}
+      <button onClick={() => cancel.mutate()}>Change the cart</button>
     </p>
   );
 }

@@ -32,7 +32,9 @@ export function ProductList() {
           <li key={id}>
             <Link href={`/products/${slug}`}>{name}</Link>
             <PriceFrom prices={variants.map(({ price }) => price)} />
-            {variants.some(({ available }) => available) ? null : <small>Sold out</small>}
+            {variants.some(({ available }) => available) ? null : (
+              <small>Sold out</small>
+            )}
           </li>
         ))}
       </ul>
@@ -51,5 +53,7 @@ function PriceFrom({ prices }: { prices: number[] }) {
   const lowest = Math.min(...prices);
   const same = prices.every((price) => price === lowest);
 
-  return <span>{same ? formatPrice(lowest) : `from ${formatPrice(lowest)}`}</span>;
+  return (
+    <span>{same ? formatPrice(lowest) : `from ${formatPrice(lowest)}`}</span>
+  );
 }

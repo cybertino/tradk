@@ -7,11 +7,13 @@ export interface NewCart {
   customerId?: string | null;
 }
 
-export const createCart = defineAction(async ({ db }, { customerId = null }: NewCart) => {
-  const [cart] = await db
-    .insert(Carts)
-    .values({ customerId })
-    .returning((t) => ({ id: t.id }));
+export const createCart = defineAction(
+  async ({ db }, { customerId = null }: NewCart) => {
+    const [cart] = await db
+      .insert(Carts)
+      .values({ customerId })
+      .returning((t) => ({ id: t.id }));
 
-  return cart!;
-});
+    return cart!;
+  },
+);

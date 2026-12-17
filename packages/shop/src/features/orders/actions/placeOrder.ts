@@ -27,23 +27,28 @@ export const placeOrder = defineAction(async ({ db }, quoteId: string) => {
   }
 
   if (quote.cancelledAt) {
-    throw shopError('QUOTE_CANCELLED', `Quote "${quoteId}" is cancelled.`, { quoteId });
+    throw shopError('QUOTE_CANCELLED', `Quote "${quoteId}" is cancelled.`, {
+      quoteId,
+    });
   }
 
   // Before checking the time: once the quote expires, others can have its items
   await lockQuoteVariants(db, quoteId);
 
   if (!(await activeQuote(quoteId))) {
-    throw shopError('QUOTE_EXPIRED', `Quote "${quoteId}" is expired.`, { quoteId });
+    throw shopError('QUOTE_EXPIRED', `Quote "${quoteId}" is expired.`, {
+      quoteId,
+    });
   }
 
   return orderFromQuote(quote);
 });
 
-async function lockQuoteVariants(db: DbContext, quoteId: string): Promise<void> {
-  const items = await db
-    .query(LineItems)
-    .where((t) => eq(t.quoteId, quoteId));
+async function lockQuoteVariants(
+  db: DbContext,
+  quoteId: string,
+): Promise<void> {
+  const items = await db.query(LineItems).where((t) => eq(t.quoteId, quoteId));
 
   await lockVariants(items.flatMap(({ variantId }) => variantId ?? []));
 }

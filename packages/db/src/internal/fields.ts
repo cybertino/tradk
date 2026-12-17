@@ -15,7 +15,10 @@ export interface FlatField {
 }
 
 /** Flattens `{ a: col, b: { c: col } }` into fields with paths and aliases. */
-export function flattenFields(fields: SelectedFields, prefix: string[] = []): FlatField[] {
+export function flattenFields(
+  fields: SelectedFields,
+  prefix: string[] = [],
+): FlatField[] {
   return Object.entries(fields).flatMap(([key, value]) => {
     const path = [...prefix, key];
 
@@ -41,7 +44,11 @@ export function isColumn(value: unknown): value is AnyColumn {
 }
 
 /** Sets a nested value, creating the objects on the way. */
-export function setPath(target: Record<string, unknown>, path: string[], value: unknown): void {
+export function setPath(
+  target: Record<string, unknown>,
+  path: string[],
+  value: unknown,
+): void {
   let node = target;
 
   for (const key of path.slice(0, -1)) {
@@ -52,7 +59,10 @@ export function setPath(target: Record<string, unknown>, path: string[], value: 
 }
 
 /** A nested value, or `undefined` if an object on the way is missing. */
-export function getPath(source: Record<string, unknown>, path: string[]): unknown {
+export function getPath(
+  source: Record<string, unknown>,
+  path: string[],
+): unknown {
   return path.reduce<unknown>(
     (node, key) => (node as Record<string, unknown> | null | undefined)?.[key],
     source,

@@ -37,7 +37,9 @@ export type Schema = Map<string, SchemaTable>;
  * migration's `up` is recorded and its operations applied in order.
  * `tradk migration generate` compares it with the package's tables.
  */
-export async function replayMigrations(migrations: readonly Migration[]): Promise<Schema> {
+export async function replayMigrations(
+  migrations: readonly Migration[],
+): Promise<Schema> {
   const schema: Schema = new Map();
 
   for (const migration of migrations) {
@@ -47,7 +49,10 @@ export async function replayMigrations(migrations: readonly Migration[]): Promis
   return schema;
 }
 
-export async function replayMigration(schema: Schema, migration: Migration): Promise<void> {
+export async function replayMigration(
+  schema: Schema,
+  migration: Migration,
+): Promise<void> {
   const operations = await recordOperations(migration.up.bind(migration));
 
   try {
@@ -61,7 +66,10 @@ export async function replayMigration(schema: Schema, migration: Migration): Pro
  * Applies one operation to the schema, as the database would. The operation
  * is copied first, so the schema never shares objects with the migration.
  */
-export function applyOperation(schema: Schema, original: MigrationOperation): void {
+export function applyOperation(
+  schema: Schema,
+  original: MigrationOperation,
+): void {
   const operation = structuredClone(original);
 
   switch (operation.kind) {
@@ -75,16 +83,31 @@ export function applyOperation(schema: Schema, original: MigrationOperation): vo
       return renameTable(schema, operation.from, operation.to);
 
     case 'addColumn':
-      return addColumn(tableOf(schema, operation.table, operation.kind), operation.column);
+      return addColumn(
+        tableOf(schema, operation.table, operation.kind),
+        operation.column,
+      );
 
     case 'dropColumn':
-      return dropColumn(tableOf(schema, operation.table, operation.kind), operation.name);
+      return dropColumn(
+        tableOf(schema, operation.table, operation.kind),
+        operation.name,
+      );
 
     case 'alterColumn':
-      return alterColumn(tableOf(schema, operation.table, operation.kind), operation.name, operation.changes);
+      return alterColumn(
+        tableOf(schema, operation.table, operation.kind),
+        operation.name,
+        operation.changes,
+      );
 
     case 'renameColumn':
-      return renameColumn(schema, operation.table, operation.from, operation.to);
+      return renameColumn(
+        schema,
+        operation.table,
+        operation.from,
+        operation.to,
+      );
 
     default:
       return applyConstraintOperation(schema, operation);
@@ -109,7 +132,10 @@ type ConstraintOperation = Extract<
   }
 >;
 
-function applyConstraintOperation(schema: Schema, operation: ConstraintOperation): void {
+function applyConstraintOperation(
+  schema: Schema,
+  operation: ConstraintOperation,
+): void {
   const table = tableOf(schema, operation.table, operation.kind);
 
   switch (operation.kind) {
@@ -120,10 +146,20 @@ function applyConstraintOperation(schema: Schema, operation: ConstraintOperation
       return dropPrimaryKey(table, operation.name);
 
     case 'addUnique':
-      return addNamed(table, table.unique, operation.unique, 'unique constraint');
+      return addNamed(
+        table,
+        table.unique,
+        operation.unique,
+        'unique constraint',
+      );
 
     case 'dropUnique':
-      return dropNamed(table, table.unique, operation.name, 'unique constraint');
+      return dropNamed(
+        table,
+        table.unique,
+        operation.name,
+        'unique constraint',
+      );
 
     case 'renameConstraint':
       return renameConstraint(table, operation.from, operation.to);
@@ -138,7 +174,12 @@ function applyConstraintOperation(schema: Schema, operation: ConstraintOperation
       return renameIndex(table, operation.from, operation.to);
 
     case 'addForeignKey':
-      return addNamed(table, table.foreignKeys, operation.foreignKey, 'foreign key');
+      return addNamed(
+        table,
+        table.foreignKeys,
+        operation.foreignKey,
+        'foreign key',
+      );
 
     case 'dropForeignKey':
       return dropNamed(table, table.foreignKeys, operation.name, 'foreign key');
@@ -176,7 +217,8 @@ function dropTable(schema: Schema, name: string): void {
 function renameTable(schema: Schema, from: string, to: string): void {
   const table = tableOf(schema, from, 'renameTable');
 
-  if (schema.has(to)) throw new Error(`renameTable: table "${to}" already exists.`);
+  if (schema.has(to))
+    throw new Error(`renameTable: table "${to}" already exists.`);
 
   schema.delete(from);
   schema.set(to, { ...table, name: to });
@@ -197,7 +239,10 @@ function renameTable(schema: Schema, from: string, to: string): void {
  * plugin added to a table, and its foreign keys, follow the core's renames,
  * and go away with a dropped table.
  */
-export function applyCoreOperation(schema: Schema, operation: MigrationOperation): void {
+export function applyCoreOperation(
+  schema: Schema,
+  operation: MigrationOperation,
+): void {
   switch (operation.kind) {
     case 'renameTable':
       moveCoreTable(schema, operation.from, operation.to);
@@ -225,7 +270,9 @@ function moveCoreTable(schema: Schema, from: string, to: string): void {
 
 function renameReferences(schema: Schema, rename: CoreRename): void {
   for (const table of schema.values()) {
-    table.foreignKeys = table.foreignKeys.map((foreignKey) => followForeignKey(foreignKey, [rename]));
+    table.foreignKeys = table.foreignKeys.map((foreignKey) =>
+      followForeignKey(foreignKey, [rename]),
+    );
   }
 }
 
@@ -235,7 +282,9 @@ function renameReferences(schema: Schema, rename: CoreRename): void {
 
 function addColumn(table: SchemaTable, column: MigrationColumn): void {
   if (findColumn(table, column.name)) {
-    throw new Error(`addColumn: "${table.name}.${column.name}" already exists.`);
+    throw new Error(
+      `addColumn: "${table.name}.${column.name}" already exists.`,
+    );
   }
 
   table.columns.push(column);
@@ -245,22 +294,31 @@ function addColumn(table: SchemaTable, column: MigrationColumn): void {
 function dropColumn(table: SchemaTable, name: string): void {
   columnOf(table, name, 'dropColumn');
 
-  const usesColumn = (constraint: MigrationConstraint) => constraint.columns.includes(name);
+  const usesColumn = (constraint: MigrationConstraint) =>
+    constraint.columns.includes(name);
 
   table.columns = table.columns.filter((column) => column.name !== name);
   table.unique = table.unique.filter((unique) => !usesColumn(unique));
   table.indexes = table.indexes.filter((index) => !usesColumn(index));
-  table.foreignKeys = table.foreignKeys.filter((foreignKey) => !usesColumn(foreignKey));
+  table.foreignKeys = table.foreignKeys.filter(
+    (foreignKey) => !usesColumn(foreignKey),
+  );
 
-  if (table.primaryKey && usesColumn(table.primaryKey)) table.primaryKey = undefined;
+  if (table.primaryKey && usesColumn(table.primaryKey))
+    table.primaryKey = undefined;
 }
 
-function alterColumn(table: SchemaTable, name: string, changes: MigrationColumnChanges): void {
+function alterColumn(
+  table: SchemaTable,
+  name: string,
+  changes: MigrationColumnChanges,
+): void {
   const column = columnOf(table, name, 'alterColumn');
 
   if (changes.type) column.type = changes.type;
 
-  if (changes.notNull !== undefined) column.notNull = changes.notNull || undefined;
+  if (changes.notNull !== undefined)
+    column.notNull = changes.notNull || undefined;
 
   if (changes.dropDefault) delete column.default;
 
@@ -268,9 +326,15 @@ function alterColumn(table: SchemaTable, name: string, changes: MigrationColumnC
 }
 
 /** Renames the column everywhere it's used, including other tables' foreign keys. */
-function renameColumn(schema: Schema, ref: MigrationTableRef, from: string, to: string): void {
+function renameColumn(
+  schema: Schema,
+  ref: MigrationTableRef,
+  from: string,
+  to: string,
+): void {
   const table = tableOf(schema, ref, 'renameColumn');
-  const rename = (columns: string[]) => columns.map((column) => (column === from ? to : column));
+  const rename = (columns: string[]) =>
+    columns.map((column) => (column === from ? to : column));
 
   if (findColumn(table, to)) {
     throw new Error(`renameColumn: "${table.name}.${to}" already exists.`);
@@ -278,7 +342,12 @@ function renameColumn(schema: Schema, ref: MigrationTableRef, from: string, to: 
 
   columnOf(table, from, 'renameColumn').name = to;
 
-  for (const constraint of [table.primaryKey, ...table.unique, ...table.indexes, ...table.foreignKeys]) {
+  for (const constraint of [
+    table.primaryKey,
+    ...table.unique,
+    ...table.indexes,
+    ...table.foreignKeys,
+  ]) {
     if (constraint) constraint.columns = rename(constraint.columns);
   }
 
@@ -295,9 +364,14 @@ function renameColumn(schema: Schema, ref: MigrationTableRef, from: string, to: 
 // Constraints and indexes
 // ---------------------------------------------------------------------------
 
-function addPrimaryKey(table: SchemaTable, primaryKey: MigrationConstraint): void {
+function addPrimaryKey(
+  table: SchemaTable,
+  primaryKey: MigrationConstraint,
+): void {
   if (table.primaryKey) {
-    throw new Error(`addPrimaryKey: "${table.name}" already has a primary key.`);
+    throw new Error(
+      `addPrimaryKey: "${table.name}" already has a primary key.`,
+    );
   }
 
   table.primaryKey = primaryKey;
@@ -305,7 +379,9 @@ function addPrimaryKey(table: SchemaTable, primaryKey: MigrationConstraint): voi
 
 function dropPrimaryKey(table: SchemaTable, name: string): void {
   if (table.primaryKey?.name !== name) {
-    throw new Error(`dropPrimaryKey: "${table.name}" has no primary key "${name}".`);
+    throw new Error(
+      `dropPrimaryKey: "${table.name}" has no primary key "${name}".`,
+    );
   }
 
   table.primaryKey = undefined;
@@ -327,7 +403,10 @@ function addNamed<T extends MigrationConstraint>(
 }
 
 /** In the core's tables, constraints are only for the columns the plugin added. */
-function checkOwnColumns(table: SchemaTable, constraint: MigrationConstraint): void {
+function checkOwnColumns(
+  table: SchemaTable,
+  constraint: MigrationConstraint,
+): void {
   if (!table.coreTable) return;
 
   for (const name of constraint.columns) {
@@ -353,7 +432,10 @@ function renameConstraint(table: SchemaTable, from: string, to: string): void {
   const constraints = [table.primaryKey, ...table.unique, ...table.foreignKeys];
   const constraint = constraints.find((item) => item?.name === from);
 
-  if (!constraint) throw new Error(`renameConstraint: "${table.name}" has no constraint "${from}".`);
+  if (!constraint)
+    throw new Error(
+      `renameConstraint: "${table.name}" has no constraint "${from}".`,
+    );
 
   constraint.name = to;
 }
@@ -361,7 +443,8 @@ function renameConstraint(table: SchemaTable, from: string, to: string): void {
 function renameIndex(table: SchemaTable, from: string, to: string): void {
   const index = table.indexes.find((item) => item.name === from);
 
-  if (!index) throw new Error(`renameIndex: "${table.name}" has no index "${from}".`);
+  if (!index)
+    throw new Error(`renameIndex: "${table.name}" has no index "${from}".`);
 
   index.name = to;
 }
@@ -371,13 +454,23 @@ function renameIndex(table: SchemaTable, from: string, to: string): void {
 // ---------------------------------------------------------------------------
 
 /** Whether a foreign key references `table` (and not one of the core's with the same name). */
-function pointsTo(foreignKey: MigrationForeignKey, table: SchemaTable): boolean {
+function pointsTo(
+  foreignKey: MigrationForeignKey,
+  table: SchemaTable,
+): boolean {
   const { core = false, table: name } = foreignKey.references;
 
-  return name === (table.coreTable ?? table.name) && core === (table.coreTable !== undefined);
+  return (
+    name === (table.coreTable ?? table.name) &&
+    core === (table.coreTable !== undefined)
+  );
 }
 
-function tableOf(schema: Schema, ref: MigrationTableRef, operation: string): SchemaTable {
+function tableOf(
+  schema: Schema,
+  ref: MigrationTableRef,
+  operation: string,
+): SchemaTable {
   if (typeof ref !== 'string') {
     return coreTableOf(schema, ref.coreTable);
   }
@@ -411,18 +504,30 @@ export function coreSchemaTable(name: string): SchemaTable {
   };
 }
 
-function findColumn(table: SchemaTable, name: string): MigrationColumn | undefined {
+function findColumn(
+  table: SchemaTable,
+  name: string,
+): MigrationColumn | undefined {
   return table.columns.find((column) => column.name === name);
 }
 
-function columnOf(table: SchemaTable, name: string, operation: string): MigrationColumn {
+function columnOf(
+  table: SchemaTable,
+  name: string,
+  operation: string,
+): MigrationColumn {
   const column = findColumn(table, name);
 
   if (!column && table.coreTable) {
-    throw new Error(`${operation}: this plugin's migrations didn't add "${name}" to "${table.name}".`);
+    throw new Error(
+      `${operation}: this plugin's migrations didn't add "${name}" to "${table.name}".`,
+    );
   }
 
-  if (!column) throw new Error(`${operation}: column "${table.name}.${name}" doesn't exist.`);
+  if (!column)
+    throw new Error(
+      `${operation}: column "${table.name}.${name}" doesn't exist.`,
+    );
 
   return column;
 }

@@ -12,7 +12,13 @@ export interface ButtonProps {
   onPress?(): void;
 }
 
-export function DefaultButton({ children, intent = 'secondary', submit, disabled, onPress }: ButtonProps) {
+export function DefaultButton({
+  children,
+  intent = 'secondary',
+  submit,
+  disabled,
+  onPress,
+}: ButtonProps) {
   return (
     <button
       className={`tradk-button tradk-button-${intent}`}

@@ -1,11 +1,17 @@
-import type { PluginFormSectionProps, PluginSectionProps } from '@tradk/admin-react';
+import type {
+  PluginFormSectionProps,
+  PluginSectionProps,
+} from '@tradk/admin-react';
 
 import type { FormSectionProps } from './contract.js';
 
 type ByPlugin = Record<string, object | undefined>;
 
 /** A plugin's columns in a row of the shop. */
-export function pluginSectionProps(row: object, key: string): PluginSectionProps<object | undefined> {
+export function pluginSectionProps(
+  row: object,
+  key: string,
+): PluginSectionProps<object | undefined> {
   return { value: (row as ByPlugin)[key] };
 }
 

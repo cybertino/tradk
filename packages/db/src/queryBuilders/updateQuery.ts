@@ -10,7 +10,11 @@ import type {
   SelectedFields,
 } from '../types.js';
 import type { SqlExpression } from '../sql.js';
-import { getTableColumns, getTableName, type AnyTable } from '../tableSchema.js';
+import {
+  getTableColumns,
+  getTableName,
+  type AnyTable,
+} from '../tableSchema.js';
 import {
   buildRow,
   checkFieldsFrom,
@@ -104,9 +108,13 @@ export class UpdateQuery<
 
   async execute(): Promise<TResult> {
     const { query, fields } = this.build();
-    const rows = await runChange(this.runtime, this.config.table, 'write', () => query.execute());
+    const rows = await runChange(this.runtime, this.config.table, 'write', () =>
+      query.execute(),
+    );
     return (
-      fields ? rows.map((row) => buildRow(fields, row, this.runtime)) : undefined
+      fields
+        ? rows.map((row) => buildRow(fields, row, this.runtime))
+        : undefined
     ) as TResult;
   }
 

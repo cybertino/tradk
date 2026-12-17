@@ -1,5 +1,9 @@
 import type { PackageMigrations, PluginContents } from '@tradk/db';
-import { withAppDatabase, type AppDatabase, type AppOptions } from '../../lib/appDatabase.js';
+import {
+  withAppDatabase,
+  type AppDatabase,
+  type AppOptions,
+} from '../../lib/appDatabase.js';
 import { loadPackage } from '../../lib/loadPackage.js';
 import { packageDir, readNamedPackage } from '../../lib/packageJson.js';
 import { terminalChoose } from '../../lib/prompt.js';
@@ -15,14 +19,20 @@ export interface RemovePluginOptions extends AppOptions {
  * starts; its package must still be installed, as its migrations tell what
  * to drop.
  */
-export async function removePlugin(key: string | undefined, options: RemovePluginOptions): Promise<void> {
+export async function removePlugin(
+  key: string | undefined,
+  options: RemovePluginOptions,
+): Promise<void> {
   if (!key) {
     throw new Error('Usage: tradk plugin remove <key>');
   }
 
   await withAppDatabase(options, async (app) => {
     const plugin = await removedPlugin(app, key);
-    const packages = [...app.packages.filter((pkg) => pkg.key === undefined), plugin];
+    const packages = [
+      ...app.packages.filter((pkg) => pkg.key === undefined),
+      plugin,
+    ];
     const contents = await app.driver.pluginContents(packages, key);
 
     console.log(`\n${describeContents(plugin.name, contents)}\n`);
@@ -34,12 +44,17 @@ export async function removePlugin(key: string | undefined, options: RemovePlugi
 
     await app.driver.removePlugin(packages, key);
 
-    console.log(`Removed the plugin "${key}". Its package ${plugin.name} can be uninstalled now.`);
+    console.log(
+      `Removed the plugin "${key}". Its package ${plugin.name} can be uninstalled now.`,
+    );
   });
 }
 
 /** The plugin that has `key` in the database, from its package. */
-async function removedPlugin({ projectDir, driver, packages }: AppDatabase, key: string): Promise<PackageMigrations> {
+async function removedPlugin(
+  { projectDir, driver, packages }: AppDatabase,
+  key: string,
+): Promise<PackageMigrations> {
   const found = await driver.findPackage(key);
 
   if (!found) {
@@ -53,7 +68,9 @@ async function removedPlugin({ projectDir, driver, packages }: AppDatabase, key:
   const dir = packageDir(projectDir, name);
 
   if (!dir) {
-    throw new Error(`${name} (the plugin "${key}") isn't installed. Its migrations tell what to drop: install it again.`);
+    throw new Error(
+      `${name} (the plugin "${key}") isn't installed. Its migrations tell what to drop: install it again.`,
+    );
   }
 
   const { definition } = await loadPackage(dir, readNamedPackage(dir));
@@ -65,7 +82,11 @@ async function removedPlugin({ projectDir, driver, packages }: AppDatabase, key:
   return { ...definition.migrations, namespace, key };
 }
 
-function checkNotUsed(packages: PackageMigrations[], name: string, key: string): void {
+function checkNotUsed(
+  packages: PackageMigrations[],
+  name: string,
+  key: string,
+): void {
   const used = packages.find((pkg) => pkg.name === name);
 
   if (!used) return;
@@ -80,14 +101,26 @@ function checkNotUsed(packages: PackageMigrations[], name: string, key: string):
   );
 }
 
-function describeContents(name: string, { tables, columns }: PluginContents): string {
-  const lines = [...tables.map((table) => `table ${table}`), ...columns.map((column) => `column ${column}`)];
+function describeContents(
+  name: string,
+  { tables, columns }: PluginContents,
+): string {
+  const lines = [
+    ...tables.map((table) => `table ${table}`),
+    ...columns.map((column) => `column ${column}`),
+  ];
 
-  return [`This drops what ${name} has in the database, with all its data:`, ...lines.map((line) => `  ${line}`)].join('\n');
+  return [
+    `This drops what ${name} has in the database, with all its data:`,
+    ...lines.map((line) => `  ${line}`),
+  ].join('\n');
 }
 
 async function confirm(key: string): Promise<boolean> {
-  const answer = await terminalChoose()(`Remove the plugin "${key}"? This can't be undone.`, ['No', 'Yes, drop it all']);
+  const answer = await terminalChoose()(
+    `Remove the plugin "${key}"? This can't be undone.`,
+    ['No', 'Yes, drop it all'],
+  );
 
   return answer === 1;
 }

@@ -13,7 +13,10 @@ export const getCatalogProduct = defineAction(async ({ db }, slug: string) => {
   const product = await db
     .query(Products)
     .where((t) => and(eq(t.slug, slug), eq(t.active, true)))
-    .with({ variants: { with: { optionValues: true } }, options: { with: { facet: true } } })
+    .with({
+      variants: { with: { optionValues: true } },
+      options: { with: { facet: true } },
+    })
     .first();
 
   const { variants, ...shown } = found(product, Products, slug);

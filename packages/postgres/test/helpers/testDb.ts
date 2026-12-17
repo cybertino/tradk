@@ -14,7 +14,8 @@ import { usePostgres, type PostgresDriver } from '../../src/index.js';
 
 /** The server from `pnpm test:db` (docker-compose `postgres-test`); override with `TRADK_TEST_DB_URL`. */
 const SERVER_URL =
-  process.env.TRADK_TEST_DB_URL ?? 'postgres://tradk:tradk@localhost:5433/tradk';
+  process.env.TRADK_TEST_DB_URL ??
+  'postgres://tradk:tradk@localhost:5433/tradk';
 
 /** A package as tests need it: its tables and the migrations that create them. */
 export interface TestPackage {

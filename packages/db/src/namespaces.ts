@@ -42,7 +42,9 @@ export function checkNamespace(namespace: unknown, where: string): string {
 
 /** `schema.name` or `name`, as Kysely reads table references. */
 export function qualifiedRef(qualified: QualifiedName): string {
-  return qualified.schema ? `${qualified.schema}.${qualified.name}` : qualified.name;
+  return qualified.schema
+    ? `${qualified.schema}.${qualified.name}`
+    : qualified.name;
 }
 
 // ---------------------------------------------------------------------------
@@ -65,7 +67,11 @@ export function getTableNamespace(table: AnyTable): string | undefined {
  */
 export function bindNamespace(tables: unknown[], namespace: string): void {
   for (const value of tables) {
-    const table = isTableClass(value) ? value.table : isTable(value) ? value : undefined;
+    const table = isTableClass(value)
+      ? value.table
+      : isTable(value)
+        ? value
+        : undefined;
 
     if (table) bindTable(table as NamespacedTable, namespace);
   }
@@ -75,7 +81,9 @@ function bindTable(table: NamespacedTable, namespace: string): void {
   const current = table[TableNamespace];
 
   if (current !== undefined && current !== namespace) {
-    throw new Error(`A table is in two namespaces: "${current}" and "${namespace}".`);
+    throw new Error(
+      `A table is in two namespaces: "${current}" and "${namespace}".`,
+    );
   }
 
   table[TableNamespace] = namespace;
@@ -94,7 +102,11 @@ export function tableRef(dialect: Dialect, table: AnyTable): string {
  * column references like `products.id` keep working:
  * `shop.products as products`.
  */
-export function tableSource(dialect: Dialect, table: AnyTable, alias?: string): string {
+export function tableSource(
+  dialect: Dialect,
+  table: AnyTable,
+  alias?: string,
+): string {
   const ref = tableRef(dialect, table);
   const as = alias ?? getTableName(table);
 

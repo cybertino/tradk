@@ -7,7 +7,9 @@ export function DefaultOrderCard({ order }: { order: BaseListedOrder }) {
   return (
     <div className="tradk-card">
       <div>
-        <Link to={`/orders/${order.id}`}>{`#${order.number} ${customerOf(order)}`}</Link>
+        <Link
+          to={`/orders/${order.id}`}
+        >{`#${order.number} ${customerOf(order)}`}</Link>
         <small>{placedAt(order)}</small>
       </div>
 

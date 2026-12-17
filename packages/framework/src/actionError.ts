@@ -14,11 +14,17 @@ export class ActionError<TCode extends string = string> extends Error {
   /** What the app may show or react to, e.g. `{ sku }`. It may be sent to the client. */
   readonly details: Record<string, unknown>;
 
-  constructor(code: TCode & Uppercase<TCode>, message: string, details: Record<string, unknown> = {}) {
+  constructor(
+    code: TCode & Uppercase<TCode>,
+    message: string,
+    details: Record<string, unknown> = {},
+  ) {
     super(message);
 
     if (!/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/.test(code)) {
-      throw new Error(`An action error's code has to be like "NOT_ENOUGH_STOCK", not "${code}".`);
+      throw new Error(
+        `An action error's code has to be like "NOT_ENOUGH_STOCK", not "${code}".`,
+      );
     }
 
     this.code = code;

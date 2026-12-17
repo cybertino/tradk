@@ -2,7 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq, type DbContext } from '@tradk/db';
 
 import { createTestDb, type TestDb } from './helpers/testDb.js';
-import { Categories, ProductTags, Products, Reviews, Tags, shop } from './fixtures/shop.js';
+import {
+  Categories,
+  ProductTags,
+  Products,
+  Reviews,
+  Tags,
+  shop,
+} from './fixtures/shop.js';
 
 let testDb: TestDb;
 let db: DbContext;
@@ -17,13 +24,21 @@ afterAll(async () => {
 });
 
 async function insertProduct(name = 'Mug') {
-  const [product] = await db.insert(Products).values({ name, price: 9.5 }).returning().execute();
+  const [product] = await db
+    .insert(Products)
+    .values({ name, price: 9.5 })
+    .returning()
+    .execute();
 
   return product!;
 }
 
 async function insertCategory(name: string, parentId: string | null = null) {
-  const [category] = await db.insert(Categories).values({ name, parentId }).returning().execute();
+  const [category] = await db
+    .insert(Categories)
+    .values({ name, parentId })
+    .returning()
+    .execute();
 
   return category!;
 }
@@ -59,7 +74,9 @@ describe('.with() for many()', () => {
   it('gives an empty array when there are no rows', async () => {
     const product = await insertProduct();
 
-    const read = await productQuery(product.id).with({ reviews: true, tags: true }).first();
+    const read = await productQuery(product.id)
+      .with({ reviews: true, tags: true })
+      .first();
 
     expect(read!.reviews).toEqual([]);
     expect(read!.tags).toEqual([]);
@@ -70,8 +87,16 @@ describe('.with() for many()', () => {
     const a = await insertProduct('A');
     const b = await insertProduct('B');
 
-    await db.update(Products).set({ categoryId: category.id }).where((p) => eq(p.id, a.id)).execute();
-    await db.update(Products).set({ categoryId: category.id }).where((p) => eq(p.id, b.id)).execute();
+    await db
+      .update(Products)
+      .set({ categoryId: category.id })
+      .where((p) => eq(p.id, a.id))
+      .execute();
+    await db
+      .update(Products)
+      .set({ categoryId: category.id })
+      .where((p) => eq(p.id, b.id))
+      .execute();
 
     const read = await db
       .query(Categories)
@@ -79,7 +104,9 @@ describe('.with() for many()', () => {
       .with({ products: true })
       .first();
 
-    expect(read!.products.map((product) => product.id).sort()).toEqual([a.id, b.id].sort());
+    expect(read!.products.map((product) => product.id).sort()).toEqual(
+      [a.id, b.id].sort(),
+    );
   });
 
   it('loads a self-referencing many() through inverseOf', async () => {
@@ -93,7 +120,9 @@ describe('.with() for many()', () => {
       .with({ children: true })
       .first();
 
-    expect(read!.children.map((child) => child.id).sort()).toEqual([a.id, b.id].sort());
+    expect(read!.children.map((child) => child.id).sort()).toEqual(
+      [a.id, b.id].sort(),
+    );
   });
 
   it('loads many-to-many rows through a join table', async () => {
@@ -121,8 +150,15 @@ describe('.with() for many()', () => {
     const category = await insertCategory('Nested');
     const product = await insertProduct('Nested product');
 
-    await db.update(Products).set({ categoryId: category.id }).where((p) => eq(p.id, product.id)).execute();
-    await db.insert(Reviews).values({ productId: product.id, rating: 3 }).execute();
+    await db
+      .update(Products)
+      .set({ categoryId: category.id })
+      .where((p) => eq(p.id, product.id))
+      .execute();
+    await db
+      .insert(Reviews)
+      .values({ productId: product.id, rating: 3 })
+      .execute();
 
     const read = await productQuery(product.id)
       .with({

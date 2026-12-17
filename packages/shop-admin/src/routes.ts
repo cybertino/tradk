@@ -18,8 +18,14 @@ export type ShopAdminFields = CustomerFields & ProductFields & OrderFields;
  *     listReturns: defineRoute({ ... }),
  *   };
  */
-export function shopAdminRoutes<const F extends ShopAdminFields = {}>(fields: F = {} as F) {
-  return { ...customerRoutes(fields), ...productRoutes(fields), ...orderRoutes(fields) };
+export function shopAdminRoutes<const F extends ShopAdminFields = {}>(
+  fields: F = {} as F,
+) {
+  return {
+    ...customerRoutes(fields),
+    ...productRoutes(fields),
+    ...orderRoutes(fields),
+  };
 }
 
 /** With the shop's own fields: what the admin's components need, at least. */

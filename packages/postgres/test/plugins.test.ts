@@ -1,4 +1,8 @@
-import { defineMigration, type MigrationContext, type PackageMigrations } from '@tradk/db';
+import {
+  defineMigration,
+  type MigrationContext,
+  type PackageMigrations,
+} from '@tradk/db';
 import { sql, type Kysely } from 'kysely';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -11,7 +15,10 @@ const createProducts = defineMigration({
   version: null,
 
   up: (ctx) =>
-    ctx.createTable('products', { columns: [id], primaryKey: { name: 'products_pkey', columns: ['id'] } }),
+    ctx.createTable('products', {
+      columns: [id],
+      primaryKey: { name: 'products_pkey', columns: ['id'] },
+    }),
 });
 
 /** Two tables that reference each other, and a column that references one of them. */
@@ -30,7 +37,10 @@ const createReviews = defineMigration({
     const products = ctx.coreTable('products');
 
     await products.addColumn({ name: 'top_id', type: { kind: 'integer' } });
-    await products.addUnique({ name: 'products_top_id_key', columns: ['top_id'] });
+    await products.addUnique({
+      name: 'products_top_id_key',
+      columns: ['top_id'],
+    });
     await products.addForeignKey({
       name: 'products_top_id_fkey',
       columns: ['top_id'],
@@ -45,17 +55,28 @@ const addRating = defineMigration({
   core: '0.0.0',
 
   up: (ctx) =>
-    ctx.coreTable('products').addColumn({ name: 'rating', type: { kind: 'integer' } }),
+    ctx
+      .coreTable('products')
+      .addColumn({ name: 'rating', type: { kind: 'integer' } }),
 });
 
-async function createTable(ctx: MigrationContext, name: string, column: string): Promise<void> {
+async function createTable(
+  ctx: MigrationContext,
+  name: string,
+  column: string,
+): Promise<void> {
   await ctx.createTable(name, {
     columns: [id, { name: column, type: { kind: 'integer' } }],
     primaryKey: { name: `${name}_pkey`, columns: ['id'] },
   });
 }
 
-async function addForeignKey(ctx: MigrationContext, table: string, column: string, target: string): Promise<void> {
+async function addForeignKey(
+  ctx: MigrationContext,
+  table: string,
+  column: string,
+  target: string,
+): Promise<void> {
   await ctx.addForeignKey(table, {
     name: `${table}_${column}_fkey`,
     columns: [column],
@@ -72,8 +93,19 @@ const shop: PackageMigrations = {
 };
 
 /** The plugin under one of the app's keys. */
-function reviews(key: string, namespace: string, migrations = [createReviews]): PackageMigrations {
-  return { name: '@test/reviews', version: '0.0.0', local: true, namespace, key, migrations };
+function reviews(
+  key: string,
+  namespace: string,
+  migrations = [createReviews],
+): PackageMigrations {
+  return {
+    name: '@test/reviews',
+    version: '0.0.0',
+    local: true,
+    namespace,
+    key,
+    migrations,
+  };
 }
 
 let testDb: TestDb;
@@ -107,10 +139,14 @@ const productConstraints = () =>
     where conrelid = 'shop.products'::regclass and contype <> 'n' order by conname`);
 
 const schemas = () =>
-  names("select nspname as name from pg_namespace where nspname in ('shop', 'yoyo', 'best_reviews') order by nspname");
+  names(
+    "select nspname as name from pg_namespace where nspname in ('shop', 'yoyo', 'best_reviews') order by nspname",
+  );
 
 const trackedNamespaces = () =>
-  names("select distinct namespace as name from tradk.migrations where package = '@test/reviews'");
+  names(
+    "select distinct namespace as name from tradk.migrations where package = '@test/reviews'",
+  );
 
 describe('renamePlugin', () => {
   const renamed = [shop, reviews('bestReviews', 'best_reviews')];
@@ -122,8 +158,12 @@ describe('renamePlugin', () => {
     await testDb.driver.renamePlugin(renamed, 'yoyo', 'bestReviews');
 
     expect(await schemas()).toEqual(['best_reviews', 'shop']);
-    expect(await rows('select * from shop.products')).toEqual([{ id: 1, best_reviews_top_id: 7 }]);
-    expect(await rows('select id from best_reviews.reviews')).toEqual([{ id: 7 }]);
+    expect(await rows('select * from shop.products')).toEqual([
+      { id: 1, best_reviews_top_id: 7 },
+    ]);
+    expect(await rows('select id from best_reviews.reviews')).toEqual([
+      { id: 7 },
+    ]);
     expect(await productConstraints()).toEqual([
       'best_reviews_products_top_id_fkey',
       'best_reviews_products_top_id_key',
@@ -132,26 +172,41 @@ describe('renamePlugin', () => {
   });
 
   it('lets later migrations run with the new key', async () => {
-    const updated = [shop, reviews('bestReviews', 'best_reviews', [createReviews, addRating])];
+    const updated = [
+      shop,
+      reviews('bestReviews', 'best_reviews', [createReviews, addRating]),
+    ];
 
-    await expect(testDb.driver.applyMigrations(updated)).rejects.toThrow('tradk plugin rename yoyo bestReviews');
+    await expect(testDb.driver.applyMigrations(updated)).rejects.toThrow(
+      'tradk plugin rename yoyo bestReviews',
+    );
 
     // The pending migration's column doesn't exist yet
     await testDb.driver.renamePlugin(updated, 'yoyo', 'bestReviews');
     await testDb.driver.applyMigrations(updated);
 
-    expect(await productColumns()).toEqual(['id', 'best_reviews_top_id', 'best_reviews_rating']);
+    expect(await productColumns()).toEqual([
+      'id',
+      'best_reviews_top_id',
+      'best_reviews_rating',
+    ]);
   });
 
   it('changes nothing when it fails', async () => {
-    await rows('alter table shop.products add column best_reviews_top_id integer');
+    await rows(
+      'alter table shop.products add column best_reviews_top_id integer',
+    );
 
-    await expect(testDb.driver.renamePlugin(renamed, 'yoyo', 'bestReviews')).rejects.toThrow('already exists');
+    await expect(
+      testDb.driver.renamePlugin(renamed, 'yoyo', 'bestReviews'),
+    ).rejects.toThrow('already exists');
 
     await rows('alter table shop.products drop column best_reviews_top_id');
     await rows('create schema best_reviews');
 
-    await expect(testDb.driver.renamePlugin(renamed, 'yoyo', 'bestReviews')).rejects.toThrow('already exists');
+    await expect(
+      testDb.driver.renamePlugin(renamed, 'yoyo', 'bestReviews'),
+    ).rejects.toThrow('already exists');
 
     expect(await productColumns()).toEqual(['id', 'yoyo_top_id']);
     expect(await trackedNamespaces()).toEqual(['yoyo']);
@@ -160,9 +215,15 @@ describe('renamePlugin', () => {
   it('checks the keys', async () => {
     const { driver } = testDb;
 
-    await expect(driver.renamePlugin(renamed, 'yoyo', 'other')).rejects.toThrow('No plugin has the key "other"');
-    await expect(driver.renamePlugin(renamed, 'yo', 'bestReviews')).rejects.toThrow('has the key "yoyo" in the database');
-    await expect(driver.renamePlugin([shop, reviews('yoyo', 'yoyo')], 'yo', 'yoyo')).rejects.toThrow('Nothing to rename');
+    await expect(driver.renamePlugin(renamed, 'yoyo', 'other')).rejects.toThrow(
+      'No plugin has the key "other"',
+    );
+    await expect(
+      driver.renamePlugin(renamed, 'yo', 'bestReviews'),
+    ).rejects.toThrow('has the key "yoyo" in the database');
+    await expect(
+      driver.renamePlugin([shop, reviews('yoyo', 'yoyo')], 'yo', 'yoyo'),
+    ).rejects.toThrow('Nothing to rename');
   });
 });
 
@@ -194,11 +255,15 @@ describe('removePlugin', () => {
 
   it("changes nothing when something that isn't the plugin's uses it", async () => {
     await rows('create view shop.top as select yoyo_top_id from shop.products');
-    await expect(testDb.driver.removePlugin(packages, 'yoyo')).rejects.toThrow('depend on it');
+    await expect(testDb.driver.removePlugin(packages, 'yoyo')).rejects.toThrow(
+      'depend on it',
+    );
 
     await rows('drop view shop.top');
     await rows('create table yoyo.notes (id integer)');
-    await expect(testDb.driver.removePlugin(packages, 'yoyo')).rejects.toThrow('depend on it');
+    await expect(testDb.driver.removePlugin(packages, 'yoyo')).rejects.toThrow(
+      'depend on it',
+    );
 
     expect(await productConstraints()).toContain('yoyo_products_top_id_fkey');
     expect(await trackedNamespaces()).toEqual(['yoyo']);
@@ -207,13 +272,18 @@ describe('removePlugin', () => {
   it('needs the version of the plugin that the database has', async () => {
     const older = [shop, reviews('yoyo', 'yoyo', [])];
 
-    await expect(testDb.driver.removePlugin(older, 'yoyo')).rejects.toThrow('20261216000002_create_reviews');
+    await expect(testDb.driver.removePlugin(older, 'yoyo')).rejects.toThrow(
+      '20261216000002_create_reviews',
+    );
   });
 });
 
 describe('findPackage', () => {
   it('finds a package by its key in the app', async () => {
-    expect(await testDb.driver.findPackage('yoyo')).toEqual({ name: '@test/reviews', namespace: 'yoyo' });
+    expect(await testDb.driver.findPackage('yoyo')).toEqual({
+      name: '@test/reviews',
+      namespace: 'yoyo',
+    });
     expect(await testDb.driver.findPackage('other')).toBeUndefined();
   });
 });
@@ -243,8 +313,14 @@ describe('a table that the core renames', () => {
     async up(ctx) {
       const products = ctx.coreTable('products');
 
-      await products.addColumn({ name: 'parent_id', type: { kind: 'integer' } });
-      await products.addUnique({ name: 'products_parent_id_key', columns: ['parent_id'] });
+      await products.addColumn({
+        name: 'parent_id',
+        type: { kind: 'integer' },
+      });
+      await products.addUnique({
+        name: 'products_parent_id_key',
+        columns: ['parent_id'],
+      });
       await products.addForeignKey({
         name: 'products_parent_id_fkey',
         columns: ['parent_id'],
@@ -268,13 +344,18 @@ describe('a table that the core renames', () => {
 
     async down(ctx) {
       await ctx.coreTable('goods').renameColumn('base_id', 'parent_id');
-      await ctx.coreTable('goods').addUnique({ name: 'products_parent_id_key', columns: ['parent_id'] });
+      await ctx
+        .coreTable('goods')
+        .addUnique({ name: 'products_parent_id_key', columns: ['parent_id'] });
     },
   });
 
   const renamedShop = { ...shop, migrations: [createProducts, renameProducts] };
 
-  const parents = (key: string, migrations = [addParent]): PackageMigrations => ({
+  const parents = (
+    key: string,
+    migrations = [addParent],
+  ): PackageMigrations => ({
     ...reviews(key, key, migrations),
     name: '@test/parents',
   });
@@ -291,10 +372,18 @@ describe('a table that the core renames', () => {
     await testDb.driver.applyMigrations([shop, parents('kit')]);
     await rows('insert into shop.products (id, kit_parent_id) values (1, 1)');
 
-    await testDb.driver.applyMigrations([renamedShop, parents('kit', [addParent, dropParentKey])]);
+    await testDb.driver.applyMigrations([
+      renamedShop,
+      parents('kit', [addParent, dropParentKey]),
+    ]);
 
-    expect(await rows('select number, kit_base_id from shop.goods')).toEqual([{ number: 1, kit_base_id: 1 }]);
-    expect(await goodsConstraints()).toEqual(['kit_products_parent_id_fkey', 'products_pkey']);
+    expect(await rows('select number, kit_base_id from shop.goods')).toEqual([
+      { number: 1, kit_base_id: 1 },
+    ]);
+    expect(await goodsConstraints()).toEqual([
+      'kit_products_parent_id_fkey',
+      'products_pkey',
+    ]);
   });
 
   it('takes a plugin that is installed after the rename', async () => {
@@ -324,7 +413,11 @@ describe('a table that the core renames', () => {
 
     // The plugin isn't in the app when the core renames its table
     await testDb.driver.applyMigrations([renamedShop]);
-    await testDb.driver.renamePlugin([renamedShop, parents('set')], 'kit', 'set');
+    await testDb.driver.renamePlugin(
+      [renamedShop, parents('set')],
+      'kit',
+      'set',
+    );
 
     expect(await goods()).toContain('set_parent_id');
     expect(await goodsConstraints()).toContain('set_products_parent_id_key');

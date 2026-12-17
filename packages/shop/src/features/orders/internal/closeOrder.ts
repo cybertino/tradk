@@ -12,24 +12,30 @@ type ClosedStatus = Exclude<OrderStatus, 'open'>;
  * status already, so there's nothing left to do. Fails if it's closed with the
  * other one.
  */
-export const closeOrder = defineAction(async ({ db }, { id, status }: { id: string; status: ClosedStatus }) => {
-  // Also locks it: of two changes at the same time, the second finds it closed
-  const [closed] = await db
-    .update(Orders)
-    .set({ status })
-    .where((t) => and(eq(t.id, id), eq(t.status, 'open')))
-    .returning((t) => ({ quoteId: t.quoteId }));
+export const closeOrder = defineAction(
+  async ({ db }, { id, status }: { id: string; status: ClosedStatus }) => {
+    // Also locks it: of two changes at the same time, the second finds it closed
+    const [closed] = await db
+      .update(Orders)
+      .set({ status })
+      .where((t) => and(eq(t.id, id), eq(t.status, 'open')))
+      .returning((t) => ({ quoteId: t.quoteId }));
 
-  if (closed) {
-    return closed.quoteId;
-  }
+    if (closed) {
+      return closed.quoteId;
+    }
 
-  await checkHasStatus(db, id, status);
+    await checkHasStatus(db, id, status);
 
-  return undefined;
-});
+    return undefined;
+  },
+);
 
-async function checkHasStatus(db: DbContext, id: string, status: ClosedStatus): Promise<void> {
+async function checkHasStatus(
+  db: DbContext,
+  id: string,
+  status: ClosedStatus,
+): Promise<void> {
   const row = await db
     .query(Orders)
     .where((t) => eq(t.id, id))
@@ -41,7 +47,10 @@ async function checkHasStatus(db: DbContext, id: string, status: ClosedStatus): 
     return;
   }
 
-  const code = order.status === 'cancelled' ? 'ORDER_CANCELLED' : 'ORDER_COMPLETED';
+  const code =
+    order.status === 'cancelled' ? 'ORDER_CANCELLED' : 'ORDER_COMPLETED';
 
-  throw shopError(code, `Order "${id}" is ${order.status} already.`, { orderId: id });
+  throw shopError(code, `Order "${id}" is ${order.status} already.`, {
+    orderId: id,
+  });
 }

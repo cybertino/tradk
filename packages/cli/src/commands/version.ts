@@ -61,7 +61,8 @@ export async function bumpVersion(
   console.log(`${pkg.name}: ${pkg.version} → ${version}`);
   if (unreleased.length > 0) {
     console.log(`Released ${unreleased.length} migration(s) in ${version}:`);
-    for (const m of unreleased) console.log(`  ${relative(process.cwd(), m.file)}`);
+    for (const m of unreleased)
+      console.log(`  ${relative(process.cwd(), m.file)}`);
   }
   console.log('Commit package.json and the migrations.');
 }
@@ -74,7 +75,11 @@ function nextVersion(current: string, level: BumpLevel): string {
       `Can't bump "${current}": only plain versions like 1.2.3 are supported.`,
     );
   }
-  const [major, minor, patch] = match.slice(1).map(Number) as [number, number, number];
+  const [major, minor, patch] = match.slice(1).map(Number) as [
+    number,
+    number,
+    number,
+  ];
   if (level === 'major') return `${major + 1}.0.0`;
   if (level === 'minor') return `${major}.${minor + 1}.0`;
   return `${major}.${minor}.${patch + 1}`;

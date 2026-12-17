@@ -80,7 +80,10 @@ export default defineMigration({
       columns: ['cart_id', 'sort_order'],
     });
 
-    await ctx.createIndex('cart_items', { name: 'cart_items_variant_id_idx', columns: ['variant_id'] });
+    await ctx.createIndex('cart_items', {
+      name: 'cart_items_variant_id_idx',
+      columns: ['variant_id'],
+    });
 
     await ctx.addForeignKey('cart_items', {
       name: 'cart_items_cart_id_fkey',
@@ -96,9 +99,15 @@ export default defineMigration({
       onDelete: 'cascade',
     });
 
-    await ctx.createIndex('carts', { name: 'carts_customer_id_idx', columns: ['customer_id'] });
+    await ctx.createIndex('carts', {
+      name: 'carts_customer_id_idx',
+      columns: ['customer_id'],
+    });
 
-    await ctx.createIndex('carts', { name: 'carts_updated_at_idx', columns: ['updated_at'] });
+    await ctx.createIndex('carts', {
+      name: 'carts_updated_at_idx',
+      columns: ['updated_at'],
+    });
 
     await ctx.addForeignKey('carts', {
       name: 'carts_customer_id_fkey',

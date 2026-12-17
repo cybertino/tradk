@@ -26,12 +26,19 @@ export function useRouter(basePath: string) {
     () => undefined,
   );
 
-  const location = useMemo(() => (url === undefined ? undefined : toLocation(url, basePath)), [url, basePath]);
+  const location = useMemo(
+    () => (url === undefined ? undefined : toLocation(url, basePath)),
+    [url, basePath],
+  );
   const href = useCallback((path: string) => basePath + path, [basePath]);
 
   const navigate = useCallback(
     (path: string, { replace = false } = {}) => {
-      window.history[replace ? 'replaceState' : 'pushState'](null, '', href(path));
+      window.history[replace ? 'replaceState' : 'pushState'](
+        null,
+        '',
+        href(path),
+      );
       window.dispatchEvent(new Event(NAVIGATED));
     },
     [href],
@@ -43,5 +50,8 @@ export function useRouter(basePath: string) {
 function toLocation(url: string, basePath: string): Location {
   const [pathname, search] = url.split('?') as [string, string?];
 
-  return { path: pathname.slice(basePath.length) || '/', query: Object.fromEntries(new URLSearchParams(search)) };
+  return {
+    path: pathname.slice(basePath.length) || '/',
+    query: Object.fromEntries(new URLSearchParams(search)),
+  };
 }

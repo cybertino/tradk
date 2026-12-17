@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { Admin, baseSlots, defineRegistry } from '@tradk/admin-react';
 import { createClient } from '@tradk/api';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 
 import { createTestAdmin, routes } from './helpers/testAdmin.js';
@@ -21,7 +27,9 @@ let variantId: string;
 beforeAll(async () => {
   const client = createClient(routes, admin.apiUrl);
 
-  await client.createProduct({ body: { name: 'Mug', slug: 'mug', variants: [{ sku: 'MUG', price: 1250 }] } });
+  await client.createProduct({
+    body: { name: 'Mug', slug: 'mug', variants: [{ sku: 'MUG', price: 1250 }] },
+  });
 
   const [found] = await client.listProducts();
 
@@ -39,7 +47,13 @@ function order(name: string): Promise<{ id: string; number: number }> {
 
     await actions.addCartItem({ cartId, variantId, quantity: 2 });
 
-    const quote = await actions.createQuoteFromCart({ cartId, total: 2500, currency: 'EUR', name, city: 'Riga' });
+    const quote = await actions.createQuoteFromCart({
+      cartId,
+      total: 2500,
+      currency: 'EUR',
+      name,
+      city: 'Riga',
+    });
 
     return actions.placeOrder(quote.id);
   });
@@ -47,10 +61,18 @@ function order(name: string): Promise<{ id: string; number: number }> {
 
 function open(path: string): void {
   window.history.replaceState(null, '', `/admin${path}`);
-  render(<Admin pages={shop.pages} registry={registry} apiUrl={admin.apiUrl} basePath="/admin" />);
+  render(
+    <Admin
+      pages={shop.pages}
+      registry={registry}
+      apiUrl={admin.apiUrl}
+      basePath="/admin"
+    />,
+  );
 }
 
-const press = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
+const press = async (name: string) =>
+  fireEvent.click(await screen.findByRole('button', { name }));
 
 it('lists orders, and only those with the chosen status', async () => {
   const ada = await order('Ada');
@@ -60,12 +82,18 @@ it('lists orders, and only those with the chosen status', async () => {
 
   open('/orders');
 
-  expect(await screen.findByRole('link', { name: `#${ada.number} Ada` })).toBeTruthy();
+  expect(
+    await screen.findByRole('link', { name: `#${ada.number} Ada` }),
+  ).toBeTruthy();
   expect(screen.getByRole('link', { name: `#${bob.number} Bob` })).toBeTruthy();
 
-  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'cancelled' } });
+  fireEvent.change(screen.getByLabelText('Status'), {
+    target: { value: 'cancelled' },
+  });
 
-  await waitFor(() => expect(screen.queryByRole('link', { name: /Ada/ })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('link', { name: /Ada/ })).toBeNull(),
+  );
   expect(await screen.findByRole('link', { name: /Bob/ })).toBeTruthy();
   expect(window.location.search).toBe('?status=cancelled');
 });
@@ -74,7 +102,9 @@ it('keeps the status while searching', async () => {
   await order('Cleo');
   open('/orders?status=open');
   await screen.findByRole('link', { name: /Cleo/ });
-  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'nobody' } });
+  fireEvent.change(screen.getByLabelText('Search'), {
+    target: { value: 'nobody' },
+  });
 
   expect(await screen.findByText('Nothing matches "nobody".')).toBeTruthy();
   expect(window.location.search).toBe('?status=open&search=nobody');
@@ -92,7 +122,9 @@ it('completes an order, after asking', async () => {
 
   open(`/orders/${id}`);
 
-  expect(await screen.findByRole('heading', { name: `Order #${number}` })).toBeTruthy();
+  expect(
+    await screen.findByRole('heading', { name: `Order #${number}` }),
+  ).toBeTruthy();
   expect(screen.getByText('Total: 25.00 EUR')).toBeTruthy();
   expect(screen.getByText('Pack 1 items')).toBeTruthy();
 
@@ -113,5 +145,7 @@ it('says that someone else was first', async () => {
   await press('Cancel order');
   await press('Yes, cancel the order');
 
-  expect((await screen.findByRole('alert')).textContent).toBe("It's completed by now. Reload the page.");
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    "It's completed by now. Reload the page.",
+  );
 });

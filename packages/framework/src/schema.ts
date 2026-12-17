@@ -6,8 +6,11 @@ export interface Schema<TInput = any, TOutput = any> {
   readonly '~standard': {
     readonly version: 1;
     readonly vendor: string;
-    readonly validate: (value: unknown) => SchemaResult<TOutput> | Promise<SchemaResult<TOutput>>;
-    readonly types?: { readonly input: TInput; readonly output: TOutput } | undefined;
+    readonly validate: (
+      value: unknown,
+    ) => SchemaResult<TOutput> | Promise<SchemaResult<TOutput>>;
+    readonly types?:
+      { readonly input: TInput; readonly output: TOutput } | undefined;
   };
 }
 
@@ -17,11 +20,16 @@ type SchemaResult<T> =
 
 interface SchemaIssue {
   readonly message: string;
-  readonly path?: readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
+  readonly path?:
+    readonly (PropertyKey | { readonly key: PropertyKey })[] | undefined;
 }
 
 /** The checked (and converted) value; `where` names its source for the message. */
-export async function parseWith(schema: Schema, value: unknown, where: string): Promise<unknown> {
+export async function parseWith(
+  schema: Schema,
+  value: unknown,
+  where: string,
+): Promise<unknown> {
   const result = await schema['~standard'].validate(value);
 
   if (result.issues) {
@@ -32,7 +40,9 @@ export async function parseWith(schema: Schema, value: unknown, where: string): 
 }
 
 function describeIssue({ message, path = [] }: SchemaIssue): string {
-  const keys = path.map((part) => String(typeof part === 'object' ? part.key : part));
+  const keys = path.map((part) =>
+    String(typeof part === 'object' ? part.key : part),
+  );
 
   return keys.length > 0 ? `${keys.join('.')}: ${message}` : message;
 }

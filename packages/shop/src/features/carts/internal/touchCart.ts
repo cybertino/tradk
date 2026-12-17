@@ -21,7 +21,9 @@ export const touchCart = defineAction(async ({ db }, id: string) => {
   const touched = found(cart, Carts, id);
 
   if (touched.checkedOutAt !== null) {
-    throw shopError('CART_ORDERED', `Cart "${id}" is ordered already.`, { cartId: id });
+    throw shopError('CART_ORDERED', `Cart "${id}" is ordered already.`, {
+      cartId: id,
+    });
   }
 
   return touched;

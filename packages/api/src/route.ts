@@ -36,7 +36,9 @@ export interface Route<
 
 function assertSuccessStatuses(map: ResponseMap): void {
   if (Object.getPrototypeOf(map) !== Object.prototype) {
-    throw new Error('Response must map statuses to schemas, e.g. { 200: z.object(...) }');
+    throw new Error(
+      'Response must map statuses to schemas, e.g. { 200: z.object(...) }',
+    );
   }
 
   const statuses = Object.keys(map).map(Number);
@@ -141,7 +143,11 @@ export function defineRoute<const D extends RouteDefinition>(
 
   checkSchemas(schemas);
 
-  return { method, path, schemas } as Route<D['method'], D['path'], SchemasOf<D>>;
+  return { method, path, schemas } as Route<
+    D['method'],
+    D['path'],
+    SchemasOf<D>
+  >;
 }
 
 function checkSchemas(schemas: RouteSchemas): void {
@@ -200,8 +206,10 @@ type MapResponse<M extends ResponseMap, Side extends SchemaSide> =
     ? Variants<M, Side>
     : Infer<M[Statuses<M>], Side>;
 
-export type ResponseAs<R extends Route, Side extends SchemaSide> =
-  MapResponse<R['schemas']['response'], Side>;
+export type ResponseAs<R extends Route, Side extends SchemaSide> = MapResponse<
+  R['schemas']['response'],
+  Side
+>;
 
 /** What the client gets for a successful call (bodies after parsing). */
 export type ResponseOf<R extends Route> = ResponseAs<R, 'output'>;

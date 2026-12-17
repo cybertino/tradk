@@ -14,13 +14,20 @@ export interface NewFacetValue {
   sortOrder?: number;
 }
 
-export const createFacetValue = defineAction(async ({ db }, params: NewFacetValue) => {
-  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: FacetValues, where: eq(columnsOf(FacetValues).facetId, params.facetId) }));
+export const createFacetValue = defineAction(
+  async ({ db }, params: NewFacetValue) => {
+    const sortOrder =
+      params.sortOrder ??
+      (await nextSortOrder({
+        table: FacetValues,
+        where: eq(columnsOf(FacetValues).facetId, params.facetId),
+      }));
 
-  const [value] = await db
-    .insert(FacetValues)
-    .values({ ...params, sortOrder })
-    .returning((t) => ({ id: t.id }));
+    const [value] = await db
+      .insert(FacetValues)
+      .values({ ...params, sortOrder })
+      .returning((t) => ({ id: t.id }));
 
-  return value!;
-});
+    return value!;
+  },
+);

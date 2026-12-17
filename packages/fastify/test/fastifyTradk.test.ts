@@ -14,11 +14,16 @@ const db = {
 
 const core = defineCore({ name: 'test', tables: {}, actions: {} });
 
-const contextNumber = defineAction(async ({ db }) => (db as unknown as { number: number }).number);
+const contextNumber = defineAction(
+  async ({ db }) => (db as unknown as { number: number }).number,
+);
 
 /** Without a database, so a transaction only runs the function. */
 function fakeContext(number: number): DbContext {
-  const context = { number, transaction: (fn: (db: unknown) => unknown) => fn(context) };
+  const context = {
+    number,
+    transaction: (fn: (db: unknown) => unknown) => fn(context),
+  };
 
   return context as unknown as DbContext;
 }
@@ -52,7 +57,11 @@ describe('fastifyTradk', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 1));
 
-      return { before, after: await contextNumber(), size: (request.body as { text: string }).text.length };
+      return {
+        before,
+        after: await contextNumber(),
+        size: (request.body as { text: string }).text.length,
+      };
     });
 
     const url = await fastify.listen({ port: 0 });
@@ -67,8 +76,14 @@ describe('fastifyTradk', () => {
   it('uses one context for the whole request, hooks included', async () => {
     const seen: number[] = [];
 
-    fastify.addHook('onRequest', async () => void seen.push(await contextNumber()));
-    fastify.addHook('preHandler', async () => void seen.push(await contextNumber()));
+    fastify.addHook(
+      'onRequest',
+      async () => void seen.push(await contextNumber()),
+    );
+    fastify.addHook(
+      'preHandler',
+      async () => void seen.push(await contextNumber()),
+    );
     fastify.post('/', async () => seen.push(await contextNumber()));
 
     await post(await fastify.listen({ port: 0 }), {});
@@ -89,6 +104,8 @@ describe('fastifyTradk', () => {
     const results = await Promise.all([1, 2, 3].map(() => post(url, {})));
 
     expect(results.map((result) => result.before).sort()).toEqual([1, 2, 3]);
-    expect(results.every((result) => result.before === result.after)).toBe(true);
+    expect(results.every((result) => result.before === result.after)).toBe(
+      true,
+    );
   });
 });

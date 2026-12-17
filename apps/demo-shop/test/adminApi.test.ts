@@ -6,7 +6,9 @@ import { adminRoutes } from '../src/contract/admin';
 import { tradk } from '../src/server/tradk';
 import { dropTestDbs, routeFilesFetch } from './helpers/testTradk';
 
-vi.mock('../src/server/tradk', () => import('./helpers/testTradk').then((test) => test.testTradkModule()));
+vi.mock('../src/server/tradk', () =>
+  import('./helpers/testTradk').then((test) => test.testTradkModule()),
+);
 
 const client = createClient(adminRoutes, '/api/admin');
 
@@ -29,8 +31,14 @@ describe('customers', () => {
 
   beforeAll(async () => {
     await tradk.run(async () => {
-      ({ id } = await tradk.actions.createCustomer({ name: 'Ada', email: 'ada@example.com' }));
-      await tradk.actions.createCustomer({ name: 'Bob', email: 'bob@example.com' });
+      ({ id } = await tradk.actions.createCustomer({
+        name: 'Ada',
+        email: 'ada@example.com',
+      }));
+      await tradk.actions.createCustomer({
+        name: 'Bob',
+        email: 'bob@example.com',
+      });
     });
   });
 
@@ -47,23 +55,44 @@ describe('customers', () => {
   });
 
   it("are changed, and the plugin's data with them", async () => {
-    const [, error] = await client.updateCustomer({ params: { id }, body: { phone: '+100', loyalty: { points: 7 } } });
+    const [, error] = await client.updateCustomer({
+      params: { id },
+      body: { phone: '+100', loyalty: { points: 7 } },
+    });
 
     expect(error).toBeUndefined();
 
     const [customer] = await client.getCustomer({ params: { id } });
 
-    expect(customer).toMatchObject({ name: 'Ada', phone: '+100', loyalty: { points: 7 } });
+    expect(customer).toMatchObject({
+      name: 'Ada',
+      phone: '+100',
+      loyalty: { points: 7 },
+    });
   });
 
   it("refuse with the shop's codes and the contract's checks", async () => {
-    const [, taken] = await client.updateCustomer({ params: { id }, body: { email: 'bob@example.com' } });
-    const [, missing] = await client.getCustomer({ params: { id: crypto.randomUUID() } });
-    const [, invalid] = await client.updateCustomer({ params: { id }, body: { loyalty: { points: -1 } } });
+    const [, taken] = await client.updateCustomer({
+      params: { id },
+      body: { email: 'bob@example.com' },
+    });
+    const [, missing] = await client.getCustomer({
+      params: { id: crypto.randomUUID() },
+    });
+    const [, invalid] = await client.updateCustomer({
+      params: { id },
+      body: { loyalty: { points: -1 } },
+    });
 
-    expect(taken).toMatchObject({ code: 'ALREADY_EXISTS', status: 409, details: { fields: ['email'] } });
+    expect(taken).toMatchObject({
+      code: 'ALREADY_EXISTS',
+      status: 409,
+      details: { fields: ['email'] },
+    });
     expect(missing).toMatchObject({ code: 'NOT_FOUND', status: 404 });
-    expect(invalid).toMatchObject({ original: { code: 'HTTP_VALIDATION_ERROR' } });
+    expect(invalid).toMatchObject({
+      original: { code: 'HTTP_VALIDATION_ERROR' },
+    });
   });
 });
 
@@ -72,32 +101,52 @@ describe('products', () => {
 
   beforeAll(async () => {
     const [created] = await client.createProduct({
-      body: { name: 'Shirt', slug: 'shirt', variants: [{ sku: 'SH-RED', price: 1999, stock: 5 }] },
+      body: {
+        name: 'Shirt',
+        slug: 'shirt',
+        variants: [{ sku: 'SH-RED', price: 1999, stock: 5 }],
+      },
     });
 
     productId = created!.id;
   });
 
   it('are created, changed and given with their variants', async () => {
-    const [, error] = await client.updateProduct({ params: { id: productId }, body: { name: 'Red shirt' } });
+    const [, error] = await client.updateProduct({
+      params: { id: productId },
+      body: { name: 'Red shirt' },
+    });
 
     expect(error).toBeUndefined();
 
     const [product] = await client.getProduct({ params: { id: productId } });
 
-    expect(product).toMatchObject({ name: 'Red shirt', variants: [{ sku: 'SH-RED', price: 1999 }], options: [] });
+    expect(product).toMatchObject({
+      name: 'Red shirt',
+      variants: [{ sku: 'SH-RED', price: 1999 }],
+      options: [],
+    });
   });
 
   it("refuse with the shop's codes", async () => {
     const [product] = await client.getProduct({ params: { id: productId } });
-    const [, last] = await client.deleteVariant({ params: { id: product!.variants[0]!.id } });
+    const [, last] = await client.deleteVariant({
+      params: { id: product!.variants[0]!.id },
+    });
 
     const [, slug] = await client.createProduct({
-      body: { name: 'Other', slug: 'shirt', variants: [{ sku: 'OTHER', price: 1 }] },
+      body: {
+        name: 'Other',
+        slug: 'shirt',
+        variants: [{ sku: 'OTHER', price: 1 }],
+      },
     });
 
     expect(last!.code).toBe('LAST_VARIANT');
-    expect(slug).toMatchObject({ code: 'ALREADY_EXISTS', details: { fields: ['slug'] } });
+    expect(slug).toMatchObject({
+      code: 'ALREADY_EXISTS',
+      details: { fields: ['slug'] },
+    });
   });
 });
 
@@ -107,13 +156,22 @@ describe('orders', () => {
     return await tradk.run(async () => {
       const { actions } = tradk;
       const sku = crypto.randomUUID();
-      const { id: productId } = await actions.createProduct({ name: 'Mug', slug: sku, variants: [{ sku, price: 900 }] });
+      const { id: productId } = await actions.createProduct({
+        name: 'Mug',
+        slug: sku,
+        variants: [{ sku, price: 900 }],
+      });
       const { variants } = await actions.getProduct(productId);
       const { id: cartId } = await actions.createCart({});
 
       await actions.addCartItem({ cartId, variantId: variants[0]!.id });
 
-      const quote = await actions.createQuoteFromCart({ cartId, total: 900, currency: 'EUR', name });
+      const quote = await actions.createQuoteFromCart({
+        cartId,
+        total: 900,
+        currency: 'EUR',
+        name,
+      });
 
       return await actions.placeOrder(quote.id);
     });
@@ -126,13 +184,20 @@ describe('orders', () => {
     const [found] = await client.getOrder({ params: { id } });
 
     expect(list!.orders.map((listed) => listed.number)).toEqual([number]);
-    expect(found).toMatchObject({ number, name: 'Cleo', total: 900, items: [{ name: 'Mug', quantity: 1 }] });
+    expect(found).toMatchObject({
+      number,
+      name: 'Cleo',
+      total: 900,
+      items: [{ name: 'Mug', quantity: 1 }],
+    });
   });
 
   it("are completed or cancelled, and refuse what's closed the other way", async () => {
     const { id } = await order('Dan');
 
     expect((await client.completeOrder({ params: { id } }))[1]).toBeUndefined();
-    expect((await client.cancelOrder({ params: { id } }))[1]?.code).toBe('ORDER_COMPLETED');
+    expect((await client.cancelOrder({ params: { id } }))[1]?.code).toBe(
+      'ORDER_COMPLETED',
+    );
   });
 });

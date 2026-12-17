@@ -36,9 +36,7 @@ export default defineMigration({
         },
       ],
       primaryKey: { name: 'customers_pkey', columns: ['id'] },
-      unique: [
-        { name: 'customers_email_key', columns: ['email'] },
-      ],
+      unique: [{ name: 'customers_email_key', columns: ['email'] }],
     });
   },
 

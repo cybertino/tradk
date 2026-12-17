@@ -21,7 +21,11 @@ export function Field({ label, error, children }: FieldProps) {
   return (
     <div className="tradk-field">
       <label htmlFor={id}>{label}</label>
-      {children({ id, 'aria-invalid': error !== undefined, 'aria-describedby': error && errorId })}
+      {children({
+        id,
+        'aria-invalid': error !== undefined,
+        'aria-describedby': error && errorId,
+      })}
 
       {error && (
         <small id={errorId} role="alert">

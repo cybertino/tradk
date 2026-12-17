@@ -11,10 +11,26 @@ import {
   TableExtension,
   type MigrationColumn,
 } from '@tradk/db';
-import { afterAll, beforeAll, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
 
-import { createTestDb, type TestDb } from '../../postgres/test/helpers/testDb.js';
-import { createTradk, defineCore, definePlugin, type Tradk } from '../src/index.js';
+import {
+  createTestDb,
+  type TestDb,
+} from '../../postgres/test/helpers/testDb.js';
+import {
+  createTradk,
+  defineCore,
+  definePlugin,
+  type Tradk,
+} from '../src/index.js';
 import { testMigrations } from './fixtures/migrations.js';
 
 // ---------------------------------------------------------------------------
@@ -28,13 +44,20 @@ class Orders extends Table('orders') {
 
   previous = one(() => Orders, this.previousId);
   lines = many(() => Lines).inverseOf('order');
-  products = many(() => Products).through(() => Lines, (link) => [link.orderId, link.productId]);
+  products = many(() => Products).through(
+    () => Lines,
+    (link) => [link.orderId, link.productId],
+  );
 }
 
 /** No plugin extends it. */
 class Lines extends Table('lines') {
-  orderId = integer().notNull().references(() => Orders);
-  productId = integer().notNull().references(() => Products);
+  orderId = integer()
+    .notNull()
+    .references(() => Orders);
+  productId = integer()
+    .notNull()
+    .references(() => Products);
 
   order = one(() => Orders, this.orderId);
   product = one(() => Products, this.productId);
@@ -48,10 +71,17 @@ class Products extends Table('products') {
   id = integer().primaryKey();
   name = string().notNull();
 
-  lines = many(() => Lines, (lines) => ({ from: [this.id], to: [lines.productId] }));
+  lines = many(
+    () => Lines,
+    (lines) => ({ from: [this.id], to: [lines.productId] }),
+  );
 }
 
-const id: MigrationColumn = { name: 'id', type: { kind: 'integer' }, notNull: true };
+const id: MigrationColumn = {
+  name: 'id',
+  type: { kind: 'integer' },
+  notNull: true,
+};
 
 const createTables = defineMigration({
   id: '20261216000000_create_tables',
@@ -69,7 +99,10 @@ const createTables = defineMigration({
     });
 
     await ctx.createTable('lines', {
-      columns: [{ ...id, name: 'order_id' }, { ...id, name: 'product_id' }],
+      columns: [
+        { ...id, name: 'order_id' },
+        { ...id, name: 'product_id' },
+      ],
       primaryKey: { name: 'lines_pkey', columns: ['order_id', 'product_id'] },
     });
   },
@@ -111,8 +144,12 @@ const delivery = definePlugin((_core: Shop) => ({
       core: '0.0.0',
 
       async up(ctx) {
-        await ctx.coreTable('orders').addColumn({ name: 'day', type: { kind: 'date' } });
-        await ctx.coreTable('products').addColumn({ name: 'weight', type: { kind: 'integer' } });
+        await ctx
+          .coreTable('orders')
+          .addColumn({ name: 'day', type: { kind: 'date' } });
+        await ctx
+          .coreTable('products')
+          .addColumn({ name: 'weight', type: { kind: 'integer' } });
       },
     }),
   ]),
@@ -129,7 +166,12 @@ const reviews = definePlugin((_core: Shop) => ({
       core: '0.0.0',
 
       up: (ctx) =>
-        ctx.coreTable('products').addColumn({ name: 'rating', type: { kind: 'integer' }, notNull: true, default: 0 }),
+        ctx.coreTable('products').addColumn({
+          name: 'rating',
+          type: { kind: 'integer' },
+          notNull: true,
+          default: 0,
+        }),
     }),
   ]),
 }));
@@ -143,19 +185,30 @@ let tradk: Tradk<Shop, { delivery: typeof delivery; rev: typeof reviews }>;
 
 const first = { id: 1, previousId: null, delivery: { day: '2026-12-20' } };
 const second = { id: 2, previousId: 1, delivery: { day: null } };
-const mug = { id: 10, name: 'Mug', delivery: { weight: 300 }, rev: { rating: 5 } };
+const mug = {
+  id: 10,
+  name: 'Mug',
+  delivery: { weight: 300 },
+  rev: { rating: 5 },
+};
 
 beforeAll(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
 
   testDb = await createTestDb([]);
-  tradk = createTradk({ db: testDb.driver, core: shop, plugins: { delivery, rev: reviews } });
+  tradk = createTradk({
+    db: testDb.driver,
+    core: shop,
+    plugins: { delivery, rev: reviews },
+  });
 
   await tradk.start();
 
   await testDb.db.insert(tradk.tables.Orders).values([first, second]);
   await testDb.db.insert(tradk.tables.Products).values(mug);
-  await testDb.db.insert(tradk.tables.Lines).values({ orderId: 2, productId: 10 });
+  await testDb.db
+    .insert(tradk.tables.Lines)
+    .values({ orderId: 2, productId: 10 });
 });
 
 afterAll(async () => {
@@ -178,7 +231,9 @@ describe("relations in the app's tables", () => {
     expectTypeOf(order!.previous!.delivery.day).toEqualTypeOf<string | null>();
     expectTypeOf(order!.previous).toBeNullable();
     expectTypeOf(order!.lines[0]!.product.rev.rating).toEqualTypeOf<number>();
-    expectTypeOf(order!.lines[0]!.product.delivery.weight).toEqualTypeOf<number | null>();
+    expectTypeOf(order!.lines[0]!.product.delivery.weight).toEqualTypeOf<
+      number | null
+    >();
   });
 
   it('load them in many-to-many relations, and back', async () => {
@@ -187,10 +242,14 @@ describe("relations in the app's tables", () => {
       .where((o) => eq(o.id, 2))
       .with({ products: { with: { lines: { with: { order: true } } } } });
 
-    expect(order!.products).toEqual([{ ...mug, lines: [{ orderId: 2, productId: 10, order: second }] }]);
+    expect(order!.products).toEqual([
+      { ...mug, lines: [{ orderId: 2, productId: 10, order: second }] },
+    ]);
 
     expectTypeOf(order!.products[0]!.rev.rating).toEqualTypeOf<number>();
-    expectTypeOf(order!.products[0]!.lines[0]!.order.delivery.day).toEqualTypeOf<string | null>();
+    expectTypeOf(
+      order!.products[0]!.lines[0]!.order.delivery.day,
+    ).toEqualTypeOf<string | null>();
   });
 
   it('can be added by the app', async () => {
@@ -199,15 +258,25 @@ describe("relations in the app's tables", () => {
     }
 
     class OrdersInApp extends tradk.tables.Orders {
-      replacedBy = many(() => tradk.tables.Orders, (next) => ({ from: [this.id], to: [next.previousId] }));
+      replacedBy = many(
+        () => tradk.tables.Orders,
+        (next) => ({ from: [this.id], to: [next.previousId] }),
+      );
       appLines = many(() => LinesInApp).inverseOf('appOrder');
-      appProducts = many(() => tradk.tables.Products).through(() => Lines, (link) => [link.orderId, link.productId]);
+      appProducts = many(() => tradk.tables.Products).through(
+        () => Lines,
+        (link) => [link.orderId, link.productId],
+      );
     }
 
     const [previous, order] = await testDb.db
       .query(OrdersInApp)
       .orderBy((o) => o.id)
-      .with({ replacedBy: { with: { products: true } }, appLines: { with: { appOrder: true } }, appProducts: true });
+      .with({
+        replacedBy: { with: { products: true } },
+        appLines: { with: { appOrder: true } },
+        appProducts: true,
+      });
 
     expect(previous).toEqual({
       ...first,
@@ -216,23 +285,35 @@ describe("relations in the app's tables", () => {
       appProducts: [],
     });
 
-    expect(order).toMatchObject({ replacedBy: [], appLines: [{ appOrder: second }], appProducts: [mug] });
+    expect(order).toMatchObject({
+      replacedBy: [],
+      appLines: [{ appOrder: second }],
+      appProducts: [mug],
+    });
 
-    expectTypeOf(previous!.replacedBy[0]!.products[0]!.delivery.weight).toEqualTypeOf<number | null>();
-    expectTypeOf(order!.appLines[0]!.appOrder.delivery.day).toEqualTypeOf<string | null>();
+    expectTypeOf(
+      previous!.replacedBy[0]!.products[0]!.delivery.weight,
+    ).toEqualTypeOf<number | null>();
+    expectTypeOf(order!.appLines[0]!.appOrder.delivery.day).toEqualTypeOf<
+      string | null
+    >();
   });
 
   it("don't accept what isn't a relation", () => {
     const query = testDb.db.query(tradk.tables.Lines);
 
-    // @ts-expect-error a plugin's columns aren't a relation
-    expect(() => query.with({ product: { with: { rev: true } } }).toSQL()).toThrow();
+    expect(() =>
+      // @ts-expect-error a plugin's columns aren't a relation
+      query.with({ product: { with: { rev: true } } }).toSQL(),
+    ).toThrow();
   });
 });
 
 describe('the core', () => {
   it("doesn't see the plugins' columns in its own relations", async () => {
-    const [line] = await testDb.db.query(Lines).with({ product: true, order: true });
+    const [line] = await testDb.db
+      .query(Lines)
+      .with({ product: true, order: true });
 
     expect(line).toEqual({
       orderId: 2,

@@ -1,7 +1,12 @@
 import type { AnyColumn } from '../columnSchema.js';
 import type { AnyTableClass } from '../tableClass.js';
 import type { AnyTableExtension } from '../tableExtension.js';
-import { BaseTableKey, getTableColumns, TableColumnsKey, type AnyTable } from '../tableSchema.js';
+import {
+  BaseTableKey,
+  getTableColumns,
+  TableColumnsKey,
+  type AnyTable,
+} from '../tableSchema.js';
 import type { ColumnGroup } from '../types.js';
 import { isColumn } from './fields.js';
 
@@ -18,14 +23,23 @@ export function isTableExtension(value: unknown): value is AnyTableExtension {
 }
 
 /** Called when the extension is bound. */
-export function createExtensionTable(extension: AnyTableExtension, group: ColumnGroup): void {
+export function createExtensionTable(
+  extension: AnyTableExtension,
+  group: ColumnGroup,
+): void {
   const { prefix, extendedTable } = extension;
 
-  extensionTables.set(extension, tableWithGroups(extendedTable.table, { [prefix]: group }));
+  extensionTables.set(
+    extension,
+    tableWithGroups(extendedTable.table, { [prefix]: group }),
+  );
 }
 
 /** The table with its own columns and the given groups: the same database table, other columns. */
-export function tableWithGroups(base: AnyTable, groups: Record<string, ColumnGroup>): AnyTable {
+export function tableWithGroups(
+  base: AnyTable,
+  groups: Record<string, ColumnGroup>,
+): AnyTable {
   const table = Object.create(base, {
     [BaseTableKey]: { value: base },
     [TableColumnsKey]: { value: { ...ownColumns(base), ...groups } },
@@ -54,7 +68,9 @@ export function extensionTable(extension: AnyTableExtension): AnyTable {
 
 function ownColumns(table: AnyTable): Record<string, AnyColumn> {
   return Object.fromEntries(
-    Object.entries(getTableColumns(table)).filter((entry): entry is [string, AnyColumn] => isColumn(entry[1])),
+    Object.entries(getTableColumns(table)).filter(
+      (entry): entry is [string, AnyColumn] => isColumn(entry[1]),
+    ),
   );
 }
 
@@ -70,11 +86,16 @@ export interface ExtendedFrom {
 
 const ExtendedFromKey = Symbol('tradk:extendedFrom');
 
-export function setExtendedFrom(extended: AnyTableClass, from: ExtendedFrom): void {
+export function setExtendedFrom(
+  extended: AnyTableClass,
+  from: ExtendedFrom,
+): void {
   Object.defineProperty(extended, ExtendedFromKey, { value: from });
 }
 
 /** Also for a subclass, which the app can make to add relations. */
-export function getExtendedFrom(model: AnyTableClass): ExtendedFrom | undefined {
+export function getExtendedFrom(
+  model: AnyTableClass,
+): ExtendedFrom | undefined {
   return (model as { [ExtendedFromKey]?: ExtendedFrom })[ExtendedFromKey];
 }

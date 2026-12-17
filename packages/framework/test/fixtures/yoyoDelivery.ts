@@ -5,7 +5,10 @@ import { definePlugin, extendAction } from '../../src/index.js';
 import { testMigrations } from './migrations.js';
 import shopCore, { type Shop } from './shop.js';
 
-export class OrderDelivery extends TableExtension(shopCore.tables.Orders, 'delivery') {
+export class OrderDelivery extends TableExtension(
+  shopCore.tables.Orders,
+  'delivery',
+) {
   zone = integer();
 }
 
@@ -15,7 +18,9 @@ const addZone = defineMigration({
   core: '0.0.0',
 
   up: (ctx) =>
-    ctx.coreTable('orders').addColumn({ name: 'zone', type: { kind: 'integer' } }),
+    ctx
+      .coreTable('orders')
+      .addColumn({ name: 'zone', type: { kind: 'integer' } }),
 });
 
 /** Another vendor's plugin, with the same name as the other one. */

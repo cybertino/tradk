@@ -51,14 +51,20 @@ describe('insert', () => {
 describe('values', () => {
   it('reads decimal as a number', async () => {
     const product = await insertProduct({ price: 12.34 });
-    const read = await db.query(Products).where((p) => eq(p.id, product.id)).first();
+    const read = await db
+      .query(Products)
+      .where((p) => eq(p.id, product.id))
+      .first();
 
     expect(read!.price).toBe(12.34);
   });
 
   it('keeps date as YYYY-MM-DD', async () => {
     const product = await insertProduct({ releasedOn: '2026-03-01' });
-    const read = await db.query(Products).where((p) => eq(p.id, product.id)).first();
+    const read = await db
+      .query(Products)
+      .where((p) => eq(p.id, product.id))
+      .first();
 
     expect(read!.releasedOn).toBe('2026-03-01');
   });
@@ -66,7 +72,10 @@ describe('values', () => {
   it('round-trips json, arrays included', async () => {
     const attributes = { colors: ['blue', 'red'], size: { cm: 10 } };
     const product = await insertProduct({ attributes });
-    const read = await db.query(Products).where((p) => eq(p.id, product.id)).first();
+    const read = await db
+      .query(Products)
+      .where((p) => eq(p.id, product.id))
+      .first();
 
     expect(read!.attributes).toEqual(attributes);
   });
@@ -94,7 +103,10 @@ describe('query', () => {
   it('joins another table', async () => {
     const product = await insertProduct({ name: 'Joined' });
 
-    await db.insert(Reviews).values({ productId: product.id, rating: 4 }).execute();
+    await db
+      .insert(Reviews)
+      .values({ productId: product.id, rating: 4 })
+      .execute();
 
     const rows = await db
       .query(Reviews)
@@ -133,14 +145,20 @@ describe('delete', () => {
       .returning((p) => ({ name: p.name, price: p.price }));
 
     expect(deleted).toEqual([{ name: 'Deleted', price: 9.5 }]);
-    expect(await db.query(Products).where((p) => eq(p.id, product.id))).toEqual([]);
-    expect(await db.query(Products).where((p) => eq(p.id, other.id))).toHaveLength(1);
+    expect(await db.query(Products).where((p) => eq(p.id, product.id))).toEqual(
+      [],
+    );
+    expect(
+      await db.query(Products).where((p) => eq(p.id, other.id)),
+    ).toHaveLength(1);
   });
 
   it('resolves to nothing without returning()', async () => {
     const product = await insertProduct();
 
-    expect(await db.delete(Products).where((p) => eq(p.id, product.id))).toBeUndefined();
+    expect(
+      await db.delete(Products).where((p) => eq(p.id, product.id)),
+    ).toBeUndefined();
   });
 
   it("can't run without a condition", () => {
@@ -161,7 +179,10 @@ describe('transaction', () => {
       }),
     ).rejects.toThrow('stop');
 
-    const rows = await db.query(Products).where((p) => eq(p.name, name)).execute();
+    const rows = await db
+      .query(Products)
+      .where((p) => eq(p.name, name))
+      .execute();
 
     expect(rows).toEqual([]);
   });
@@ -173,7 +194,10 @@ describe('transaction', () => {
       await tx.insert(Products).values({ name, price: 1 }).execute();
     });
 
-    const rows = await db.query(Products).where((p) => eq(p.name, name)).execute();
+    const rows = await db
+      .query(Products)
+      .where((p) => eq(p.name, name))
+      .execute();
 
     expect(rows).toHaveLength(1);
   });

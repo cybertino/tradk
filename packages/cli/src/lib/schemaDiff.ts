@@ -63,14 +63,23 @@ export function diffSchemas(
 }
 
 /** Steps 2–6, on a schema whose renames are already applied. */
-function diffRenamed(current: Schema, desired: Schema): { changes: SchemaChange[]; notes: string[] } {
-  const removed = [...current.values()].filter((table) => !desired.has(table.name));
-  const added = [...desired.values()].filter((table) => !current.has(table.name));
+function diffRenamed(
+  current: Schema,
+  desired: Schema,
+): { changes: SchemaChange[]; notes: string[] } {
+  const removed = [...current.values()].filter(
+    (table) => !desired.has(table.name),
+  );
+  const added = [...desired.values()].filter(
+    (table) => !current.has(table.name),
+  );
   const kept = keptTables(current, desired);
   const notes: string[] = [];
 
   const changes = [
-    ...removed.flatMap((table) => dropNamedChanges(droppedTable(table), OWN_DROP_ORDER)),
+    ...removed.flatMap((table) =>
+      dropNamedChanges(droppedTable(table), OWN_DROP_ORDER),
+    ),
     ...kept.flatMap((pair) => dropNamedChanges(pair, DROP_ORDER)),
     ...kept.flatMap(dropPrimaryKeyChanges),
     ...removed.map(dropTableChange),
@@ -78,7 +87,9 @@ function diffRenamed(current: Schema, desired: Schema): { changes: SchemaChange[
     ...kept.flatMap((pair) => columnChanges(pair, notes)),
     ...kept.flatMap(dropColumnChanges),
     ...kept.flatMap(addPrimaryKeyChanges),
-    ...added.flatMap((table) => addNamedChanges(createdTable(table), OWN_ADD_ORDER)),
+    ...added.flatMap((table) =>
+      addNamedChanges(createdTable(table), OWN_ADD_ORDER),
+    ),
     ...kept.flatMap((pair) => addNamedChanges(pair, ADD_ORDER)),
   ];
 
@@ -93,7 +104,12 @@ function diffRenamed(current: Schema, desired: Schema): { changes: SchemaChange[
 type RenameChange = SchemaChange & { operation: MigrationOperation };
 
 /** Renames tables, columns, then constraints and indexes in `schema`, and returns the changes. */
-function renameStep(db: DbLibrary, schema: Schema, desired: Schema, renames: Renames): SchemaChange[] {
+function renameStep(
+  db: DbLibrary,
+  schema: Schema,
+  desired: Schema,
+  renames: Renames,
+): SchemaChange[] {
   const apply = (change: RenameChange): SchemaChange => {
     db.applyOperation(schema, change.operation);
 
@@ -102,16 +118,23 @@ function renameStep(db: DbLibrary, schema: Schema, desired: Schema, renames: Ren
     return rest;
   };
 
-  const tables = renames.tables.map((rename) => apply(renameTableChange(rename)));
+  const tables = renames.tables.map((rename) =>
+    apply(renameTableChange(rename)),
+  );
   const columns = renames.columns.map((rename) =>
     apply(renameColumnChange(schema.get(rename.table)!, rename)),
   );
-  const constraints = keptTables(schema, desired).flatMap(constraintRenames).map(apply);
+  const constraints = keptTables(schema, desired)
+    .flatMap(constraintRenames)
+    .map(apply);
 
   return [...tables, ...columns, ...constraints];
 }
 
-function renameTableChange({ from, to }: Renames['tables'][number]): RenameChange {
+function renameTableChange({
+  from,
+  to,
+}: Renames['tables'][number]): RenameChange {
   return {
     description: `${to}: rename table from ${from}`,
     up: call('renameTable', from, to),
@@ -141,7 +164,8 @@ function renameColumnChange(
  * after `customers` is renamed to `clients`): renamed, not dropped and added.
  */
 function constraintRenames({ from, to }: TablePair): RenameChange[] {
-  const keys = (table: SchemaTable) => (table.primaryKey ? [table.primaryKey] : []);
+  const keys = (table: SchemaTable) =>
+    table.primaryKey ? [table.primaryKey] : [];
 
   return [
     ...namedRenames(to, keys(from), keys(to), 'renameConstraint'),
@@ -159,12 +183,15 @@ function namedRenames(
 ): RenameChange[] {
   const renames: RenameChange[] = [];
   const ref = tableRef(table);
-  const named = (list: MigrationConstraint[], name: string) => list.some((item) => item.name === name);
+  const named = (list: MigrationConstraint[], name: string) =>
+    list.some((item) => item.name === name);
 
   for (const item of before) {
     if (named(after, item.name)) continue;
 
-    const match = after.find((other) => !named(before, other.name) && sameExceptName(item, other));
+    const match = after.find(
+      (other) => !named(before, other.name) && sameExceptName(item, other),
+    );
 
     if (!match) continue;
 
@@ -172,14 +199,22 @@ function namedRenames(
       description: `${table.name}: rename ${kind === 'renameIndex' ? 'index' : 'constraint'} ${item.name} to ${match.name}`,
       up: call(kind, ref, item.name, match.name),
       down: call(kind, ref, match.name, item.name),
-      operation: { kind, table: ref, from: item.name, to: match.name } as MigrationOperation,
+      operation: {
+        kind,
+        table: ref,
+        from: item.name,
+        to: match.name,
+      } as MigrationOperation,
     });
   }
 
   return renames;
 }
 
-function sameExceptName(a: MigrationConstraint, b: MigrationConstraint): boolean {
+function sameExceptName(
+  a: MigrationConstraint,
+  b: MigrationConstraint,
+): boolean {
   return same({ ...a, name: undefined }, { ...b, name: undefined });
 }
 
@@ -254,7 +289,11 @@ function columnChanges(pair: TablePair, notes: string[]): SchemaChange[] {
   return changes;
 }
 
-function addColumnChange(table: SchemaTable, column: MigrationColumn, notes: string[]): SchemaChange {
+function addColumnChange(
+  table: SchemaTable,
+  column: MigrationColumn,
+  notes: string[],
+): SchemaChange {
   if (column.notNull && column.default === undefined) {
     notes.push(
       `${table.name}.${column.name} is added as not null without a default: this fails if ` +
@@ -287,7 +326,9 @@ function alterColumnChange(
 ): SchemaChange {
   const up = columnDifference(before, after);
   const down = columnDifference(after, before);
-  const what = Object.keys(up).map((key) => (key === 'dropDefault' ? 'default' : key));
+  const what = Object.keys(up).map((key) =>
+    key === 'dropDefault' ? 'default' : key,
+  );
 
   return {
     description: `${table.name}: alter column ${after.name} (${[...new Set(what)].join(', ')})`,
@@ -298,12 +339,16 @@ function alterColumnChange(
 }
 
 /** What `alterColumn()` has to change to turn `from` into `to`. */
-function columnDifference(from: MigrationColumn, to: MigrationColumn): MigrationColumnChanges {
+function columnDifference(
+  from: MigrationColumn,
+  to: MigrationColumn,
+): MigrationColumnChanges {
   const changes: MigrationColumnChanges = {};
 
   if (!same(from.type, to.type)) changes.type = to.type;
 
-  if (Boolean(from.notNull) !== Boolean(to.notNull)) changes.notNull = Boolean(to.notNull);
+  if (Boolean(from.notNull) !== Boolean(to.notNull))
+    changes.notNull = Boolean(to.notNull);
 
   if (from.default === to.default) return changes;
 
@@ -316,7 +361,10 @@ function columnDifference(from: MigrationColumn, to: MigrationColumn): Migration
   return changes;
 }
 
-function findColumn(table: SchemaTable, name: string): MigrationColumn | undefined {
+function findColumn(
+  table: SchemaTable,
+  name: string,
+): MigrationColumn | undefined {
   return table.columns.find((column) => column.name === name);
 }
 
@@ -357,7 +405,11 @@ function addPrimaryKeyChanges({ from, to }: TablePair): SchemaChange[] {
 const NAMED: Record<NamedList, { what: string; add: string; drop: string }> = {
   unique: { what: 'unique', add: 'addUnique', drop: 'dropUnique' },
   indexes: { what: 'index', add: 'createIndex', drop: 'dropIndex' },
-  foreignKeys: { what: 'foreign key', add: 'addForeignKey', drop: 'dropForeignKey' },
+  foreignKeys: {
+    what: 'foreign key',
+    add: 'addForeignKey',
+    drop: 'dropForeignKey',
+  },
 };
 
 /** Foreign keys first: they can depend on the indexes and constraints dropped after them. */
@@ -371,7 +423,10 @@ const OWN_DROP_ORDER: NamedList[] = ['foreignKeys', 'indexes'];
 const OWN_ADD_ORDER: NamedList[] = ['indexes', 'foreignKeys'];
 
 /** What goes away, or changes (dropped here and added again later). */
-function dropNamedChanges({ from, to }: TablePair, lists: NamedList[]): SchemaChange[] {
+function dropNamedChanges(
+  { from, to }: TablePair,
+  lists: NamedList[],
+): SchemaChange[] {
   return lists.flatMap((list) =>
     from[list]
       .filter((item) => !same(item, findNamed(to[list], item.name)))
@@ -388,7 +443,10 @@ function dropNamedChanges({ from, to }: TablePair, lists: NamedList[]): SchemaCh
 }
 
 /** What's new, or changed (dropped earlier). */
-function addNamedChanges({ from, to }: TablePair, lists: NamedList[]): SchemaChange[] {
+function addNamedChanges(
+  { from, to }: TablePair,
+  lists: NamedList[],
+): SchemaChange[] {
   return lists.flatMap((list) =>
     to[list]
       .filter((item) => !same(item, findNamed(from[list], item.name)))
@@ -404,7 +462,10 @@ function addNamedChanges({ from, to }: TablePair, lists: NamedList[]): SchemaCha
   );
 }
 
-function findNamed<T extends MigrationConstraint>(list: T[], name: string): T | undefined {
+function findNamed<T extends MigrationConstraint>(
+  list: T[],
+  name: string,
+): T | undefined {
   return list.find((item) => item.name === name);
 }
 
@@ -421,7 +482,11 @@ function tableRef(table: SchemaTable): MigrationTableRef {
  * `await ctx.method('table', arg, ...);`, or for a table of the core
  * `await ctx.coreTable('table').method(arg, ...);`
  */
-function call(method: string, table: MigrationTableRef, ...args: unknown[]): string {
+function call(
+  method: string,
+  table: MigrationTableRef,
+  ...args: unknown[]
+): string {
   if (typeof table === 'string') {
     return `await ctx.${method}(${literals([table, ...args])});`;
   }
@@ -439,11 +504,15 @@ function same(a: unknown, b: unknown): boolean {
 }
 
 function canonical(value: unknown): string {
-  return JSON.stringify(value, (_, item: unknown) => {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+  return (
+    JSON.stringify(value, (_, item: unknown) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
 
-    const entries = Object.entries(item).sort(([a], [b]) => a.localeCompare(b));
+      const entries = Object.entries(item).sort(([a], [b]) =>
+        a.localeCompare(b),
+      );
 
-    return Object.fromEntries(entries);
-  }) ?? 'undefined';
+      return Object.fromEntries(entries);
+    }) ?? 'undefined'
+  );
 }

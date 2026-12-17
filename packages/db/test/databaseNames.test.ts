@@ -21,12 +21,9 @@ describe('database names', () => {
   });
 
   it('keep abbreviations and digits together', () => {
-    expect(['id', 'imageURLSmall', 'addressLine1', 'already_snake'].map(snakeCase)).toEqual([
-      'id',
-      'image_url_small',
-      'address_line1',
-      'already_snake',
-    ]);
+    expect(
+      ['id', 'imageURLSmall', 'addressLine1', 'already_snake'].map(snakeCase),
+    ).toEqual(['id', 'image_url_small', 'address_line1', 'already_snake']);
   });
 
   it('of tables must be in snake_case', () => {
@@ -38,7 +35,9 @@ describe('database names', () => {
       id = uuid();
     }
 
-    expect(() => OrderItems.table).toThrow('"orderItems" must be in snake_case. Use "order_items".');
+    expect(() => OrderItems.table).toThrow(
+      '"orderItems" must be in snake_case. Use "order_items".',
+    );
     expect(() => OrderLines.table).toThrow('Use "order_lines".');
   });
 
@@ -60,8 +59,12 @@ describe('database names', () => {
 
 describe('names of an extension', () => {
   it('start with its prefix', () => {
-    expect(extensionColumnName('yoyoRev', 'similarId')).toBe('yoyo_rev_similar_id');
-    expect(extensionConstraintName('rev', 'products_similar_id_fkey')).toBe('rev_products_similar_id_fkey');
+    expect(extensionColumnName('yoyoRev', 'similarId')).toBe(
+      'yoyo_rev_similar_id',
+    );
+    expect(extensionConstraintName('rev', 'products_similar_id_fkey')).toBe(
+      'rev_products_similar_id_fkey',
+    );
   });
 
   it('are shortened to what the database accepts, without colliding', () => {

@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { ListOrdersQuery } from '../src/index.js';
-import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
+import {
+  createTestShop,
+  unknownId,
+  type TestShop,
+} from './helpers/testShop.js';
 
 let shop: TestShop;
 
@@ -17,12 +21,17 @@ describe('customers', () => {
   beforeAll(async () => {
     await shop.run(async (actions) => {
       await actions.createCustomer({ name: 'Ada', email: 'ada@example.com' });
-      await actions.createCustomer({ name: '100% Bob', email: 'bob@example.com' });
+      await actions.createCustomer({
+        name: '100% Bob',
+        email: 'bob@example.com',
+      });
     });
   });
 
   const names = async (search?: string) =>
-    (await shop.run((actions) => actions.listCustomers({ search }))).customers.map(({ name }) => name);
+    (
+      await shop.run((actions) => actions.listCustomers({ search }))
+    ).customers.map(({ name }) => name);
 
   it('are listed the newest first, and found by name or email', async () => {
     expect(await names()).toEqual(['100% Bob', 'Ada']);
@@ -34,10 +43,16 @@ describe('customers', () => {
   });
 
   it("are given by id, or the code that there's none", async () => {
-    const [ada] = (await shop.run((actions) => actions.listCustomers({ search: 'ada' }))).customers;
+    const [ada] = (
+      await shop.run((actions) => actions.listCustomers({ search: 'ada' }))
+    ).customers;
 
-    expect(await shop.run((actions) => actions.getCustomer(ada!.id))).toMatchObject({ name: 'Ada' });
-    await expect(shop.run((actions) => actions.getCustomer(unknownId))).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(
+      await shop.run((actions) => actions.getCustomer(ada!.id)),
+    ).toMatchObject({ name: 'Ada' });
+    await expect(
+      shop.run((actions) => actions.getCustomer(unknownId)),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
 
@@ -46,21 +61,40 @@ describe('products', () => {
 
   beforeAll(async () => {
     await shop.run(async (actions) => {
-      colorId = (await actions.createFacet({ code: 'color', name: 'Color' })).id;
+      colorId = (await actions.createFacet({ code: 'color', name: 'Color' }))
+        .id;
 
-      const red = await actions.createFacetValue({ facetId: colorId, code: 'red', name: 'Red' });
+      const red = await actions.createFacetValue({
+        facetId: colorId,
+        code: 'red',
+        name: 'Red',
+      });
 
-      await actions.createFacetValue({ facetId: colorId, code: 'blue', name: 'Blue' });
+      await actions.createFacetValue({
+        facetId: colorId,
+        code: 'blue',
+        name: 'Blue',
+      });
 
       await actions.createProduct({
         name: 'Shirt',
         slug: 'shirt',
         optionFacetIds: [colorId],
-        variants: [{ sku: 'SH-RED', price: 1999, stock: 5, optionValueIds: [red.id] }],
+        variants: [
+          { sku: 'SH-RED', price: 1999, stock: 5, optionValueIds: [red.id] },
+        ],
       });
 
-      await actions.createProduct({ name: 'Mug', slug: 'mug', variants: [{ sku: 'MUG-1', price: 500 }] });
-      await actions.createProduct({ name: 'Poster', slug: 'poster', variants: [{ sku: 'POSTER', price: 500, stock: 0 }] });
+      await actions.createProduct({
+        name: 'Mug',
+        slug: 'mug',
+        variants: [{ sku: 'MUG-1', price: 500 }],
+      });
+      await actions.createProduct({
+        name: 'Poster',
+        slug: 'poster',
+        variants: [{ sku: 'POSTER', price: 500, stock: 0 }],
+      });
 
       await actions.createProduct({
         name: 'Secret',
@@ -72,7 +106,9 @@ describe('products', () => {
   });
 
   const names = async (search?: string) =>
-    (await shop.run((actions) => actions.listProducts({ search }))).products.map(({ name }) => name);
+    (
+      await shop.run((actions) => actions.listProducts({ search }))
+    ).products.map(({ name }) => name);
 
   it('are listed the newest first, also those not shown, and found by name or SKU', async () => {
     expect(await names()).toEqual(['Secret', 'Poster', 'Mug', 'Shirt']);
@@ -82,20 +118,37 @@ describe('products', () => {
   });
 
   it('are given with their variants, options and all their values', async () => {
-    const [listed] = (await shop.run((actions) => actions.listProducts({ search: 'shirt' }))).products;
+    const [listed] = (
+      await shop.run((actions) => actions.listProducts({ search: 'shirt' }))
+    ).products;
     const product = await shop.run((actions) => actions.getProduct(listed!.id));
 
     expect(product).toMatchObject({
       name: 'Shirt',
-      variants: [{ sku: 'SH-RED', price: 1999, stock: 5, optionValues: [{ name: 'Red' }] }],
-      options: [{ facet: { name: 'Color', values: [{ name: 'Red' }, { name: 'Blue' }] } }],
+      variants: [
+        {
+          sku: 'SH-RED',
+          price: 1999,
+          stock: 5,
+          optionValues: [{ name: 'Red' }],
+        },
+      ],
+      options: [
+        {
+          facet: { name: 'Color', values: [{ name: 'Red' }, { name: 'Blue' }] },
+        },
+      ],
     });
   });
 
   it('are in the catalog if shown, by name, with whether they can be bought', async () => {
-    const { products, hasMore } = await shop.run((actions) => actions.listCatalogProducts());
+    const { products, hasMore } = await shop.run((actions) =>
+      actions.listCatalogProducts(),
+    );
 
-    expect(products.map(({ slug, variants }) => [slug, variants[0]!.available])).toEqual([
+    expect(
+      products.map(({ slug, variants }) => [slug, variants[0]!.available]),
+    ).toEqual([
       ['mug', true],
       ['poster', false],
       ['shirt', true],
@@ -104,12 +157,19 @@ describe('products', () => {
   });
 
   it("aren't in the catalog if not shown", async () => {
-    const product = await shop.run((actions) => actions.getCatalogProduct('shirt'));
+    const product = await shop.run((actions) =>
+      actions.getCatalogProduct('shirt'),
+    );
 
-    expect(product).toMatchObject({ name: 'Shirt', options: [{ facet: { name: 'Color' } }] });
+    expect(product).toMatchObject({
+      name: 'Shirt',
+      options: [{ facet: { name: 'Color' } }],
+    });
     expect(product.variants[0]!.available).toBe(true);
 
-    await expect(shop.run((actions) => actions.getCatalogProduct('secret'))).rejects.toMatchObject({
+    await expect(
+      shop.run((actions) => actions.getCatalogProduct('secret')),
+    ).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
   });
@@ -117,7 +177,9 @@ describe('products', () => {
   it('have facets listed in their order, with their values', async () => {
     const facets = await shop.run((actions) => actions.listFacets());
 
-    expect(facets).toMatchObject([{ id: colorId, values: [{ name: 'Red' }, { name: 'Blue' }] }]);
+    expect(facets).toMatchObject([
+      { id: colorId, values: [{ name: 'Red' }, { name: 'Blue' }] },
+    ]);
   });
 });
 
@@ -126,7 +188,11 @@ describe('orders', () => {
 
   beforeAll(async () => {
     await shop.run(async (actions) => {
-      await actions.createProduct({ name: 'Cup', slug: 'cup', variants: [{ sku: 'CUP', price: 1250, stock: 100 }] });
+      await actions.createProduct({
+        name: 'Cup',
+        slug: 'cup',
+        variants: [{ sku: 'CUP', price: 1250, stock: 100 }],
+      });
 
       const [cup] = (await actions.listProducts({ search: 'CUP' })).products;
 
@@ -135,7 +201,10 @@ describe('orders', () => {
   });
 
   /** Orders two cups. */
-  function order(name: string, email: string): Promise<{ id: string; number: number }> {
+  function order(
+    name: string,
+    email: string,
+  ): Promise<{ id: string; number: number }> {
     return shop.run(async (actions) => {
       const { id: cartId } = await actions.createCart({});
 
@@ -157,7 +226,9 @@ describe('orders', () => {
   }
 
   const numbers = async (query: ListOrdersQuery) =>
-    (await shop.run((actions) => actions.listOrders(query))).orders.map(({ number }) => number);
+    (await shop.run((actions) => actions.listOrders(query))).orders.map(
+      ({ number }) => number,
+    );
 
   it('are given with who ordered, what and for how much', async () => {
     const { id, number } = await order('Ada', 'ada@example.com');
@@ -174,22 +245,36 @@ describe('orders', () => {
       currency: 'EUR',
       total: 3000,
       items: [
-        { kind: 'product', name: 'Cup', sku: 'CUP', unitPrice: 1250, quantity: 2, total: 2500 },
+        {
+          kind: 'product',
+          name: 'Cup',
+          sku: 'CUP',
+          unitPrice: 1250,
+          quantity: 2,
+          total: 2500,
+        },
         { kind: 'shipping', name: 'Courier', total: 500 },
       ],
     });
     expect(found.createdAt).toBeInstanceOf(Date);
 
-    await expect(shop.run((actions) => actions.getOrder(unknownId))).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      shop.run((actions) => actions.getOrder(unknownId)),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('are listed the newest first, and found by number, name and email', async () => {
     const first = await order('Bob', 'bob@example.com');
     const second = await order('Bobby', 'b@example.org');
 
-    expect(await numbers({ search: 'bob' })).toEqual([second.number, first.number]);
+    expect(await numbers({ search: 'bob' })).toEqual([
+      second.number,
+      first.number,
+    ]);
     expect(await numbers({ search: 'EXAMPLE.ORG' })).toEqual([second.number]);
-    expect(await numbers({ search: `#${first.number}` })).toEqual([first.number]);
+    expect(await numbers({ search: `#${first.number}` })).toEqual([
+      first.number,
+    ]);
     expect(await numbers({ search: '99999999999' })).toEqual([]);
     expect(await numbers({ search: 'nobody' })).toEqual([]);
   });
@@ -199,7 +284,9 @@ describe('orders', () => {
 
     await shop.run((actions) => actions.completeOrder(id));
 
-    expect(await numbers({ search: 'cleo', status: 'completed' })).toEqual([number]);
+    expect(await numbers({ search: 'cleo', status: 'completed' })).toEqual([
+      number,
+    ]);
     expect(await numbers({ search: 'cleo', status: 'open' })).toEqual([]);
   });
 
@@ -208,8 +295,12 @@ describe('orders', () => {
       await order('Dan', 'dan@example.com');
     }
 
-    const first = await shop.run((actions) => actions.listOrders({ search: 'dan' }));
-    const second = await shop.run((actions) => actions.listOrders({ search: 'dan', page: 2 }));
+    const first = await shop.run((actions) =>
+      actions.listOrders({ search: 'dan' }),
+    );
+    const second = await shop.run((actions) =>
+      actions.listOrders({ search: 'dan', page: 2 }),
+    );
 
     expect([first.orders.length, first.hasMore]).toEqual([20, true]);
     expect([second.orders.length, second.hasMore]).toEqual([1, false]);

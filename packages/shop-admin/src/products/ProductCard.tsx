@@ -12,7 +12,11 @@ export function DefaultProductCard({ product }: { product: Product }) {
     <div className="tradk-card">
       <div>
         <Link to={`/products/${product.id}`}>{product.name}</Link>
-        <small>{variants.length === 1 ? variants[0]!.sku : `${variants.length} variants`}</small>
+        <small>
+          {variants.length === 1
+            ? variants[0]!.sku
+            : `${variants.length} variants`}
+        </small>
       </div>
 
       {!product.active && <span className="tradk-muted">Hidden</span>}
@@ -23,7 +27,9 @@ export function DefaultProductCard({ product }: { product: Product }) {
 
 function priceRange({ variants }: Product): string {
   const prices = variants.map(({ price }) => price);
-  const [lowest, highest] = [Math.min(...prices), Math.max(...prices)].map(formatMoney);
+  const [lowest, highest] = [Math.min(...prices), Math.max(...prices)].map(
+    formatMoney,
+  );
 
   return lowest === highest ? lowest! : `${lowest} – ${highest}`;
 }

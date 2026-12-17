@@ -6,6 +6,8 @@ export const adminRoutes = {
   // The plugins' fields, by the keys they have in `server/tradk.ts`
   ...shopAdminRoutes({
     Customer: { loyalty: z.object({ points: z.int() }) },
-    CustomerChanges: { loyalty: z.object({ points: z.int().nonnegative() }).optional() },
+    CustomerChanges: {
+      loyalty: z.object({ points: z.int().nonnegative() }).optional(),
+    },
   }),
 };

@@ -2,7 +2,11 @@ import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { Customers } from '../src/index.js';
-import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
+import {
+  createTestShop,
+  unknownId,
+  type TestShop,
+} from './helpers/testShop.js';
 
 let shop: TestShop;
 
@@ -23,13 +27,23 @@ async function readCustomer(id: string) {
 
 describe('customers', () => {
   it('are created and changed', async () => {
-    const { id } = await shop.run((actions) => actions.createCustomer({ name: 'Ada', email: ' Ada@Example.com ' }));
+    const { id } = await shop.run((actions) =>
+      actions.createCustomer({ name: 'Ada', email: ' Ada@Example.com ' }),
+    );
 
-    expect(await readCustomer(id)).toMatchObject({ name: 'Ada', email: 'ada@example.com', phone: null });
+    expect(await readCustomer(id)).toMatchObject({
+      name: 'Ada',
+      email: 'ada@example.com',
+      phone: null,
+    });
 
     await shop.run((actions) => actions.updateCustomer({ id, phone: '+100' }));
 
-    expect(await readCustomer(id)).toMatchObject({ name: 'Ada', email: 'ada@example.com', phone: '+100' });
+    expect(await readCustomer(id)).toMatchObject({
+      name: 'Ada',
+      email: 'ada@example.com',
+      phone: '+100',
+    });
 
     await shop.run((actions) => actions.updateCustomer({ id, email: null }));
 
@@ -45,21 +59,30 @@ describe('customers', () => {
   });
 
   it('can all have no email', async () => {
-    const empty = await shop.run((actions) => actions.createCustomer({ email: ' ' }));
+    const empty = await shop.run((actions) =>
+      actions.createCustomer({ email: ' ' }),
+    );
 
     await shop.run((actions) => actions.createCustomer({ email: '' }));
 
-    const customer = await shop.db.query(Customers).where((c) => eq(c.id, empty.id)).first();
+    const customer = await shop.db
+      .query(Customers)
+      .where((c) => eq(c.id, empty.id))
+      .first();
 
     expect(customer!.email).toBeNull();
   });
 
   it("can't share an email, whatever its case", async () => {
-    await shop.run((actions) => actions.createCustomer({ email: 'bob@example.com' }));
-
-    await expect(shop.run((actions) => actions.createCustomer({ email: 'BOB@example.com' }))).rejects.toThrow(
-      'the same email',
+    await shop.run((actions) =>
+      actions.createCustomer({ email: 'bob@example.com' }),
     );
+
+    await expect(
+      shop.run((actions) =>
+        actions.createCustomer({ email: 'BOB@example.com' }),
+      ),
+    ).rejects.toThrow('the same email');
   });
 
   it("don't need an email", async () => {
@@ -68,8 +91,10 @@ describe('customers', () => {
   });
 
   it('fail to change when unknown', async () => {
-    await expect(shop.run((actions) => actions.updateCustomer({ id: unknownId, name: 'X' }))).rejects.toThrow(
-      "doesn't exist",
-    );
+    await expect(
+      shop.run((actions) =>
+        actions.updateCustomer({ id: unknownId, name: 'X' }),
+      ),
+    ).rejects.toThrow("doesn't exist");
   });
 });

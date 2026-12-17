@@ -18,15 +18,15 @@ not tasks.
 - [ ] **Options for `many()` in `.with()`**: `where`, `limit`, and another
       `orderBy` than the relation's, per query (e.g. the 5 latest reviews).
 - [ ] **Self-referencing `many()` with an explicit join** isn't typed:
-      `children = many(() => Categories, (c) => ({ from: [this.id], to:
-      [c.parentId] }))` inside `Categories` makes the field `any` (TS7022,
+      `children = many(() => Categories, (c) => ({ from: [this.id], to: [c.parentId] }))`
+      inside `Categories` makes the field `any` (TS7022,
       the class is still being inferred). `.inverseOf('parent')` works. Same for
       `orderBy()`: there it has to be `.orderBy(this.sortOrder).inverseOf('parent')`.
 - [x] **Row locks**: `db.query(...).forUpdate()`.
 - [x] **`db.delete(source).where(...)`**, with `returning()` like insert/update.
 - [ ] **Join along a relation**: `db.query(Order).join((o) => o.customer)`,
       taking the join condition from the model instead of writing `on`.
-- [ ] **`rightJoin` / `fullJoin`** (they make the tables *before* them nullable).
+- [ ] **`rightJoin` / `fullJoin`** (they make the tables _before_ them nullable).
 - [ ] **Left join + nested `select` shape**: when there's no match, a nested
       object like `{ customer: { name } }` comes back as `{ name: null }`
       rather than `null`.
@@ -149,10 +149,11 @@ for its columns in the core's tables. `tradk migration generate`
 `version: null`) and an index; `defineMigration()` / `defineMigrations()` are in
 `@tradk/db`. `tradk version bump <major|minor|patch>` bumps the package
 version and stamps it on unreleased migrations (breaking ones need `major`).
-The `prepack` script runs `tradk migration diff && tradk migration
-unreleased`, which blocks publishing tables without a migration, or unreleased
-migrations. `generate` and `diff` replay the migrations (no database) and
-compare the result with the table classes. A plugin's migration has the version
+The `prepack` script runs
+`tradk migration diff && tradk migration unreleased`, which blocks publishing
+tables without a migration, or unreleased migrations. `generate` and `diff`
+replay the migrations (no database) and compare the result with the table
+classes. A plugin's migration has the version
 of the core it was written for in `core`, and runs right after the core's
 migrations of that version: later ones may rename or drop what it uses. Plugins
 don't depend on each other, so nothing else affects the order.
@@ -175,11 +176,12 @@ to run if it changed.
       column references (`products.id`) need another way to name the table.
       Maybe also a driver option (`usePostgres({ namespaces: 'prefix' })`)
       for a schema per tenant.
-Changing a plugin's key: change it in `createTradk()`, build, then `tradk plugin
-rename <old key> <new key>` (until then the runner refuses to run). Removing a
-plugin: remove it from `createTradk()`, build and deploy, then `tradk plugin
-remove <key>`, then uninstall the package. Both replay the plugin's applied
-migrations to know what it has, and run in one transaction. `remove` never
+
+Changing a plugin's key: change it in `createTradk()`, build, then
+`tradk plugin rename <old key> <new key>` (until then the runner refuses to run).
+Removing a plugin: remove it from `createTradk()`, build and deploy, then
+`tradk plugin remove <key>`, then uninstall the package. Both replay the
+plugin's applied migrations to know what it has, and run in one transaction. `remove` never
 cascades, so it fails if something else uses the plugin's tables or columns.
 
 - [ ] **Changing a core's name**: the runner only refuses and explains.
@@ -207,8 +209,8 @@ cascades, so it fails if something else uses the plugin's tables or columns.
       older than a plugin's migration needs, unreleased migrations in an
       installed package, two cores.)
 - [ ] **`tradk migration revert`**: CLI command calling
-      `revertMigrations()` (reverts the last batch), next to `tradk
-      migration apply` (same loading: `app` and the profile in `tradk.yaml`).
+      `revertMigrations()` (reverts the last batch), next to
+      `tradk migration apply` (same loading: `app` and the profile in `tradk.yaml`).
 - [ ] **`dropMigrations()` options**: it reverts all applied migrations of
       the given packages. Add "back to version" / single package.
 - [ ] **`version bump --commit`** (optional): commit package.json and the
@@ -225,8 +227,8 @@ It also exports its table classes and its actions' input types by name:
 TypeScript needs them to write the types of plugins and apps.
 
 An app takes its tables and actions out of `tradk` once, and imports them from
-there: `export const { Products } = tradk.tables;` in `src/tables.ts`, `export
-const { createProduct } = tradk.actions;` in `src/actions.ts`.
+there: `export const { Products } = tradk.tables;` in `src/tables.ts`,
+`export const { createProduct } = tradk.actions;` in `src/actions.ts`.
 
 A plugin is `definePlugin((core: Shop) => ({ ... }))`: its own tables and actions,
 and what it adds to the core's tables and actions. The core is its peer

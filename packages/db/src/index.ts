@@ -1,12 +1,20 @@
 export * from './columnSchema.js';
 export * from './columnTypes.js';
-export { ConstraintError, type ConstraintErrorKind } from './constraintError.js';
+export {
+  ConstraintError,
+  type ConstraintErrorKind,
+} from './constraintError.js';
 export * from './constraints.js';
 export * from './dbContext.js';
 export * from './dbDriver.js';
 export * from './dialect.js';
 export { bindNamespace, type QualifiedName } from './namespaces.js';
-export { now, randomUuid, type DbGenerated, type GeneratedValue } from './generatedDefaults.js';
+export {
+  now,
+  randomUuid,
+  type DbGenerated,
+  type GeneratedValue,
+} from './generatedDefaults.js';
 export { extensionColumnName, snakeCase } from './internal/databaseNames.js';
 export * from './migration.js';
 export * from './queryBuilders/deleteQuery.js';
@@ -29,6 +37,15 @@ export {
 } from './tableExtension.js';
 export * from './tableSchema.js';
 export * from './types.js';
-export type { MigrationOperation, MigrationTableRef } from './migrations/operations.js';
+export type {
+  MigrationOperation,
+  MigrationTableRef,
+} from './migrations/operations.js';
 export { replayPlugin } from './migrations/plugins.js';
-export { applyOperation, coreSchemaTable, replayMigrations, type Schema, type SchemaTable } from './migrations/schema.js';
+export {
+  applyOperation,
+  coreSchemaTable,
+  replayMigrations,
+  type Schema,
+  type SchemaTable,
+} from './migrations/schema.js';

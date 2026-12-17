@@ -25,7 +25,9 @@ export function checkDatabaseName(name: string, where: string): void {
     ? `Use "${suggestion}".`
     : 'It has to start with a letter and contain only lowercase letters, digits and _.';
 
-  throw new Error(`${where}: the database name "${name}" must be in snake_case. ${hint}`);
+  throw new Error(
+    `${where}: the database name "${name}" must be in snake_case. ${hint}`,
+  );
 }
 
 /** The closest valid name: `order-Items` → `order_items`. */

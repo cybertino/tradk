@@ -4,7 +4,8 @@ import { usePostgres } from '@tradk/postgres';
 import shop from '@tradk/shop';
 
 /** By default, in the Postgres for tests (`pnpm test:db`), which forgets everything when it stops. */
-export const databaseUrl = process.env.DATABASE_URL ?? 'postgres://tradk:tradk@localhost:5433/demo_shop';
+export const databaseUrl =
+  process.env.DATABASE_URL ?? 'postgres://tradk:tradk@localhost:5433/demo_shop';
 
 function create() {
   return createTradk({

@@ -6,7 +6,11 @@ const ListQuery = z.object({
   page: z.coerce.number<number>().int().positive().default(1),
 });
 
-const OptionValue = z.object({ id: z.uuid(), facetId: z.uuid(), name: z.string() });
+const OptionValue = z.object({
+  id: z.uuid(),
+  facetId: z.uuid(),
+  name: z.string(),
+});
 
 const productFields = {
   id: z.uuid(),
@@ -42,7 +46,9 @@ export const catalogRoutes = {
     method: 'get',
     path: '/products',
     query: ListQuery,
-    response: { 200: z.object({ products: z.array(Product), hasMore: z.boolean() }) },
+    response: {
+      200: z.object({ products: z.array(Product), hasMore: z.boolean() }),
+    },
   }),
 
   getProduct: defineRoute({

@@ -90,7 +90,9 @@ export function extensionsSchema(
     }
 
     const group = db.bindExtension(extension, extension.prefix);
-    const extended = db.extendedTableClass(extension.extendedTable, { [extension.prefix]: group });
+    const extended = db.extendedTableClass(extension.extendedTable, {
+      [extension.prefix]: group,
+    });
     const context = describeTable(db, extended.table, ownTables, coreTables);
     const added = extensionTable(db, context, extension.prefix);
 
@@ -112,7 +114,9 @@ function extensionTable(
   context: TableContext,
   prefix: string,
 ): SchemaTable {
-  const group: Record<string, AnyColumn> = db.getTableColumns(context.table)[prefix];
+  const group: Record<string, AnyColumn> = db.getTableColumns(context.table)[
+    prefix
+  ];
   const columns = Object.values(group);
 
   const config: TableConfig = {
@@ -120,7 +124,9 @@ function extensionTable(
     primaryKeys: [],
     indexes: [],
     uniqueConstraints: [],
-    foreignKeys: context.config.foreignKeys.filter((fk) => columns.includes(fk.columns[0]!)),
+    foreignKeys: context.config.foreignKeys.filter((fk) =>
+      columns.includes(fk.columns[0]!),
+    ),
   };
 
   const added = schemaTable(db, { ...context, columns, config });
@@ -129,9 +135,16 @@ function extensionTable(
 
   return {
     ...db.coreSchemaTable(context.name),
-    columns: added.columns.map((column) => ({ ...column, name: local(column.name) })),
-    unique: added.unique.map((unique) => localConstraint(context.name, unique, local, 'key')),
-    foreignKeys: added.foreignKeys.map((foreignKey) => localConstraint(context.name, foreignKey, local, 'fkey')),
+    columns: added.columns.map((column) => ({
+      ...column,
+      name: local(column.name),
+    })),
+    unique: added.unique.map((unique) =>
+      localConstraint(context.name, unique, local, 'key'),
+    ),
+    foreignKeys: added.foreignKeys.map((foreignKey) =>
+      localConstraint(context.name, foreignKey, local, 'fkey'),
+    ),
   };
 }
 
@@ -144,7 +157,11 @@ function localConstraint<T extends MigrationConstraint>(
 ): T {
   const columns = constraint.columns.map(local);
 
-  return { ...constraint, name: `${table}_${columns.join('_')}_${suffix}`, columns };
+  return {
+    ...constraint,
+    name: `${table}_${columns.join('_')}_${suffix}`,
+    columns,
+  };
 }
 
 function definedTables(db: DbLibrary, definition?: DefinedTables): AnyTable[] {
@@ -152,7 +169,11 @@ function definedTables(db: DbLibrary, definition?: DefinedTables): AnyTable[] {
 }
 
 /** Whether a foreign key's target is the core's; fails if it's neither that nor the package's own. */
-function isCoreTable(db: DbLibrary, { ownTables, coreTables }: TableContext, table: AnyTable): boolean {
+function isCoreTable(
+  db: DbLibrary,
+  { ownTables, coreTables }: TableContext,
+  table: AnyTable,
+): boolean {
   if (ownTables.includes(table)) return false;
 
   if (coreTables.includes(table)) return true;
@@ -211,7 +232,10 @@ function migrationColumn(
   context: TableContext,
   column: AnyColumn,
 ): MigrationColumn {
-  const definition: MigrationColumn = { name: column.name, type: column.config.type };
+  const definition: MigrationColumn = {
+    name: column.name,
+    type: column.config.type,
+  };
 
   if (column.config.notNull) definition.notNull = true;
 
@@ -225,7 +249,11 @@ function migrationColumn(
 }
 
 /** A literal, or a generated default (`randomUuid()`, `now()`) as `{ generate }`. */
-function migrationDefault(context: TableContext, column: AnyColumn, value: unknown): MigrationColumn['default'] {
+function migrationDefault(
+  context: TableContext,
+  column: AnyColumn,
+  value: unknown,
+): MigrationColumn['default'] {
   if (value === null || LITERAL_TYPES.includes(typeof value)) {
     return value as MigrationColumn['default'];
   }
@@ -252,12 +280,17 @@ function primaryKey(context: TableContext): MigrationConstraint | undefined {
 
   if (columns.length === 0) return undefined;
 
-  return { name: constraintName(context.name, [], 'pkey'), columns: names(columns) };
+  return {
+    name: constraintName(context.name, [], 'pkey'),
+    columns: names(columns),
+  };
 }
 
 /** Table-level `unique([...])`, and the columns marked `.unique()`. */
 function uniqueConstraints(context: TableContext): MigrationConstraint[] {
-  const tableLevel = context.config.uniqueConstraints.map((u) => names(u.columns));
+  const tableLevel = context.config.uniqueConstraints.map((u) =>
+    names(u.columns),
+  );
   const columnLevel = context.columns
     .filter((column) => column.config.unique)
     .map((column) => [column.name]);
@@ -271,7 +304,11 @@ function uniqueConstraints(context: TableContext): MigrationConstraint[] {
 function indexes(context: TableContext): MigrationIndex[] {
   return context.config.indexes.map((index) => {
     const columns = names(index.columns);
-    const name = constraintName(context.name, columns, index.isUnique ? 'key' : 'idx');
+    const name = constraintName(
+      context.name,
+      columns,
+      index.isUnique ? 'key' : 'idx',
+    );
 
     return { name, columns, unique: index.isUnique || undefined };
   });
@@ -285,7 +322,10 @@ interface ForeignKeySource {
   onUpdate?: ReferenceAction;
 }
 
-function foreignKeys(db: DbLibrary, context: TableContext): MigrationForeignKey[] {
+function foreignKeys(
+  db: DbLibrary,
+  context: TableContext,
+): MigrationForeignKey[] {
   const definitions: MigrationForeignKey[] = [];
 
   for (const source of foreignKeySources(context)) {
@@ -318,7 +358,10 @@ function foreignKeyDefinition(
 
   const columns = names(source.columns);
   const core = isCoreTable(db, context, targetTable);
-  const references = { table: db.getTableName(targetTable), columns: names(source.target) };
+  const references = {
+    table: db.getTableName(targetTable),
+    columns: names(source.target),
+  };
 
   return {
     name: constraintName(context.name, columns, 'fkey'),

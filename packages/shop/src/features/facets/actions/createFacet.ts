@@ -1,4 +1,3 @@
-
 import { defineAction } from '@tradk/framework';
 
 import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
@@ -13,7 +12,8 @@ export interface NewFacet {
 }
 
 export const createFacet = defineAction(async ({ db }, params: NewFacet) => {
-  const sortOrder = params.sortOrder ?? (await nextSortOrder({ table: Facets }));
+  const sortOrder =
+    params.sortOrder ?? (await nextSortOrder({ table: Facets }));
 
   const [facet] = await db
     .insert(Facets)

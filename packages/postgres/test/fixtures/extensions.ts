@@ -24,16 +24,21 @@ export class ProductRatings extends TableExtension(Products, 'ratings') {
 /** The `ratings` package's own table, with relations to products as that package sees them. */
 export class Votes extends Table('votes') {
   id = uuid().primaryKey().default(randomUuid());
-  productId = uuid().notNull().references(() => Products, { onDelete: 'cascade' });
+  productId = uuid()
+    .notNull()
+    .references(() => Products, { onDelete: 'cascade' });
   stars = integer().notNull();
 
   product = one(() => ProductRatings, this.productId);
 
   /** An explicit join on a column of the extension. */
-  productsWithAverage = many(() => ProductRatings, (products) => ({
-    from: [this.stars],
-    to: [products.ratings.average],
-  }));
+  productsWithAverage = many(
+    () => ProductRatings,
+    (products) => ({
+      from: [this.stars],
+      to: [products.ratings.average],
+    }),
+  );
 }
 
 /** The `sorting` package's: the same table, extended by another package. */
@@ -61,7 +66,12 @@ const createVotes = defineMigration({
   async up(ctx) {
     await ctx.createTable('votes', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'product_id', type: { kind: 'uuid' }, notNull: true },
         { name: 'stars', type: { kind: 'integer' }, notNull: true },
       ],
@@ -111,9 +121,13 @@ const addSorting = defineMigration({
   core: '0.0.0',
 
   async up(ctx) {
-    await ctx.coreTable('products').addColumn({ name: 'order', type: { kind: 'integer' } });
+    await ctx
+      .coreTable('products')
+      .addColumn({ name: 'order', type: { kind: 'integer' } });
 
-    await ctx.coreTable('products').addColumn({ name: 'group_id', type: { kind: 'uuid' } });
+    await ctx
+      .coreTable('products')
+      .addColumn({ name: 'group_id', type: { kind: 'uuid' } });
 
     await ctx.coreTable('products').addForeignKey({
       name: 'group_id_fkey',

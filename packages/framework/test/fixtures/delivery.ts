@@ -1,4 +1,12 @@
-import { date, defineMigration, eq, randomUuid, Table, TableExtension, uuid } from '@tradk/db';
+import {
+  date,
+  defineMigration,
+  eq,
+  randomUuid,
+  Table,
+  TableExtension,
+  uuid,
+} from '@tradk/db';
 import { z } from 'zod';
 
 import { defineAction, definePlugin, extendAction } from '../../src/index.js';
@@ -7,10 +15,15 @@ import shopCore, { type Shop } from './shop.js';
 
 export class Shipments extends Table('shipments') {
   id = uuid().primaryKey().default(randomUuid());
-  orderId = uuid().notNull().references(() => shopCore.tables.Orders);
+  orderId = uuid()
+    .notNull()
+    .references(() => shopCore.tables.Orders);
 }
 
-export class OrderDelivery extends TableExtension(shopCore.tables.Orders, 'delivery') {
+export class OrderDelivery extends TableExtension(
+  shopCore.tables.Orders,
+  'delivery',
+) {
   deliveryDate = date();
 }
 
@@ -26,7 +39,12 @@ const createTables = defineMigration({
   async up(ctx) {
     await ctx.createTable('shipments', {
       columns: [
-        { name: 'id', type: { kind: 'uuid' }, notNull: true, default: { generate: 'uuid' } },
+        {
+          name: 'id',
+          type: { kind: 'uuid' },
+          notNull: true,
+          default: { generate: 'uuid' },
+        },
         { name: 'order_id', type: { kind: 'uuid' }, notNull: true },
       ],
       primaryKey: { name: 'shipments_pkey', columns: ['id'] },
@@ -65,7 +83,10 @@ export default definePlugin((core: Shop) => ({
         },
 
         after: async ({ db }, { result, data }) => {
-          const [shipment] = await db.insert(Shipments).values({ orderId: result.id }).returning();
+          const [shipment] = await db
+            .insert(Shipments)
+            .values({ orderId: result.id })
+            .returning();
 
           if (data) {
             await db

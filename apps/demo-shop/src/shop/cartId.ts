@@ -28,13 +28,18 @@ async function ensureCartId(): Promise<string> {
 
 /** Adds a variant to the guest's cart. Starts a new cart if the old one is ordered or deleted. */
 export async function addToCart(variantId: string): Promise<void> {
-  const [, error] = await shopClient.addCartItem({ params: { id: await ensureCartId() }, body: { variantId } });
+  const [, error] = await shopClient.addCartItem({
+    params: { id: await ensureCartId() },
+    body: { variantId },
+  });
 
   if (!error) {
     return;
   }
 
-  const cartIsGone = error.code === 'CART_ORDERED' || (error.code === 'NOT_FOUND' && (await isCartGone()));
+  const cartIsGone =
+    error.code === 'CART_ORDERED' ||
+    (error.code === 'NOT_FOUND' && (await isCartGone()));
 
   if (!cartIsGone) {
     throw error;
@@ -42,12 +47,19 @@ export async function addToCart(variantId: string): Promise<void> {
 
   forgetCart();
 
-  await dataOf(shopClient.addCartItem({ params: { id: await ensureCartId() }, body: { variantId } }));
+  await dataOf(
+    shopClient.addCartItem({
+      params: { id: await ensureCartId() },
+      body: { variantId },
+    }),
+  );
 }
 
 /** `NOT_FOUND` can also be about the variant. */
 async function isCartGone(): Promise<boolean> {
-  const [, error] = await shopClient.getCart({ params: { id: await ensureCartId() } });
+  const [, error] = await shopClient.getCart({
+    params: { id: await ensureCartId() },
+  });
 
   return error?.code === 'NOT_FOUND';
 }

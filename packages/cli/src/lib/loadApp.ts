@@ -10,11 +10,16 @@ import { CONFIG_FILE } from './cliConfig.js';
  * `tradk.yaml`) is the built file that exports it as `tradk`. The app isn't
  * started, and its database isn't used.
  */
-export async function loadAppMigrations(appDir: string, app: string): Promise<PackageMigrations[]> {
+export async function loadAppMigrations(
+  appDir: string,
+  app: string,
+): Promise<PackageMigrations[]> {
   const file = resolve(appDir, app);
 
   if (!existsSync(file)) {
-    throw new Error(`The app isn't built: ${file} (\`app\` in ${CONFIG_FILE}) doesn't exist. Build it first.`);
+    throw new Error(
+      `The app isn't built: ${file} (\`app\` in ${CONFIG_FILE}) doesn't exist. Build it first.`,
+    );
   }
 
   const { tradk } = (await import(pathToFileURL(file).href)) as {
@@ -22,7 +27,9 @@ export async function loadAppMigrations(appDir: string, app: string): Promise<Pa
   };
 
   if (typeof tradk?.migrations !== 'function') {
-    throw new Error(`${file} (\`app\` in ${CONFIG_FILE}) has to export \`const tradk = createTradk(...)\`.`);
+    throw new Error(
+      `${file} (\`app\` in ${CONFIG_FILE}) has to export \`const tradk = createTradk(...)\`.`,
+    );
   }
 
   return tradk.migrations();

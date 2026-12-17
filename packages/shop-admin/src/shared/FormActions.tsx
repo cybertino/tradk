@@ -10,7 +10,12 @@ interface FormActionsProps {
   children?: ReactNode;
 }
 
-export function FormActions({ submit, disabled, error, children }: FormActionsProps) {
+export function FormActions({
+  submit,
+  disabled,
+  error,
+  children,
+}: FormActionsProps) {
   return (
     <div className="tradk-actions">
       <Button intent="primary" submit disabled={disabled}>

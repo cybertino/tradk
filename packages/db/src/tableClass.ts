@@ -19,9 +19,21 @@ import {
   type BoundColumns,
   type DefinedTable,
 } from './tableSchema.js';
-import { extensionTable, getExtendedFrom, isTableExtension } from './internal/extensionTables.js';
-import type { AnyTableExtension, ExtendedTableClass } from './tableExtension.js';
-import type { ColumnGroup, ColumnsOf, InferNewRow, InferSelectModel } from './types.js';
+import {
+  extensionTable,
+  getExtendedFrom,
+  isTableExtension,
+} from './internal/extensionTables.js';
+import type {
+  AnyTableExtension,
+  ExtendedTableClass,
+} from './tableExtension.js';
+import type {
+  ColumnGroup,
+  ColumnsOf,
+  InferNewRow,
+  InferSelectModel,
+} from './types.js';
 
 /**
  * A table is defined as a class: its fields are the columns and the
@@ -86,7 +98,9 @@ export type AnyTableClass = (abstract new () => object) & {
 export type TableClassColumns<I> = {
   // `& ColumnSchema<unknown>` (not `<any>`) satisfies the column constraint
   // without merging the value type with `any`.
-  [K in keyof I as I[K] extends AnyColumn | ColumnGroup ? K : never]: I[K] extends AnyColumn
+  [
+    K in keyof I as I[K] extends AnyColumn | ColumnGroup ? K : never
+  ]: I[K] extends AnyColumn
     ? I[K] & ColumnSchema<unknown>
     : { [F in keyof I[K]]: I[K][F] & ColumnSchema<unknown> };
 };
@@ -256,7 +270,9 @@ function constraintsOf(instance: object): TableConstraint[] {
   const method = (instance as { constraints?: unknown }).constraints;
   if (method === undefined) return [];
   if (typeof method !== 'function') {
-    throw new Error('`constraints` must be a method returning a list of constraints.');
+    throw new Error(
+      '`constraints` must be a method returning a list of constraints.',
+    );
   }
   const result: unknown = method.call(instance);
   if (!Array.isArray(result) || !result.every(isConstraint)) {
@@ -313,7 +329,10 @@ export interface ResolvedRelation {
   orderBy: { column: AnyColumn; direction: OrderDirection }[];
 }
 
-const resolvedCache = new WeakMap<AnyTableClass, Record<string, ResolvedRelation>>();
+const resolvedCache = new WeakMap<
+  AnyTableClass,
+  Record<string, ResolvedRelation>
+>();
 
 /** The relation fields of a model. */
 function relationFields(model: AnyTableClass): Record<string, AnyRelation> {
@@ -392,8 +411,9 @@ export function getRelations(
           `Relation "${where}": "${displayName(target)}.${rel.join.inverseOf}" doesn't point back to "${name}".`,
         );
       }
-      const join = withContext(`${displayName(target)}.${rel.join.inverseOf}`, () =>
-        inverse.resolveJoin(),
+      const join = withContext(
+        `${displayName(target)}.${rel.join.inverseOf}`,
+        () => inverse.resolveJoin(),
       );
       out[key] = {
         kind: 'many',
@@ -408,11 +428,17 @@ export function getRelations(
     }
 
     if ('through' in rel.join) {
-      const { table: joinTable, from, to } = withContext(where, () => rel.resolveThrough()!);
+      const {
+        table: joinTable,
+        from,
+        to,
+      } = withContext(where, () => rel.resolveThrough()!);
       const joinName = getTableName(joinTable);
 
       if ([...from, ...to].some((c) => c?.table !== joinTable)) {
-        throw new Error(`Relation "${where}": through() needs columns of "${joinName}".`);
+        throw new Error(
+          `Relation "${where}": through() needs columns of "${joinName}".`,
+        );
       }
 
       const sourceColumns = getForeignKeyTarget(joinTable, from);
@@ -425,7 +451,9 @@ export function getRelations(
         );
       }
       if (!targetColumns) {
-        throw new Error(`Relation "${where}": "${describe(to)}" has no foreign key.`);
+        throw new Error(
+          `Relation "${where}": "${describe(to)}" has no foreign key.`,
+        );
       }
       if (sourceColumns.some((c) => c.table !== table)) {
         throw new Error(
@@ -490,7 +518,8 @@ function withExtendedTargets(
   const inherited = relationFields(from.base);
 
   const entries = Object.entries(relations).map(([key, relation]) => {
-    if (!(key in inherited) || relation.table !== relation.target.table) return [key, relation];
+    if (!(key in inherited) || relation.table !== relation.target.table)
+      return [key, relation];
 
     const target = from.extend(relation.target);
 
@@ -522,7 +551,11 @@ function withContext<T>(where: string, fn: () => T): T {
 }
 
 /** The columns a `many()` is sorted by, which have to belong to one of `tables`. */
-function checkedOrder(relation: Many<any, any>, tables: AnyTable[], where: string): ResolvedRelation['orderBy'] {
+function checkedOrder(
+  relation: Many<any, any>,
+  tables: AnyTable[],
+  where: string,
+): ResolvedRelation['orderBy'] {
   const order = withContext(where, () => relation.resolveOrder());
   const allowed = tables.map(baseTable);
 
@@ -546,7 +579,9 @@ function checkedJoin(
   checkColumns(join.from, table, where, 'from');
   checkColumns(join.to, baseTable(target.table), where, 'to');
   if (join.from.length !== join.to.length) {
-    throw new Error(`Relation "${where}": "from" and "to" must have the same length.`);
+    throw new Error(
+      `Relation "${where}": "from" and "to" must have the same length.`,
+    );
   }
   return join;
 }

@@ -105,9 +105,8 @@ export class UnexpectedError<M extends ErrorMap = ErrorMap> extends ApiError<
 }
 
 /** The route's error map; empty when it declares no errors. */
-export type RouteErrors<R extends Route> = R['schemas']['errors'] extends infer E extends ErrorMap
-  ? E
-  : {};
+export type RouteErrors<R extends Route> =
+  R['schemas']['errors'] extends infer E extends ErrorMap ? E : {};
 
 /** Union of the errors a route declares; `never` when it declares none. */
 export type ErrorOf<R extends Route> = {

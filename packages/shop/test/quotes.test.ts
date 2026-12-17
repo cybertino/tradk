@@ -2,7 +2,11 @@ import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ProductVariants, Quotes, type NewCartQuote } from '../src/index.js';
-import { createTestShop, unknownId, type TestShop } from './helpers/testShop.js';
+import {
+  createTestShop,
+  unknownId,
+  type TestShop,
+} from './helpers/testShop.js';
 
 let shop: TestShop;
 
@@ -16,11 +20,17 @@ afterAll(async () => {
 
 let count = 0;
 
-async function createMug(fields: { price?: number; stock?: number | null } = {}) {
+async function createMug(
+  fields: { price?: number; stock?: number | null } = {},
+) {
   const sku = `mug-${++count}`;
 
   const product = await shop.run((actions) =>
-    actions.createProduct({ name: 'Mug', slug: sku, variants: [{ sku, price: 900, ...fields }] }),
+    actions.createProduct({
+      name: 'Mug',
+      slug: sku,
+      variants: [{ sku, price: 900, ...fields }],
+    }),
   );
 
   const variant = await shop.db
@@ -35,7 +45,11 @@ async function createMug(fields: { price?: number; stock?: number | null } = {})
 async function createFacet(code: string, value: string) {
   return shop.run(async (actions) => {
     const { id } = await actions.createFacet({ code, name: code });
-    const { id: valueId } = await actions.createFacetValue({ facetId: id, code: value, name: value });
+    const { id: valueId } = await actions.createFacetValue({
+      facetId: id,
+      code: value,
+      name: value,
+    });
 
     return { id, valueId };
   });
@@ -45,8 +59,14 @@ const add = (cartId: string, variantId: string, quantity = 1) =>
   shop.run((actions) => actions.addCartItem({ cartId, variantId, quantity }));
 
 /** A cart with `quantity` of the variant. Returns its id. */
-async function createCart(variantId: string, quantity = 1, customerId?: string): Promise<string> {
-  const { id } = await shop.run((actions) => actions.createCart({ customerId }));
+async function createCart(
+  variantId: string,
+  quantity = 1,
+  customerId?: string,
+): Promise<string> {
+  const { id } = await shop.run((actions) =>
+    actions.createCart({ customerId }),
+  );
 
   await add(id, variantId, quantity);
 
@@ -56,7 +76,9 @@ async function createCart(variantId: string, quantity = 1, customerId?: string):
 const getCart = (id: string) => shop.run((actions) => actions.getCart(id));
 
 const quote = (params: Omit<NewCartQuote, 'currency'>) =>
-  shop.run((actions) => actions.createQuoteFromCart({ currency: 'EUR', ...params }));
+  shop.run((actions) =>
+    actions.createQuoteFromCart({ currency: 'EUR', ...params }),
+  );
 
 const cancel = (id: string) => shop.run((actions) => actions.cancelQuote(id));
 
@@ -69,13 +91,18 @@ const getQuote = (id: string) =>
 
 /** Makes it as if the quote's time had passed. */
 const expire = (id: string) =>
-  shop.db.update(Quotes).set({ expiresAt: new Date(Date.now() - 1000) }).where((q) => eq(q.id, id));
+  shop.db
+    .update(Quotes)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where((q) => eq(q.id, id));
 
 describe('createQuoteFromCart', () => {
   it('copies the cart, with the charges after its items', async () => {
     const mug = await createMug({ price: 900 });
     const cup = await createMug({ price: 250 });
-    const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+    const customer = await shop.run((actions) =>
+      actions.createCustomer({ name: 'Ada' }),
+    );
     const cartId = await createCart(mug.variantId, 2, customer.id);
 
     await add(cartId, cup.variantId);
@@ -111,8 +138,22 @@ describe('createQuoteFromCart', () => {
           total: 1800,
           sortOrder: 10,
         },
-        { kind: 'product', variantId: cup.variantId, unitPrice: 250, total: 250, sortOrder: 20 },
-        { kind: 'shipping', variantId: null, name: 'Delivery', unitPrice: 500, quantity: 1, total: 500, sortOrder: 30 },
+        {
+          kind: 'product',
+          variantId: cup.variantId,
+          unitPrice: 250,
+          total: 250,
+          sortOrder: 20,
+        },
+        {
+          kind: 'shipping',
+          variantId: null,
+          name: 'Delivery',
+          unitPrice: 500,
+          quantity: 1,
+          total: 500,
+          sortOrder: 30,
+        },
       ],
     });
 
@@ -129,7 +170,13 @@ describe('createQuoteFromCart', () => {
         name: 'Shirt',
         slug: 'shirt',
         optionFacetIds: [size.id, color.id],
-        variants: [{ sku: 'shirt', price: 2000, optionValueIds: [color.valueId, size.valueId] }],
+        variants: [
+          {
+            sku: 'shirt',
+            price: 2000,
+            optionValueIds: [color.valueId, size.valueId],
+          },
+        ],
       }),
     );
 
@@ -138,21 +185,31 @@ describe('createQuoteFromCart', () => {
       .where((v) => eq(v.productId, product.id))
       .first();
 
-    const { id } = await quote({ cartId: await createCart(variant!.id), total: 2000 });
+    const { id } = await quote({
+      cartId: await createCart(variant!.id),
+      total: 2000,
+    });
 
     expect((await getQuote(id))!.items[0]!.variantName).toBe('M, Red');
   });
 
   it('keeps its prices and names when the catalog changes', async () => {
     const { productId, variantId } = await createMug();
-    const { id } = await quote({ cartId: await createCart(variantId), total: 900 });
+    const { id } = await quote({
+      cartId: await createCart(variantId),
+      total: 900,
+    });
 
-    await shop.run((actions) => actions.updateProductVariant({ id: variantId, price: 1200 }));
+    await shop.run((actions) =>
+      actions.updateProductVariant({ id: variantId, price: 1200 }),
+    );
     await shop.run((actions) => actions.deleteProduct(productId));
 
     expect(await getQuote(id)).toMatchObject({
       total: 900,
-      items: [{ name: 'Mug', unitPrice: 900, variantId: null, cartItemId: null }],
+      items: [
+        { name: 'Mug', unitPrice: 900, variantId: null, cartItemId: null },
+      ],
     });
   });
 
@@ -160,8 +217,15 @@ describe('createQuoteFromCart', () => {
     const { variantId } = await createMug();
     const expiresAt = new Date(Date.now() + 60_000);
 
-    const byDefault = await quote({ cartId: await createCart(variantId), total: 900 });
-    const given = await quote({ cartId: await createCart(variantId), total: 900, expiresAt });
+    const byDefault = await quote({
+      cartId: await createCart(variantId),
+      total: 900,
+    });
+    const given = await quote({
+      cartId: await createCart(variantId),
+      total: 900,
+      expiresAt,
+    });
 
     const minutes = (byDefault.expiresAt.getTime() - Date.now()) / 60_000;
 
@@ -170,13 +234,17 @@ describe('createQuoteFromCart', () => {
     expect((await getQuote(given.id))!.expiresAt).toEqual(expiresAt);
   });
 
-  it("refuses another total than the customer saw, and leaves the cart as it was", async () => {
+  it('refuses another total than the customer saw, and leaves the cart as it was', async () => {
     const { variantId } = await createMug();
     const cartId = await createCart(variantId);
 
-    await shop.run((actions) => actions.updateProductVariant({ id: variantId, price: 1200 }));
+    await shop.run((actions) =>
+      actions.updateProductVariant({ id: variantId, price: 1200 }),
+    );
 
-    await expect(quote({ cartId, total: 900 })).rejects.toThrow('The total is 1200 by now, not 900');
+    await expect(quote({ cartId, total: 900 })).rejects.toThrow(
+      'The total is 1200 by now, not 900',
+    );
 
     expect((await getCart(cartId)).quoteId).toBeNull();
     await add(cartId, variantId);
@@ -187,11 +255,19 @@ describe('createQuoteFromCart', () => {
     const cartId = await createCart(variantId, 2);
     const empty = await shop.run((actions) => actions.createCart({}));
 
-    await shop.run((actions) => actions.updateProductVariant({ id: variantId, stock: 1 }));
+    await shop.run((actions) =>
+      actions.updateProductVariant({ id: variantId, stock: 1 }),
+    );
 
-    await expect(quote({ cartId, total: 1800 })).rejects.toThrow("aren't enough");
-    await expect(quote({ cartId: empty.id, total: 0 })).rejects.toThrow('is empty');
-    await expect(quote({ cartId: unknownId, total: 0 })).rejects.toThrow("doesn't exist");
+    await expect(quote({ cartId, total: 1800 })).rejects.toThrow(
+      "aren't enough",
+    );
+    await expect(quote({ cartId: empty.id, total: 0 })).rejects.toThrow(
+      'is empty',
+    );
+    await expect(quote({ cartId: unknownId, total: 0 })).rejects.toThrow(
+      "doesn't exist",
+    );
   });
 
   it('refuses invalid input', async () => {
@@ -201,16 +277,22 @@ describe('createQuoteFromCart', () => {
     const withPrice = (price: number) =>
       quote({ ...params, charges: [{ kind: 'fee', name: 'Wrapping', price }] });
 
-    await expect(shop.run((a) => a.createQuoteFromCart({ ...params, currency: 'eur' }))).rejects.toThrow('currency');
-    await expect(quote({ ...params, expiresAt: new Date(0) })).rejects.toThrow('in the future');
-    await expect(quote({ ...params, expiresAt: new Date('x') })).rejects.toThrow('in the future');
+    await expect(
+      shop.run((a) => a.createQuoteFromCart({ ...params, currency: 'eur' })),
+    ).rejects.toThrow('currency');
+    await expect(quote({ ...params, expiresAt: new Date(0) })).rejects.toThrow(
+      'in the future',
+    );
+    await expect(
+      quote({ ...params, expiresAt: new Date('x') }),
+    ).rejects.toThrow('in the future');
     await expect(withPrice(-1)).rejects.toThrow('whole number');
     await expect(withPrice(0.5)).rejects.toThrow('whole number');
   });
 });
 
 describe('an active quote', () => {
-  it("keeps its items in stock for its cart only", async () => {
+  it('keeps its items in stock for its cart only', async () => {
     const { variantId } = await createMug({ stock: 3 });
     const cartId = await createCart(variantId, 2);
     const other = await createCart(variantId, 2);
@@ -220,26 +302,38 @@ describe('an active quote', () => {
     expect((await getCart(cartId)).items[0]!.problem).toBeNull();
     expect((await getCart(other)).items[0]!.problem).toBe('not_enough_stock');
 
-    await expect(quote({ cartId: other, total: 1800 })).rejects.toThrow("aren't enough");
+    await expect(quote({ cartId: other, total: 1800 })).rejects.toThrow(
+      "aren't enough",
+    );
     await expect(add(other, variantId)).rejects.toThrow("aren't enough");
   });
 
   it('is the only one to get the last item when several are made at the same time', async () => {
     const { variantId } = await createMug({ stock: 1 });
-    const carts = await Promise.all(Array.from({ length: 6 }, () => createCart(variantId)));
+    const carts = await Promise.all(
+      Array.from({ length: 6 }, () => createCart(variantId)),
+    );
 
-    const results = await Promise.allSettled(carts.map((cartId) => quote({ cartId, total: 900 })));
+    const results = await Promise.allSettled(
+      carts.map((cartId) => quote({ cartId, total: 900 })),
+    );
 
-    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(
+      1,
+    );
   });
 
-  it("is the only one of its cart, also when made at the same time", async () => {
+  it('is the only one of its cart, also when made at the same time', async () => {
     const { variantId } = await createMug();
     const cartId = await createCart(variantId);
 
-    const results = await Promise.allSettled(Array.from({ length: 4 }, () => quote({ cartId, total: 900 })));
+    const results = await Promise.allSettled(
+      Array.from({ length: 4 }, () => quote({ cartId, total: 900 })),
+    );
 
-    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(
+      1,
+    );
   });
 
   it("doesn't let its cart be changed", async () => {
@@ -250,18 +344,26 @@ describe('an active quote', () => {
     await quote({ cartId, total: 900 });
 
     await expect(add(cartId, variantId)).rejects.toThrow('is being paid');
-    await expect(shop.run((a) => a.updateCartItem({ id: itemId, quantity: 2 }))).rejects.toThrow('is being paid');
-    await expect(shop.run((a) => a.deleteCartItem(itemId))).rejects.toThrow('is being paid');
+    await expect(
+      shop.run((a) => a.updateCartItem({ id: itemId, quantity: 2 })),
+    ).rejects.toThrow('is being paid');
+    await expect(shop.run((a) => a.deleteCartItem(itemId))).rejects.toThrow(
+      'is being paid',
+    );
   });
 
   it("lets a guest's cart be claimed, without joining it with another", async () => {
     const { variantId } = await createMug();
-    const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+    const customer = await shop.run((actions) =>
+      actions.createCustomer({ name: 'Ada' }),
+    );
     const existing = await createCart(variantId, 1, customer.id);
     const cartId = await createCart(variantId);
     const { id } = await quote({ cartId, total: 900 });
 
-    const claimed = await shop.run((actions) => actions.claimCart({ cartId, customerId: customer.id }));
+    const claimed = await shop.run((actions) =>
+      actions.claimCart({ cartId, customerId: customer.id }),
+    );
 
     expect(claimed).toEqual({ id: cartId });
     expect((await getQuote(id))!.customerId).toBe(customer.id);
@@ -270,13 +372,20 @@ describe('an active quote', () => {
 
   it("doesn't let a guest's items be added to its cart", async () => {
     const { variantId } = await createMug();
-    const customer = await shop.run((actions) => actions.createCustomer({ name: 'Ada' }));
+    const customer = await shop.run((actions) =>
+      actions.createCustomer({ name: 'Ada' }),
+    );
     const guest = await createCart(variantId);
 
-    await quote({ cartId: await createCart(variantId, 1, customer.id), total: 900 });
+    await quote({
+      cartId: await createCart(variantId, 1, customer.id),
+      total: 900,
+    });
 
     await expect(
-      shop.run((actions) => actions.claimCart({ cartId: guest, customerId: customer.id })),
+      shop.run((actions) =>
+        actions.claimCart({ cartId: guest, customerId: customer.id }),
+      ),
     ).rejects.toMatchObject({ code: 'CART_BEING_PAID' });
   });
 });
@@ -298,14 +407,20 @@ describe.each([
     await add(other, variantId);
     await quote({ cartId: other, total: 1800 });
 
-    expect(await getQuote(id)).toMatchObject({ total: 900, items: [{ quantity: 1 }] });
+    expect(await getQuote(id)).toMatchObject({
+      total: 900,
+      items: [{ quantity: 1 }],
+    });
   });
 });
 
 describe('cancelQuote', () => {
   it('keeps when it was cancelled first', async () => {
     const { variantId } = await createMug();
-    const { id } = await quote({ cartId: await createCart(variantId), total: 900 });
+    const { id } = await quote({
+      cartId: await createCart(variantId),
+      total: 900,
+    });
 
     await cancel(id);
 

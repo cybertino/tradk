@@ -22,25 +22,39 @@ import { isStatus, placedAt, STATUS_LABELS } from './orderTexts.js';
 const PATH = '/orders';
 
 /** The pages about orders, for the app's contract: its plugins' columns are in the components' props. */
-export function orderPages<R extends AnyAdminRoutes>(appRoutes: R): OrderPages<R> {
+export function orderPages<R extends AnyAdminRoutes>(
+  appRoutes: R,
+): OrderPages<R> {
   // Inside, only the shop's own fields matter
   const routes = appRoutes as unknown as ShopAdminRoutes;
 
   const OrderCard = defineSlot('OrderCard', DefaultOrderCard);
 
-  const OrderSection = defineSectionSlot<{ order: BaseOrder }>('OrderSection', ({ order }, key) =>
-    pluginSectionProps(order, key),
+  const OrderSection = defineSectionSlot<{ order: BaseOrder }>(
+    'OrderSection',
+    ({ order }, key) => pluginSectionProps(order, key),
   );
 
   const orderList = definePage({
     path: PATH,
     nav: { section: 'Sales', title: 'Orders' },
     source: routes.listOrders,
-    input: (location) => ({ query: { ...listLocation(location), status: statusIn(location) } }),
-    transform: ({ data }, location) => ({ ...data, ...listLocation(location), status: statusIn(location) }),
+    input: (location) => ({
+      query: { ...listLocation(location), status: statusIn(location) },
+    }),
+    transform: ({ data }, location) => ({
+      ...data,
+      ...listLocation(location),
+      status: statusIn(location),
+    }),
 
     component: ({ orders, status, ...list }) => (
-      <ListPage title="Orders" path={PATH} filter={statusFilter(status)} {...list}>
+      <ListPage
+        title="Orders"
+        path={PATH}
+        filter={statusFilter(status)}
+        {...list}
+      >
         {orders.map((order) => (
           <OrderCard key={order.id} order={order} />
         ))}
@@ -53,12 +67,17 @@ export function orderPages<R extends AnyAdminRoutes>(appRoutes: R): OrderPages<R
     source: routes.getOrder,
     input: ({ params }) => ({ params: { id: params.id! } }),
     transform: ({ data }) => ({ order: data }),
-    component: ({ order }) => <OrderDetail order={order} routes={routes} Section={OrderSection} />,
+    component: ({ order }) => (
+      <OrderDetail order={order} routes={routes} Section={OrderSection} />
+    ),
   });
 
   return {
     pages: { orderList, orderDetail },
-    slots: { OrderCard: OrderCard as Slot, OrderSection: OrderSection as SectionSlot },
+    slots: {
+      OrderCard: OrderCard as Slot,
+      OrderSection: OrderSection as SectionSlot,
+    },
   };
 }
 
@@ -68,7 +87,12 @@ function statusIn({ query }: PageLocation): BaseOrder['status'] | undefined {
 }
 
 function statusFilter(status: BaseOrder['status'] | undefined): ListFilter {
-  return { name: 'status', label: 'Status', value: status, options: STATUS_LABELS };
+  return {
+    name: 'status',
+    label: 'Status',
+    value: status,
+    options: STATUS_LABELS,
+  };
 }
 
 interface OrderDetailProps {

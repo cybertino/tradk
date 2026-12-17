@@ -1,4 +1,16 @@
-import { Table, bigint, boolean, integer, many, one, randomUuid, unique, uuid, string, text } from '@tradk/db';
+import {
+  Table,
+  bigint,
+  boolean,
+  integer,
+  many,
+  one,
+  randomUuid,
+  unique,
+  uuid,
+  string,
+  text,
+} from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { FacetValues } from '../../facets/tables/index.js';
