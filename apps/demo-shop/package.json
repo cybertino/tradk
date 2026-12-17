@@ -1,0 +1,40 @@
+{
+  "name": "@tradk/demo-shop",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "build": "next build",
+    "start": "next start --port 3100",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db": "node --env-file-if-exists=.env scripts/prepareDb.ts",
+    "migrate": "tradk migration apply"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "@tradk/admin-react": "workspace:*",
+    "@tradk/api": "workspace:*",
+    "@tradk/db": "workspace:*",
+    "@tradk/framework": "workspace:*",
+    "@tradk/loyalty": "workspace:*",
+    "@tradk/next": "workspace:*",
+    "@tradk/postgres": "workspace:*",
+    "@tradk/shop": "workspace:*",
+    "@tradk/shop-admin": "workspace:*",
+    "@tradk/shop-api": "workspace:*",
+    "next": "^16.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@tradk/cli": "workspace:*",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "jsdom": "^31.3.0",
+    "pg": "^8.23.1",
+    "typescript": "^6.0.3"
+  }
+}

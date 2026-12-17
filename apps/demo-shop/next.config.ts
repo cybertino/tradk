@@ -1,0 +1,18 @@
+import type { NextConfig } from 'next';
+
+const config: NextConfig = {
+  // Node.js loads these itself, as any server package with a database driver. While they're linked from this
+  // repository, `next build` bundles them anyway, which works too.
+  serverExternalPackages: [
+    '@tradk/db',
+    '@tradk/framework',
+    '@tradk/loyalty',
+    '@tradk/postgres',
+    '@tradk/shop',
+  ],
+  // Next.js would write an AGENTS.md here
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+};
+
+export default config;

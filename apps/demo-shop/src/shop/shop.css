@@ -1,0 +1,43 @@
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid #ddd;
+}
+
+.shop-header,
+.shop-main {
+  font-family: system-ui, sans-serif;
+}
+
+.shop-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.shop-products {
+  padding: 0;
+  list-style: none;
+}
+
+.shop-products li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.shop-checkout {
+  display: grid;
+  gap: 12px;
+  max-width: 320px;
+}
+
+.shop-checkout label {
+  display: grid;
+  gap: 4px;
+}

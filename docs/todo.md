@@ -158,7 +158,8 @@ migrations of that version: later ones may rename or drop what it uses. Plugins
 don't depend on each other, so nothing else affects the order.
 
 `tradk migration apply` takes the core, the plugins and their keys from the app:
-`app` in `tradk.yaml` is the built file that exports `const tradk = createTradk(...)`.
+`app` in `tradk.yaml` is the built file that exports `const tradk = createTradk(...)`,
+or a `.ts` one if Node.js can run it as it is (see `apps/demo-shop`).
 
 Namespaces: the core's tables live in a namespace with its name, a plugin's in
 one with the app's key for it (`yoyoDelivery`: `yoyo_delivery`). On Postgres
@@ -225,7 +226,7 @@ TypeScript needs them to write the types of plugins and apps.
 
 An app takes its tables and actions out of `tradk` once, and imports them from
 there: `export const { Products } = tradk.tables;` in `src/tables.ts`, `export
-const { createProduct } = tradk.actions;` in `src/actions.ts` (see the sandbox).
+const { createProduct } = tradk.actions;` in `src/actions.ts`.
 
 A plugin is `definePlugin((core: Shop) => ({ ... }))`: its own tables and actions,
 and what it adds to the core's tables and actions. The core is its peer
@@ -291,6 +292,57 @@ later, except a guest's cart that's joined with the customer's (`claimCart()`):
 - [ ] **Audit log**: who changed what, for all tables. Needs request data in the
       context.
 - [ ] **Discounts and taxes** per line item.
+
+## Admin (prototype)
+
+The contract (`createAdminRoutes()` in `@tradk/shop-api/admin`) is what the
+server has to implement and the UI calls. Cores and plugins still have no HTTP:
+a contract is defined by the app, or in a package of its own, never in a plugin.
+The app describes the fields it wants from its plugins per table, under their keys
+(`pluginFields` in `apps/demo-shop/src/contract/admin.ts`). Pages (`definePage()`) connect a route with a
+component, and any component made with `defineSlot()` can be replaced with
+`defineRegistry()`.
+
+- [ ] **The rest of products**: images (and where files are uploaded to),
+      categories, and facets: their own page, and the values that filter a product.
+- [ ] **The rest of orders**: a customer's orders on their page, notes of the staff,
+      refunds (with payments), and orders made by the staff. An order can only be
+      completed as a whole: there are no shipments.
+- [ ] **Plugins' data when something is created**: the contract only takes it for
+      updates.
+- [ ] **Currency**: `MoneyInput` and `formatMoney()` always have 2 decimals and no
+      symbol, as the shop doesn't know its currency.
+- [ ] **Unsaved changes** are lost without a warning when leaving a page.
+- [ ] **Sign-in and permissions** (left for later on purpose): `authorize` gets the request and the
+      route's name. Actions and handlers don't know who the user is yet.
+- [ ] **A plugin's fields** are described by each app in its contract. Components
+      for them can come from the plugin (`@tradk/loyalty/react`), and the app puts
+      them in its registry by the plugin's key. Plugins can't bring pages yet.
+- [ ] **Contract and table can differ**: nothing checks at compile time that the
+      contract's `columns` of a plugin are those of its `TableExtension`. A
+      response that lacks one fails when it's sent.
+- [ ] **Two lists of plugins**: `createTradk()` and `createAdminRoutes()` each have
+      one, as the second must not import server code. Only missing ones are
+      compile errors.
+- [ ] **Replacing a page's text or layout** in part: now it's the whole page,
+      or the slots in it.
+- [ ] **`next build` bundles workspace packages** although they're in
+      `serverExternalPackages`, and warns about the file access in
+      `defineMigrations()`. Check with published packages.
+- [ ] **Total counts** for pages: needs `count` in queries.
+
+## App API (prototype)
+
+`createAppRoutes()` in `@tradk/shop-api/app` is what the shop's website or
+mobile app calls: the catalog, carts and checkout. It's apart from the admin API,
+so visitors don't get what's for the staff, like stock. `createAppHandlers()` in
+`@tradk/shop-api/app/server` implements it.
+
+- [ ] **Rendering on the server**: `apps/demo-shop` loads its data in the browser.
+      Server components need a client that calls the API without HTTP.
+- [ ] **Signed-in customers**: their carts (`claimCart()`), orders and details.
+- [ ] **The rest of the catalog**: images, categories, filters and the currency.
+- [ ] **Charges** such as delivery aren't in the checkout.
 
 ## Cleanup
 

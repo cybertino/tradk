@@ -59,11 +59,19 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
     this.plugins = ownParts(this.installed) as AppPlugins<P>;
   }
 
+  /**
+   * Only connects to the database, for an app whose migrations are applied when
+   * it's deployed (`tradk migration apply`), e.g. on Next.js. Can be repeated.
+   */
+  connect(): void {
+    this.options.db.connect();
+  }
+
   /** Connects to the database and applies the pending migrations of the core and the plugins. */
   async start(): Promise<void> {
     const { db } = this.options;
 
-    db.connect();
+    this.connect();
 
     for (const migration of await db.applyMigrations(this.migrations())) {
       console.log(`Applied ${migration.package}/${migration.id}`);

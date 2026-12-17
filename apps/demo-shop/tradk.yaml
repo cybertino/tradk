@@ -1,0 +1,12 @@
+# Settings for `tradk` commands, e.g. `tradk migration apply`.
+# The file with the app's createTradk(): its core, and its plugins with their keys.
+# Node.js runs TypeScript itself, so it doesn't have to be built.
+app: src/server/tradk.ts
+
+profile: local
+
+profiles:
+  local:
+    db:
+      driver: postgres
+      url: ${DATABASE_URL}

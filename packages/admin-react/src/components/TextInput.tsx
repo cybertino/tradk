@@ -1,0 +1,32 @@
+import type { ChangeEvent } from 'react';
+
+import { defineSlot } from '../slot.js';
+import { Field } from './Field.js';
+
+export interface TextInputProps {
+  label: string;
+  value: string;
+  onChange(value: string): void;
+  type?: 'text' | 'email' | 'tel' | 'number' | 'search';
+  /** For long texts. */
+  multiline?: boolean;
+  error?: string;
+}
+
+export function DefaultTextInput({ label, value, onChange, type = 'text', multiline, error }: TextInputProps) {
+  const change = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value);
+
+  return (
+    <Field label={label} error={error}>
+      {(attributes) =>
+        multiline ? (
+          <textarea rows={4} value={value} onChange={change} {...attributes} />
+        ) : (
+          <input type={type} value={value} onChange={change} {...attributes} />
+        )
+      }
+    </Field>
+  );
+}
+
+export const TextInput = defineSlot('TextInput', DefaultTextInput);

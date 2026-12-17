@@ -26,3 +26,5 @@ const plugin: FastifyPluginAsync<FastifyTradkOptions> = async (fastify, { tradk 
 
 // fastify-plugin makes the hook apply to all routes, not only inside this plugin
 export const fastifyTradk = fp(plugin, { name: '@tradk/fastify', fastify: '5.x' });
+
+export { fastifyApi, type FastifyApiOptions } from './fastifyApi.js';
