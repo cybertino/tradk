@@ -1,10 +1,10 @@
-import { buttonVariants } from '@tradk/admin-react/primitives';
+import { Button } from '@tradk/admin-react/primitives';
 
-/** To the shop itself. It loads anew, without the admin's styles. */
+/** To the shop itself, if there's room for it. It loads anew, without the admin's styles. */
 export function ShopLink() {
   return (
-    <a href="/" className={buttonVariants({ variant: 'outline' })}>
+    <Button variant="outline" className="max-sm:hidden" render={<a href="/" />}>
       View shop
-    </a>
+    </Button>
   );
 }

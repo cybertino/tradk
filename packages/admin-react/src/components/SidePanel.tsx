@@ -17,7 +17,7 @@ export function SidePanel() {
     <aside
       aria-label="Details"
       className={cn(
-        'shrink-0 bg-card max-xl:border-t xl:sticky xl:top-0 xl:h-svh xl:w-80 xl:overflow-y-auto xl:border-l',
+        'shrink-0 bg-card max-xl:border-t xl:sticky xl:top-0 xl:h-svh xl:w-96 xl:overflow-y-auto xl:border-l',
         !used && 'hidden',
         folded && 'xl:hidden',
       )}

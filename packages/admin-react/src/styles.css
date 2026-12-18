@@ -16,6 +16,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind's own only works in a browser that reports a mouse, and not every one with a mouse does */
+@custom-variant hover (&:hover);
+
 :root {
   color-scheme: light;
   --radius: 0.375rem;
