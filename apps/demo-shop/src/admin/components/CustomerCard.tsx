@@ -20,7 +20,7 @@ export function CustomerCard({
   lastVisit,
 }: CustomerCardProps) {
   return (
-    <Item variant="outline">
+    <Item>
       <ItemContent>
         <ItemTitle>
           <Link to={`/customers/${customer.id}`}>

@@ -19,7 +19,7 @@ export function DefaultNavPanel({ navigation }: NavPanelProps) {
   const [open, setOpen] = useOpenSections(currentSection(navigation));
 
   return (
-    <nav className="border-r border-sidebar-border bg-sidebar px-3 py-6 text-sidebar-foreground">
+    <nav className="sticky top-0 h-screen overflow-y-auto border-r bg-sidebar px-5 py-6 text-sidebar-foreground">
       <Accordion multiple value={open} onValueChange={setOpen}>
         {navigation.map((section) => (
           <NavPanelSection key={section.title} section={section} />
@@ -36,17 +36,17 @@ function NavPanelSection({ section }: { section: NavSection }) {
 
   return (
     <AccordionItem value={title} className="not-last:border-b-0">
-      <AccordionTrigger className="px-3 py-2 text-xs text-muted-foreground hover:text-sidebar-foreground hover:no-underline">
+      <AccordionTrigger className="px-3 py-2.5 text-sm text-sidebar-foreground hover:text-sidebar-accent-foreground hover:no-underline focus-visible:ring-sidebar-border data-panel-open:text-sidebar-accent-foreground [&>svg]:text-current">
         {title}
       </AccordionTrigger>
 
-      <AccordionContent className="flex flex-col gap-0.5 pb-3">
+      <AccordionContent className="relative flex flex-col gap-1 pb-4 before:absolute before:top-0 before:bottom-4 before:left-4 before:border-l before:border-dashed before:border-sidebar-border">
         {items.map((item) => (
           <Link
             key={item.path}
             to={item.path}
             current={item.active}
-            className="rounded-md px-3 py-1.5 text-sm no-underline -outline-offset-1 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:no-underline aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium"
+            className="relative rounded-lg py-2 pr-3 pl-9 text-sm font-normal -outline-offset-1 hover:text-sidebar-accent-foreground hover:no-underline aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:before:absolute aria-[current=page]:before:top-1/2 aria-[current=page]:before:left-[13px] aria-[current=page]:before:size-[7px] aria-[current=page]:before:-translate-y-1/2 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-current"
           >
             {item.title}
           </Link>

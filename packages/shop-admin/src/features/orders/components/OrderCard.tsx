@@ -1,6 +1,5 @@
 import { Link } from '@tradk/admin-react';
 import {
-  Badge,
   Item,
   ItemActions,
   ItemContent,
@@ -9,16 +8,12 @@ import {
 } from '@tradk/admin-react/primitives';
 
 import type { BaseListedOrder } from '../order.types.js';
-import {
-  customerOf,
-  placedAt,
-  STATUS_LABELS,
-  totalOf,
-} from '../utils/orderTexts.js';
+import { customerOf, placedAt, totalOf } from '../utils/orderTexts.js';
+import { StatusBadge } from './StatusBadge.js';
 
 export function DefaultOrderCard({ order }: { order: BaseListedOrder }) {
   return (
-    <Item variant="outline">
+    <Item>
       <ItemContent>
         <ItemTitle>
           <Link
@@ -29,7 +24,7 @@ export function DefaultOrderCard({ order }: { order: BaseListedOrder }) {
       </ItemContent>
 
       <ItemActions>
-        <Badge variant="secondary">{STATUS_LABELS[order.status]}</Badge>
+        <StatusBadge status={order.status} />
         <span className="tabular-nums">{totalOf(order)}</span>
       </ItemActions>
     </Item>

@@ -1,4 +1,5 @@
 import { Link } from '@tradk/admin-react';
+import { Card } from '@tradk/admin-react/primitives';
 
 import { Section } from '../../../components/Section.js';
 import type { BaseOrder } from '../order.types.js';
@@ -11,7 +12,7 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
 
   return (
     <Section title="Customer">
-      <div className="rounded-lg border bg-card p-4 text-sm">
+      <Card className="p-4">
         <div>
           {customerId ? (
             <Link to={`/customers/${customerId}`}>{customerOf(order)}</Link>
@@ -29,7 +30,7 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
         ))}
 
         {note && <p className="mt-3">Note: {note}</p>}
-      </div>
+      </Card>
     </Section>
   );
 }

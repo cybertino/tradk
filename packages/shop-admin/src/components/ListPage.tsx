@@ -54,10 +54,12 @@ export function ListPage({
         {filter && <Filter path={path} search={search} filter={filter} />}
       </div>
 
-      <ItemGroup className="my-4">
+      <ItemGroup className="my-5">
         {children}
         {children.length === 0 && (
-          <p className="text-muted-foreground">{emptyText(search, filter)}</p>
+          <p className="p-4 text-muted-foreground">
+            {emptyText(search, filter)}
+          </p>
         )}
       </ItemGroup>
 

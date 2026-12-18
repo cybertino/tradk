@@ -17,7 +17,7 @@ export function DefaultProductCard({ product }: { product: Product }) {
   const { variants } = product;
 
   return (
-    <Item variant="outline">
+    <Item>
       <ItemContent>
         <ItemTitle>
           <Link to={`/products/${product.id}`}>{product.name}</Link>

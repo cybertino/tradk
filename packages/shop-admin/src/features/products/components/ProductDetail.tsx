@@ -6,6 +6,7 @@ import {
   useAdmin,
   useForm,
 } from '@tradk/admin-react';
+import { Card } from '@tradk/admin-react/primitives';
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
@@ -75,40 +76,44 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
   }
 
   return (
-    <form className="grid max-w-md gap-4" onSubmit={save}>
-      <TextInput
-        label="Name"
-        value={values.name}
-        error={errors.fields.name}
-        onChange={(name) => change({ name })}
-      />
-      <TextInput
-        label="Address"
-        value={values.slug}
-        error={errors.fields.slug}
-        onChange={(slug) => change({ slug })}
-      />
+    <Card className="max-w-2xl">
+      <form className="grid gap-4" onSubmit={save}>
+        <TextInput
+          label="Name"
+          value={values.name}
+          error={errors.fields.name}
+          onChange={(name) => change({ name })}
+        />
+        <TextInput
+          label="Address"
+          value={values.slug}
+          error={errors.fields.slug}
+          onChange={(slug) => change({ slug })}
+        />
 
-      <TextInput
-        label="Description"
-        multiline
-        value={values.description ?? ''}
-        error={errors.fields.description}
-        onChange={(description) => change({ description: description || null })}
-      />
+        <TextInput
+          label="Description"
+          multiline
+          value={values.description ?? ''}
+          error={errors.fields.description}
+          onChange={(description) =>
+            change({ description: description || null })
+          }
+        />
 
-      <Checkbox
-        label="Shown in the shop"
-        checked={values.active}
-        onChange={(active) => change({ active })}
-      />
-      <FormSection product={product} changes={changes} onChange={change} />
-      <FormActions
-        submit="Save"
-        disabled={running || !changed}
-        error={errors.form}
-      />
-    </form>
+        <Checkbox
+          label="Shown in the shop"
+          checked={values.active}
+          onChange={(active) => change({ active })}
+        />
+        <FormSection product={product} changes={changes} onChange={change} />
+        <FormActions
+          submit="Save"
+          disabled={running || !changed}
+          error={errors.form}
+        />
+      </form>
+    </Card>
   );
 }
 

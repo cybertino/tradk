@@ -10,7 +10,7 @@ import type { BaseCustomer } from '../customer.types.js';
 
 export function DefaultCustomerCard({ customer }: { customer: BaseCustomer }) {
   return (
-    <Item variant="outline">
+    <Item>
       <ItemContent>
         <ItemTitle>
           <Link to={`/customers/${customer.id}`}>

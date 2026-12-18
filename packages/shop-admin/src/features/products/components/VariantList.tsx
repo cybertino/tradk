@@ -150,7 +150,7 @@ function VariantRow({
   }
 
   return (
-    <Item variant="outline" role="group" aria-label={title}>
+    <Item role="group" aria-label={title}>
       <ItemContent>
         <ItemTitle>{title}</ItemTitle>
         <ItemDescription>

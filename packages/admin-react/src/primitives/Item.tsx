@@ -4,12 +4,12 @@ import type { ComponentProps } from 'react';
 import { cn } from '../utils/cn.js';
 
 export const itemVariants = cva(
-  'flex flex-wrap items-center rounded-md border border-transparent text-sm transition-colors outline-none',
+  'flex flex-wrap items-center text-sm transition-colors outline-none',
   {
     variants: {
       variant: {
         default: 'bg-transparent',
-        outline: 'border-border bg-card',
+        outline: 'rounded-md border bg-card',
         muted: 'bg-muted/50',
       },
       size: {
@@ -40,11 +40,15 @@ export function Item({
   );
 }
 
+/** A list: a panel with a line between its rows. */
 export function ItemGroup({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="item-group"
-      className={cn('flex flex-col gap-2', className)}
+      className={cn(
+        'flex flex-col divide-y overflow-hidden rounded-lg border bg-card text-card-foreground shadow-panel *:data-[slot=skeleton]:rounded-none',
+        className,
+      )}
       {...props}
     />
   );

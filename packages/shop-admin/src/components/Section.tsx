@@ -9,8 +9,8 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="mt-10 space-y-3">
-      {title && <h2 className="text-lg font-semibold">{title}</h2>}
+    <section className="mt-8 space-y-3">
+      {title && <h2 className="text-base font-semibold">{title}</h2>}
       {children}
     </section>
   );

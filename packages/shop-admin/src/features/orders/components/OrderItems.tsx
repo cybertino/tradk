@@ -18,7 +18,7 @@ export function OrderItems({ order }: { order: BaseOrder }) {
     <Section title="Items">
       <ItemGroup>
         {order.items.map((item) => (
-          <Item key={item.id} variant="outline">
+          <Item key={item.id}>
             <ItemContent>
               <ItemTitle>
                 {item.name}

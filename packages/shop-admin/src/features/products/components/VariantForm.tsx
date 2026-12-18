@@ -54,10 +54,7 @@ export function VariantForm({
   }
 
   return (
-    <form
-      className="grid gap-4 rounded-lg border bg-card p-4"
-      onSubmit={handleSubmit}
-    >
+    <form className="grid gap-4 p-5" onSubmit={handleSubmit}>
       <OptionSelects
         product={product}
         value={optionValueIds}

@@ -8,6 +8,7 @@ export {
 } from './primitives/Accordion.js';
 export { Badge, badgeVariants } from './primitives/Badge.js';
 export { Button, buttonVariants } from './primitives/Button.js';
+export { Card } from './primitives/Card.js';
 export { Checkbox } from './primitives/Checkbox.js';
 export { Input } from './primitives/Input.js';
 export {

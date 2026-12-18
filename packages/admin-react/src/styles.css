@@ -10,67 +10,77 @@
  */
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/inter/wght.css';
 
 @source './';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  color-scheme: light;
+  --radius: 0.375rem;
+  --background: #f1f2f7;
+  --foreground: oklch(0.33 0.02 290);
+  --card: #fff;
+  --card-foreground: oklch(0.33 0.02 290);
+  --popover: #fff;
+  --popover-foreground: oklch(0.33 0.02 290);
+  --primary: #8566b3;
+  --primary-foreground: #fff;
+  --secondary: #e8e8ed;
+  --secondary-foreground: oklch(0.33 0.02 290);
+  --muted: #f6f7fb;
+  --muted-foreground: oklch(0.52 0.02 290);
+  --accent: #f3eff9;
+  --accent-foreground: #5f4590;
+  --success: oklch(0.52 0.1 180);
+  --success-foreground: #fff;
+  --destructive: oklch(0.56 0.21 10);
+  --border: #e7e9eb;
+  --input: #d5d9de;
+  --ring: #8566b3;
+  --panel-shadow: 0 1px 4px rgb(130 143 163 / 15%);
+  --sidebar: #23303c;
+  --sidebar-foreground: oklch(1 0 0 / 78%);
+  --sidebar-accent: oklch(1 0 0 / 6%);
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: oklch(1 0 0 / 35%);
 }
 
 /* The browser's own parts too, e.g. a select's options and scrollbars */
 .dark {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --background: #17181e;
+  --foreground: oklch(0.9 0.008 290);
+  --card: #1e1f27;
+  --card-foreground: oklch(0.9 0.008 290);
+  --popover: #1e1f27;
+  --popover-foreground: oklch(0.9 0.008 290);
+  --primary: #8566b3;
+  --primary-foreground: #fff;
+  --secondary: #313340;
+  --secondary-foreground: oklch(0.9 0.008 290);
+  --muted: #272832;
+  --muted-foreground: oklch(0.72 0.015 290);
+  --accent: #272832;
+  --accent-foreground: oklch(0.95 0.02 300);
+  --success: oklch(0.52 0.1 180);
+  --success-foreground: #fff;
+  --destructive: oklch(0.7 0.18 10);
+  --border: #293036;
+  --input: #3a424a;
+  --ring: #8566b3;
+  --panel-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+  --sidebar: #1e1f27;
+  --sidebar-foreground: oklch(1 0 0 / 78%);
+  --sidebar-accent: oklch(1 0 0 / 6%);
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: oklch(1 0 0 / 35%);
 }
 
 @theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --shadow-panel: var(--panel-shadow);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -89,6 +99,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -106,6 +118,6 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
   }
 }
