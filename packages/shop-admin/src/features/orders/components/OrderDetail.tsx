@@ -1,6 +1,6 @@
+import { PageTitle } from '@tradk/admin-react';
 import type { ComponentType } from 'react';
 
-import { PageTitle } from '../../../components/PageTitle.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseOrder } from '../order.types.js';
 import { placedAt, STATUS_LABELS } from '../utils/orderTexts.js';

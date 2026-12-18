@@ -1,9 +1,8 @@
-import { TextInput, useAction, useForm } from '@tradk/admin-react';
+import { PageTitle, TextInput, useAction, useForm } from '@tradk/admin-react';
 import { Card } from '@tradk/admin-react/primitives';
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
-import { PageTitle } from '../../../components/PageTitle.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseCustomer,

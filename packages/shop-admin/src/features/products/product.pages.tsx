@@ -9,6 +9,7 @@ import {
 import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
+import { CATALOG } from '../../utils/navigation.js';
 import { pluginFormSectionProps } from '../../utils/plugins.js';
 import { listQueryOf } from '../../utils/routes.js';
 import { NewProductButton } from './components/NewProductButton.js';
@@ -50,7 +51,7 @@ export function productPages<R extends AnyAdminRoutes>(
 
   const productList = definePage({
     path: PATH,
-    nav: { section: 'Catalog', title: 'Products' },
+    nav: { section: CATALOG, title: 'Products' },
     source: routes.listProducts,
     input: (location) => ({ query: listQueryOf(location) }),
     transform: ({ data }, location) => ({ ...data, ...listQueryOf(location) }),

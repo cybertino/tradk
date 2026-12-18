@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import type { Location } from '../features/pages/hooks/useRouter.js';
+import type { NavSection } from '../features/pages/page.types.js';
 import type { AdminComponents } from '../features/slots/slot.types.js';
 
 export interface AdminContext {
@@ -8,6 +9,7 @@ export interface AdminContext {
   apiUrl: string;
   components: AdminComponents;
   location: Location;
+  navigation: NavSection[];
   /** The URL of a page's path, which the browser shows. */
   href(path: string): string;
   /** Goes to a page, by its path with the query: `/customers?search=ada`. */

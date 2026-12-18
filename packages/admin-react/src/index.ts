@@ -8,6 +8,7 @@ export { useForm } from './hooks/useForm.js';
 export { Admin, type AdminProps } from './features/pages/components/Admin.js';
 export { Link, type LinkProps } from './features/pages/components/Link.js';
 export type {
+  NavIcon,
   NavItem,
   NavSection,
   Page,

@@ -1,6 +1,7 @@
 import {
   Checkbox,
   MoneyInput,
+  PageTitle,
   Select,
   TextInput,
   useAction,
@@ -11,7 +12,6 @@ import { Card } from '@tradk/admin-react/primitives';
 import { type FormEvent, useState } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
-import { PageTitle } from '../../../components/PageTitle.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseFacet } from '../product.types.js';
 import { slugOf } from '../utils/slugOf.js';

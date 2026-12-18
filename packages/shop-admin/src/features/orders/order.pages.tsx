@@ -9,6 +9,7 @@ import {
 import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
+import { SALES } from '../../utils/navigation.js';
 import { pluginSectionProps } from '../../utils/plugins.js';
 import { listQueryOf } from '../../utils/routes.js';
 import { DefaultOrderCard } from './components/OrderCard.js';
@@ -34,7 +35,7 @@ export function orderPages<R extends AnyAdminRoutes>(
 
   const orderList = definePage({
     path: PATH,
-    nav: { section: 'Sales', title: 'Orders' },
+    nav: { section: SALES, title: 'Orders' },
     source: routes.listOrders,
     input: (location) => ({
       query: { ...listQueryOf(location), status: statusIn(location) },

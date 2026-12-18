@@ -1,6 +1,7 @@
 import {
   Checkbox,
   ConfirmButton,
+  PageTitle,
   TextInput,
   useAction,
   useAdmin,
@@ -10,7 +11,6 @@ import { Card } from '@tradk/admin-react/primitives';
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
-import { PageTitle } from '../../../components/PageTitle.js';
 import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {

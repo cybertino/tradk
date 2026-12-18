@@ -1,9 +1,14 @@
-import { Button, Select, TextInput, useAdmin } from '@tradk/admin-react';
+import {
+  Button,
+  PageTitle,
+  Select,
+  TextInput,
+  useAdmin,
+} from '@tradk/admin-react';
 import { ItemGroup } from '@tradk/admin-react/primitives';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import type { ListQueryValue } from '../utils/routes.js';
-import { PageTitle } from './PageTitle.js';
 
 /** How long to wait for the next letter before searching. */
 const SEARCH_DELAY = 250;

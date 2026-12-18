@@ -8,10 +8,17 @@ export interface PageLocation {
   query: Record<string, string>;
 }
 
+/** An icon component, e.g. one of lucide-react's. */
+export type NavIcon = ComponentType<{ className?: string }>;
+
 interface PageBase {
   path: string;
   /** Its place in the navigation. Without it the page is only linked to. */
-  nav?: { section: string; title: string };
+  nav?: {
+    /** Pages with the same section title are together. One of them gives the icon. */
+    section: string | { title: string; icon?: NavIcon };
+    title: string;
+  };
 }
 
 type Input<R extends Route> =
@@ -50,5 +57,6 @@ export interface NavItem {
 
 export interface NavSection {
   title: string;
+  icon?: NavIcon;
   items: NavItem[];
 }

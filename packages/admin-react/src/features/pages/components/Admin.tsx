@@ -5,7 +5,7 @@ import {
   QueryClientProvider,
   useQuery,
 } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 
 import { ErrorMessage } from '../../../components/ErrorMessage.js';
 import { Layout } from '../../../components/Layout.js';
@@ -18,6 +18,8 @@ import { navigationOf } from '../utils/navigation.js';
 
 export interface AdminProps {
   pages: Pages;
+  /** In the header: the shop's name or its logo. */
+  title?: ReactNode;
   /** Where the contract's routes are served, e.g. `/api/admin`. */
   apiUrl: string;
   /** Where the admin itself is, e.g. `/admin`. */
@@ -30,6 +32,7 @@ const NO_COMPONENTS: AdminComponents = new Map();
 
 export function Admin({
   pages,
+  title = 'Admin',
   apiUrl,
   basePath = '',
   components = NO_COMPONENTS,
@@ -41,8 +44,16 @@ export function Admin({
   const { location, href, navigate } = useRouter(basePath);
 
   const context = useMemo(
-    () => location && { apiUrl, components, location, href, navigate },
-    [apiUrl, components, location, href, navigate],
+    () =>
+      location && {
+        apiUrl,
+        components,
+        location,
+        navigation: navigationOf(pages, location.path),
+        href,
+        navigate,
+      },
+    [apiUrl, components, location, pages, href, navigate],
   );
 
   if (!context) {
@@ -52,7 +63,7 @@ export function Admin({
   return (
     <QueryClientProvider client={queryClient}>
       <AdminContext value={context}>
-        <Layout navigation={navigationOf(pages, context.location.path)}>
+        <Layout title={title} navigation={context.navigation}>
           <CurrentPage pages={pages} />
         </Layout>
       </AdminContext>

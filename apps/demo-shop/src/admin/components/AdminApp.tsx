@@ -7,6 +7,7 @@ import { components, shop } from '../adminComponents';
 export function AdminApp() {
   return (
     <Admin
+      title="Demo shop"
       pages={shop.pages}
       components={components}
       apiUrl="/api/admin"

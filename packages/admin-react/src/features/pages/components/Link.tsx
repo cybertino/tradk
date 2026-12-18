@@ -1,17 +1,18 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { ComponentProps, MouseEvent } from 'react';
 
 import { useAdmin } from '../../../hooks/useAdmin.js';
 import { cn } from '../../../utils/cn.js';
 
-export interface LinkProps {
+export interface LinkProps extends Omit<
+  ComponentProps<'a'>,
+  'href' | 'onClick'
+> {
   /** A page's path, e.g. `/customers`. */
   to: string;
   current?: boolean;
-  className?: string;
-  children: ReactNode;
 }
 
-export function Link({ to, current, className, children }: LinkProps) {
+export function Link({ to, current, className, ...props }: LinkProps) {
   const { href, navigate } = useAdmin();
 
   function follow(event: MouseEvent): void {
@@ -26,6 +27,7 @@ export function Link({ to, current, className, children }: LinkProps) {
 
   return (
     <a
+      {...props}
       href={href(to)}
       className={cn(
         'font-medium underline-offset-4 hover:underline',
@@ -33,8 +35,6 @@ export function Link({ to, current, className, children }: LinkProps) {
       )}
       aria-current={current ? 'page' : undefined}
       onClick={follow}
-    >
-      {children}
-    </a>
+    />
   );
 }

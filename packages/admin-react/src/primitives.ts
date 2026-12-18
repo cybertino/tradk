@@ -7,6 +7,14 @@ export {
   AccordionTrigger,
 } from './primitives/Accordion.js';
 export { Badge, badgeVariants } from './primitives/Badge.js';
+export {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from './primitives/Breadcrumb.js';
 export { Button, buttonVariants } from './primitives/Button.js';
 export { Card } from './primitives/Card.js';
 export { Checkbox } from './primitives/Checkbox.js';
@@ -22,6 +30,26 @@ export {
 } from './primitives/Item.js';
 export { Label } from './primitives/Label.js';
 export { NativeSelect } from './primitives/NativeSelect.js';
+export {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from './primitives/Sheet.js';
+export {
+  Sidebar,
+  SidebarContent,
+  SidebarInset,
+  SidebarMenu,
+  sidebarMenuButtonVariants,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from './primitives/Sidebar.js';
 export { Skeleton } from './primitives/Skeleton.js';
 export { Textarea } from './primitives/Textarea.js';
 export { cn } from './utils/cn.js';
