@@ -9,6 +9,8 @@ import {
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
+import { PageTitle } from '../../../components/PageTitle.js';
+import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseProduct,
@@ -38,7 +40,7 @@ export function ProductDetail({
 }: ProductDetailProps) {
   return (
     <>
-      <h1>{product.name}</h1>
+      <PageTitle>{product.name}</PageTitle>
       <ProductForm
         product={product}
         routes={routes}
@@ -73,7 +75,7 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
   }
 
   return (
-    <form className="tradk-form" onSubmit={save}>
+    <form className="grid max-w-md gap-4" onSubmit={save}>
       <TextInput
         label="Name"
         value={values.name}
@@ -135,8 +137,8 @@ function DeleteProduct({
   }
 
   return (
-    <section className="tradk-section">
-      <div className="tradk-actions">
+    <Section>
+      <div className="flex items-center gap-2">
         <ConfirmButton
           confirm="Delete with its variants"
           disabled={running}
@@ -146,11 +148,11 @@ function DeleteProduct({
         </ConfirmButton>
 
         {errors.form && (
-          <span className="tradk-error" role="alert">
+          <span className="text-sm text-destructive" role="alert">
             {errors.form}
           </span>
         )}
       </div>
-    </section>
+    </Section>
   );
 }

@@ -54,14 +54,17 @@ export function VariantForm({
   }
 
   return (
-    <form className="tradk-panel tradk-form" onSubmit={handleSubmit}>
+    <form
+      className="grid gap-4 rounded-lg border bg-card p-4"
+      onSubmit={handleSubmit}
+    >
       <OptionSelects
         product={product}
         value={optionValueIds}
         onChange={(ids) => change({ optionValueIds: ids })}
       />
 
-      <div className="tradk-columns">
+      <div className="grid grid-cols-2 gap-4">
         <TextInput
           label="SKU"
           value={values.sku ?? ''}

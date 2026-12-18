@@ -1,0 +1,3 @@
+/* The admin's Tailwind and theme, then the plugins whose components it shows. Tailwind finds the app's own classes. */
+@import '@tradk/admin-react/styles.css';
+@import '@tradk/shop-admin/styles.css';

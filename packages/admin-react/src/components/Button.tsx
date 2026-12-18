@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { defineSlot } from '../features/slots/utils/slots.js';
+import { Button as ButtonPrimitive } from '../primitives/Button.js';
 
 /** What a button means, not how it looks, so any design system can draw it. */
 export interface ButtonProps {
@@ -12,6 +13,12 @@ export interface ButtonProps {
   onPress?(): void;
 }
 
+const VARIANTS = {
+  primary: 'default',
+  secondary: 'outline',
+  danger: 'destructive',
+} as const;
+
 export function DefaultButton({
   children,
   intent = 'secondary',
@@ -20,14 +27,14 @@ export function DefaultButton({
   onPress,
 }: ButtonProps) {
   return (
-    <button
-      className={`tradk-button tradk-button-${intent}`}
+    <ButtonPrimitive
+      variant={VARIANTS[intent]}
       type={submit ? 'submit' : 'button'}
       disabled={disabled}
       onClick={onPress}
     >
       {children}
-    </button>
+    </ButtonPrimitive>
   );
 }
 

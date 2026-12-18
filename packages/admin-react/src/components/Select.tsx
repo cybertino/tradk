@@ -1,4 +1,5 @@
 import { defineSlot } from '../features/slots/utils/slots.js';
+import { NativeSelect } from '../primitives/NativeSelect.js';
 import { Field } from './Field.js';
 
 export interface SelectProps {
@@ -20,7 +21,7 @@ export function DefaultSelect({
   return (
     <Field label={label} error={error}>
       {(attributes) => (
-        <select
+        <NativeSelect
           value={value}
           onChange={(event) => onChange(event.target.value)}
           {...attributes}
@@ -32,7 +33,7 @@ export function DefaultSelect({
               {option.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       )}
     </Field>
   );

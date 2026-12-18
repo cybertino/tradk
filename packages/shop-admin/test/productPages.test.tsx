@@ -60,7 +60,7 @@ it('creates a product with an option, and goes to it', async () => {
 
   await screen.findByLabelText('Name');
   type('Name', 'Café Mug');
-  fireEvent.click(screen.getByLabelText('Color'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Color' }));
   type('SKU', 'SH-RED');
   type('Price', '12,5');
 

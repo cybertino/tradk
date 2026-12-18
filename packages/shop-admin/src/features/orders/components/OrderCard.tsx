@@ -1,4 +1,12 @@
 import { Link } from '@tradk/admin-react';
+import {
+  Badge,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from '@tradk/admin-react/primitives';
 
 import type { BaseListedOrder } from '../order.types.js';
 import {
@@ -10,16 +18,20 @@ import {
 
 export function DefaultOrderCard({ order }: { order: BaseListedOrder }) {
   return (
-    <div className="tradk-card">
-      <div>
-        <Link
-          to={`/orders/${order.id}`}
-        >{`#${order.number} ${customerOf(order)}`}</Link>
-        <small>{placedAt(order)}</small>
-      </div>
+    <Item variant="outline">
+      <ItemContent>
+        <ItemTitle>
+          <Link
+            to={`/orders/${order.id}`}
+          >{`#${order.number} ${customerOf(order)}`}</Link>
+        </ItemTitle>
+        <ItemDescription>{placedAt(order)}</ItemDescription>
+      </ItemContent>
 
-      <span className="tradk-muted">{STATUS_LABELS[order.status]}</span>
-      <span>{totalOf(order)}</span>
-    </div>
+      <ItemActions>
+        <Badge variant="secondary">{STATUS_LABELS[order.status]}</Badge>
+        <span className="tabular-nums">{totalOf(order)}</span>
+      </ItemActions>
+    </Item>
   );
 }

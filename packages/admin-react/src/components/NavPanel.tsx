@@ -8,13 +8,20 @@ export interface NavPanelProps {
 
 export function DefaultNavPanel({ navigation }: NavPanelProps) {
   return (
-    <nav className="tradk-nav">
+    <nav className="flex flex-col gap-5 border-r border-sidebar-border bg-sidebar px-3 py-6 text-sidebar-foreground">
       {navigation.map(({ title, items }) => (
-        <section key={title}>
-          <h2>{title}</h2>
+        <section key={title} className="flex flex-col gap-0.5">
+          <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+            {title}
+          </h2>
 
           {items.map((item) => (
-            <Link key={item.path} to={item.path} current={item.active}>
+            <Link
+              key={item.path}
+              to={item.path}
+              current={item.active}
+              className="rounded-md px-3 py-1.5 text-sm no-underline hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:no-underline aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium"
+            >
               {item.title}
             </Link>
           ))}

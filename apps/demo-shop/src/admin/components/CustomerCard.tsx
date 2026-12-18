@@ -1,4 +1,12 @@
 import { Link } from '@tradk/admin-react';
+import {
+  Badge,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from '@tradk/admin-react/primitives';
 
 interface CustomerCardProps {
   customer: { id: string; name: string | null; email: string | null };
@@ -12,17 +20,21 @@ export function CustomerCard({
   lastVisit,
 }: CustomerCardProps) {
   return (
-    <div className="tradk-card">
-      <div>
-        <Link to={`/customers/${customer.id}`}>
-          {customer.name ?? customer.email ?? 'No name'}
-        </Link>
-        <small>
+    <Item variant="outline">
+      <ItemContent>
+        <ItemTitle>
+          <Link to={`/customers/${customer.id}`}>
+            {customer.name ?? customer.email ?? 'No name'}
+          </Link>
+        </ItemTitle>
+        <ItemDescription>
           {lastVisit ? `Last visit: ${lastVisit}` : 'Never visited'}
-        </small>
-      </div>
+        </ItemDescription>
+      </ItemContent>
 
-      <strong>{points} points</strong>
-    </div>
+      <ItemActions>
+        <Badge>{points} points</Badge>
+      </ItemActions>
+    </Item>
   );
 }

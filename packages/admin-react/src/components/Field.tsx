@@ -1,5 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
+import { Label } from '../primitives/Label.js';
+
 /** For the input: connects it with its label and error. */
 interface InputAttributes {
   id: string;
@@ -19,8 +21,8 @@ export function Field({ label, error, children }: FieldProps) {
   const errorId = `${id}-error`;
 
   return (
-    <div className="tradk-field">
-      <label htmlFor={id}>{label}</label>
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
       {children({
         id,
         'aria-invalid': error !== undefined,
@@ -28,7 +30,7 @@ export function Field({ label, error, children }: FieldProps) {
       })}
 
       {error && (
-        <small id={errorId} role="alert">
+        <small id={errorId} className="text-sm text-destructive" role="alert">
           {error}
         </small>
       )}

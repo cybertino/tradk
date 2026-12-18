@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { Skeleton } from '../../../primitives/Skeleton.js';
 import type { ComponentEntry } from '../slot.types.js';
 import { loadInBatch } from '../utils/batches.js';
 
@@ -76,12 +77,12 @@ function keyOf(props: object): string {
 }
 
 function DefaultLoading() {
-  return <div className="tradk-skeleton" aria-busy="true" />;
+  return <Skeleton className="h-14" aria-busy="true" />;
 }
 
 function LoadError({ error }: { error: Error }) {
   return (
-    <div className="tradk-error" role="alert">
+    <div className="text-sm text-destructive" role="alert">
       {error.message}
     </div>
   );

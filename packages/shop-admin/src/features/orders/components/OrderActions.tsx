@@ -1,6 +1,7 @@
 import { ConfirmButton, ErrorMessage, useAction } from '@tradk/admin-react';
 import { useState } from 'react';
 
+import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseOrder } from '../order.types.js';
 
@@ -33,8 +34,8 @@ export function OrderActions({ order, routes }: OrderActionsProps) {
   }
 
   return (
-    <section className="tradk-section">
-      <div className="tradk-actions">
+    <Section>
+      <div className="flex items-center gap-2">
         <ConfirmButton
           confirm="Complete and take from stock"
           disabled={running}
@@ -53,6 +54,6 @@ export function OrderActions({ order, routes }: OrderActionsProps) {
       </div>
 
       {error && <ErrorMessage message={error} />}
-    </section>
+    </Section>
   );
 }

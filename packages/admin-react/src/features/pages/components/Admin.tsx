@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 
 import { ErrorMessage } from '../../../components/ErrorMessage.js';
 import { Layout } from '../../../components/Layout.js';
+import { Skeleton } from '../../../primitives/Skeleton.js';
 import { AdminContext, useAdmin } from '../../../hooks/useAdmin.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
@@ -133,6 +134,6 @@ function SourceContent({
   return data ? (
     <Component {...transform!({ data: data.body }, location)} />
   ) : (
-    <div className="tradk-skeleton" aria-busy="true" />
+    <Skeleton className="h-14" aria-busy="true" />
   );
 }

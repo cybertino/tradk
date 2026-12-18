@@ -6,7 +6,7 @@ export interface ErrorMessageProps {
 
 export function DefaultErrorMessage({ message }: ErrorMessageProps) {
   return (
-    <div className="tradk-error" role="alert">
+    <div className="text-sm text-destructive" role="alert">
       {message}
     </div>
   );

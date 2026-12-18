@@ -1,7 +1,9 @@
 import { Button, Select, TextInput, useAdmin } from '@tradk/admin-react';
+import { ItemGroup } from '@tradk/admin-react/primitives';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import type { ListQueryValue } from '../utils/routes.js';
+import { PageTitle } from './PageTitle.js';
 
 /** How long to wait for the next letter before searching. */
 const SEARCH_DELAY = 250;
@@ -45,22 +47,21 @@ export function ListPage({
 
   return (
     <>
-      <div className="tradk-header">
-        <h1>{title}</h1>
-        {actions}
-      </div>
+      <PageTitle actions={actions}>{title}</PageTitle>
 
-      <div className={filter && 'tradk-columns'}>
+      <div className={filter && 'grid grid-cols-2 gap-4'}>
         <Search path={path} search={search} filter={filter} />
         {filter && <Filter path={path} search={search} filter={filter} />}
       </div>
 
-      <div className="tradk-list">
+      <ItemGroup className="my-4">
         {children}
-        {children.length === 0 && <p>{emptyText(search, filter)}</p>}
-      </div>
+        {children.length === 0 && (
+          <p className="text-muted-foreground">{emptyText(search, filter)}</p>
+        )}
+      </ItemGroup>
 
-      <div className="tradk-actions">
+      <div className="flex items-center gap-2">
         <Button disabled={page === 1} onPress={() => goTo(page - 1)}>
           Previous
         </Button>

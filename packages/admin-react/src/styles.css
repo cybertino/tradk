@@ -1,164 +1,111 @@
-.tradk-admin {
-  --tradk-accent: #2f5bd8;
-  --tradk-danger: #b3261e;
-  --tradk-text: #1c1f26;
-  --tradk-muted: #636a78;
-  --tradk-border: #dde0e6;
-  --tradk-surface: #fff;
-  --tradk-background: #f5f6f8;
-  --tradk-radius: 8px;
+/*
+ * The admin's Tailwind and its theme. The app imports it in its admin's CSS, then the styles of the plugins it uses,
+ * which say where their classes are:
+ *
+ *   @import '@tradk/admin-react/styles.css';
+ *   @import '@tradk/shop-admin/styles.css';
+ *   @source '../admin';
+ *
+ * A theme changes the variables below, e.g. `--primary`; `.dark` on an element above the admin makes it dark.
+ */
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  min-height: 100vh;
-  color: var(--tradk-text);
-  background: var(--tradk-background);
-  font:
-    15px/1.5 system-ui,
-    sans-serif;
-}
+@source './';
 
-.tradk-admin main {
-  padding: 32px;
-  max-width: 960px;
-}
-.tradk-admin h1 {
-  margin: 0 0 20px;
-  font-size: 24px;
-}
+@custom-variant dark (&:is(.dark *));
 
-.tradk-nav {
-  padding: 24px 12px;
-  background: var(--tradk-surface);
-  border-right: 1px solid var(--tradk-border);
-}
-.tradk-nav h2 {
-  margin: 0 12px 6px;
-  font-size: 13px;
-  color: var(--tradk-muted);
-}
-.tradk-nav section {
-  margin-bottom: 20px;
-}
-.tradk-nav a {
-  display: block;
-  padding: 6px 12px;
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--tradk-radius);
-}
-.tradk-nav a[aria-current] {
-  background: var(--tradk-background);
-  font-weight: 600;
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
 }
 
-.tradk-list {
-  display: grid;
-  gap: 8px;
-  margin: 16px 0;
-}
-.tradk-card {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  padding: 14px 16px;
-  background: var(--tradk-surface);
-  border: 1px solid var(--tradk-border);
-  border-radius: var(--tradk-radius);
-}
-.tradk-card > :first-child {
-  flex: 1;
-}
-.tradk-card small {
-  display: block;
-  color: var(--tradk-muted);
-}
-
-.tradk-form {
-  display: grid;
-  gap: 16px;
-  max-width: 420px;
-}
-.tradk-field {
-  display: grid;
-  gap: 4px;
-}
-.tradk-field :is(input, select, textarea) {
-  padding: 8px 10px;
-  font: inherit;
-  border: 1px solid var(--tradk-border);
-  border-radius: var(--tradk-radius);
-}
-.tradk-field :is(input, select, textarea)[aria-invalid='true'] {
-  border-color: var(--tradk-danger);
-}
-.tradk-field small,
-.tradk-error {
-  color: var(--tradk-danger);
-}
-.tradk-checkbox {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.tradk-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.tradk-section {
-  margin-top: 40px;
-}
-.tradk-section h2 {
-  margin: 0 0 12px;
-  font-size: 18px;
-}
-.tradk-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-}
-.tradk-muted {
-  color: var(--tradk-muted);
-}
-.tradk-panel {
-  padding: 16px;
-  background: var(--tradk-surface);
-  border: 1px solid var(--tradk-border);
-  border-radius: var(--tradk-radius);
-}
-.tradk-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+/* The browser's own parts too, e.g. a select's options and scrollbars */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
 }
 
-.tradk-button {
-  padding: 8px 14px;
-  font: inherit;
-  cursor: pointer;
-  background: var(--tradk-surface);
-  border: 1px solid var(--tradk-border);
-  border-radius: var(--tradk-radius);
-}
-.tradk-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.tradk-button-primary {
-  color: #fff;
-  background: var(--tradk-accent);
-  border-color: var(--tradk-accent);
-}
-.tradk-button-danger {
-  color: #fff;
-  background: var(--tradk-danger);
-  border-color: var(--tradk-danger);
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
 }
 
-.tradk-skeleton {
-  min-height: 54px;
-  background: var(--tradk-border);
-  border-radius: var(--tradk-radius);
-  opacity: 0.5;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
 }

@@ -1,5 +1,6 @@
 import { Link } from '@tradk/admin-react';
 
+import { Section } from '../../../components/Section.js';
 import type { BaseOrder } from '../order.types.js';
 import { customerOf } from '../utils/orderTexts.js';
 
@@ -9,10 +10,8 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
   const address = addressLines(order);
 
   return (
-    <section className="tradk-section">
-      <h2>Customer</h2>
-
-      <div className="tradk-panel">
+    <Section title="Customer">
+      <div className="rounded-lg border bg-card p-4 text-sm">
         <div>
           {customerId ? (
             <Link to={`/customers/${customerId}`}>{customerOf(order)}</Link>
@@ -24,14 +23,14 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
         {phone && <div>{phone}</div>}
 
         {address.map((line) => (
-          <div key={line} className="tradk-muted">
+          <div key={line} className="text-muted-foreground">
             {line}
           </div>
         ))}
 
-        {note && <p>Note: {note}</p>}
+        {note && <p className="mt-3">Note: {note}</p>}
       </div>
-    </section>
+    </Section>
   );
 }
 

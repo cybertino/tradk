@@ -1,4 +1,12 @@
 import { formatMoney, Link } from '@tradk/admin-react';
+import {
+  Badge,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from '@tradk/admin-react/primitives';
 
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { ListedProductOf } from '../product.types.js';
@@ -9,19 +17,23 @@ export function DefaultProductCard({ product }: { product: Product }) {
   const { variants } = product;
 
   return (
-    <div className="tradk-card">
-      <div>
-        <Link to={`/products/${product.id}`}>{product.name}</Link>
-        <small>
+    <Item variant="outline">
+      <ItemContent>
+        <ItemTitle>
+          <Link to={`/products/${product.id}`}>{product.name}</Link>
+        </ItemTitle>
+        <ItemDescription>
           {variants.length === 1
             ? variants[0]!.sku
             : `${variants.length} variants`}
-        </small>
-      </div>
+        </ItemDescription>
+      </ItemContent>
 
-      {!product.active && <span className="tradk-muted">Hidden</span>}
-      <span>{priceRange(product)}</span>
-    </div>
+      <ItemActions>
+        {!product.active && <Badge variant="outline">Hidden</Badge>}
+        <span className="tabular-nums">{priceRange(product)}</span>
+      </ItemActions>
+    </Item>
   );
 }
 

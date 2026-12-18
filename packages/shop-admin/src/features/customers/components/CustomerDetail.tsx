@@ -2,6 +2,7 @@ import { TextInput, useAction, useForm } from '@tradk/admin-react';
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
+import { PageTitle } from '../../../components/PageTitle.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseCustomer,
@@ -41,9 +42,9 @@ export function CustomerDetail({
 
   return (
     <>
-      <h1>{customer.name ?? customer.email ?? 'Customer'}</h1>
+      <PageTitle>{customer.name ?? customer.email ?? 'Customer'}</PageTitle>
 
-      <form className="tradk-form" onSubmit={save}>
+      <form className="grid max-w-md gap-4" onSubmit={save}>
         <TextInput
           label="Name"
           value={values.name ?? ''}

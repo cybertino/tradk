@@ -17,7 +17,7 @@ export function FormActions({
   children,
 }: FormActionsProps) {
   return (
-    <div className="tradk-actions">
+    <div className="flex items-center gap-2">
       <Button intent="primary" submit disabled={disabled}>
         {submit}
       </Button>
@@ -25,7 +25,7 @@ export function FormActions({
       {children}
 
       {error && (
-        <span className="tradk-error" role="alert">
+        <span className="text-sm text-destructive" role="alert">
           {error}
         </span>
       )}

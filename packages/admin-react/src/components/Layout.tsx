@@ -11,9 +11,9 @@ export interface LayoutProps {
 
 export function DefaultLayout({ navigation, children }: LayoutProps) {
   return (
-    <div className="tradk-admin">
+    <div className="grid min-h-screen grid-cols-[14rem_1fr] bg-background text-foreground">
       <NavPanel navigation={navigation} />
-      <main>{children}</main>
+      <main className="w-full max-w-4xl p-8">{children}</main>
     </div>
   );
 }

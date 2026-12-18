@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { defineSlot } from '../features/slots/utils/slots.js';
 import { formatMoney, isMoneyText, parseMoney } from '../utils/money.js';
+import { Input } from '../primitives/Input.js';
 import { Field } from './Field.js';
 
 export interface MoneyInputProps {
@@ -33,7 +34,7 @@ export function DefaultMoneyInput({
   return (
     <Field label={label} error={error}>
       {(attributes) => (
-        <input
+        <Input
           inputMode="decimal"
           value={shown}
           onChange={(event) => change(event.target.value)}

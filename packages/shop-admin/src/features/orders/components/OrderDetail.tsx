@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { PageTitle } from '../../../components/PageTitle.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseOrder } from '../order.types.js';
 import { placedAt, STATUS_LABELS } from '../utils/orderTexts.js';
@@ -16,9 +17,9 @@ export interface OrderDetailProps {
 export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
   return (
     <>
-      <h1>Order #{order.number}</h1>
+      <PageTitle>Order #{order.number}</PageTitle>
 
-      <p className="tradk-muted">
+      <p className="-mt-4 text-muted-foreground">
         {STATUS_LABELS[order.status]}, placed {placedAt(order)}
       </p>
 

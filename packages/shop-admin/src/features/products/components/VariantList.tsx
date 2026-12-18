@@ -6,8 +6,18 @@ import {
   useAction,
   useForm,
 } from '@tradk/admin-react';
+import {
+  Badge,
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from '@tradk/admin-react/primitives';
 import { type ComponentType, useState } from 'react';
 
+import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseProduct,
@@ -56,11 +66,10 @@ export function VariantList({
   const close = () => setEditing(null);
 
   return (
-    <section className="tradk-section">
-      <h2>Variants</h2>
+    <Section title="Variants">
       {error && <ErrorMessage message={error} />}
 
-      <div className="tradk-list">
+      <ItemGroup>
         {product.variants.map((variant) =>
           editing === variant.id ? (
             <ChangeVariant
@@ -82,7 +91,7 @@ export function VariantList({
             />
           ),
         )}
-      </div>
+      </ItemGroup>
 
       {editing === 'new' ? (
         <AddVariant product={product} routes={routes} onClose={close} />
@@ -93,11 +102,11 @@ export function VariantList({
       )}
 
       {product.options.length === 0 && (
-        <p className="tradk-muted">
+        <p className="text-sm text-muted-foreground">
           This product has no options, so it has one variant.
         </p>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -141,18 +150,20 @@ function VariantRow({
   }
 
   return (
-    <div className="tradk-card" role="group" aria-label={title}>
-      <div>
-        {title}
-        <small>
+    <Item variant="outline" role="group" aria-label={title}>
+      <ItemContent>
+        <ItemTitle>{title}</ItemTitle>
+        <ItemDescription>
           {variant.sku} · {stockOf(variant)}
-        </small>
-      </div>
+        </ItemDescription>
+      </ItemContent>
 
-      {!variant.active && <span className="tradk-muted">Hidden</span>}
-      <span>{formatMoney(variant.price)}</span>
+      <ItemActions>
+        {!variant.active && <Badge variant="outline">Hidden</Badge>}
+        <span className="tabular-nums">{formatMoney(variant.price)}</span>
+      </ItemActions>
 
-      <div className="tradk-actions">
+      <ItemActions>
         <Button disabled={position === 0 || reorder.running} onPress={moveUp}>
           Move up
         </Button>
@@ -164,8 +175,8 @@ function VariantRow({
         >
           Delete
         </ConfirmButton>
-      </div>
-    </div>
+      </ItemActions>
+    </Item>
   );
 }
 

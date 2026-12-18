@@ -10,6 +10,7 @@ import {
 import { type FormEvent, useState } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
+import { PageTitle } from '../../../components/PageTitle.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseFacet } from '../product.types.js';
 import { slugOf } from '../utils/slugOf.js';
@@ -71,9 +72,9 @@ export function ProductCreate({ facets, route }: ProductCreateProps) {
 
   return (
     <>
-      <h1>New product</h1>
+      <PageTitle>New product</PageTitle>
 
-      <form className="tradk-form" onSubmit={create}>
+      <form className="grid max-w-md gap-4" onSubmit={create}>
         <TextInput
           label="Name"
           value={name}
@@ -134,8 +135,8 @@ function OptionFields({ facets, value, onChange }: OptionFieldsProps) {
   }
 
   return (
-    <fieldset className="tradk-panel tradk-form">
-      <legend>Variants differ by</legend>
+    <fieldset className="grid gap-4 rounded-lg border bg-card p-4">
+      <legend className="px-1 text-sm font-medium">Variants differ by</legend>
 
       {facets.map((facet) => (
         <Checkbox
@@ -161,7 +162,9 @@ function OptionFields({ facets, value, onChange }: OptionFieldsProps) {
           />
         ))}
 
-      <small className="tradk-muted">This can't be changed later.</small>
+      <small className="text-sm text-muted-foreground">
+        This can't be changed later.
+      </small>
     </fieldset>
   );
 }

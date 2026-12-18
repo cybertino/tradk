@@ -1,6 +1,8 @@
 import type { ChangeEvent } from 'react';
 
 import { defineSlot } from '../features/slots/utils/slots.js';
+import { Input } from '../primitives/Input.js';
+import { Textarea } from '../primitives/Textarea.js';
 import { Field } from './Field.js';
 
 export interface TextInputProps {
@@ -28,9 +30,9 @@ export function DefaultTextInput({
     <Field label={label} error={error}>
       {(attributes) =>
         multiline ? (
-          <textarea rows={4} value={value} onChange={change} {...attributes} />
+          <Textarea rows={4} value={value} onChange={change} {...attributes} />
         ) : (
-          <input type={type} value={value} onChange={change} {...attributes} />
+          <Input type={type} value={value} onChange={change} {...attributes} />
         )
       }
     </Field>
