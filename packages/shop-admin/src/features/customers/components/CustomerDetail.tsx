@@ -1,8 +1,7 @@
 import { PageTitle, TextInput, useAction, useForm } from '@tradk/admin-react';
-import { Card } from '@tradk/admin-react/primitives';
-import type { ComponentType, FormEvent } from 'react';
+import type { ComponentType } from 'react';
 
-import { FormActions } from '../../../components/FormActions.js';
+import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseCustomer,
@@ -28,9 +27,7 @@ export function CustomerDetail({
     useForm<BaseCustomerChanges>();
   const values = { ...customer, ...changes };
 
-  async function save(event: FormEvent): Promise<void> {
-    event.preventDefault();
-
+  async function save(): Promise<void> {
     const [, error] = await run({ params: { id: customer.id }, body: changes });
 
     if (error) {
@@ -44,43 +41,39 @@ export function CustomerDetail({
     <>
       <PageTitle>{customer.name ?? customer.email ?? 'Customer'}</PageTitle>
 
-      <Card className="max-w-2xl">
-        <form className="grid gap-4" onSubmit={save}>
-          <TextInput
-            label="Name"
-            value={values.name ?? ''}
-            error={errors.fields.name}
-            onChange={(name) => change({ name: name || null })}
-          />
+      <PageForm
+        submit="Save"
+        disabled={running}
+        changed={changed}
+        error={errors.form}
+        onSubmit={save}
+        onDiscard={reset}
+      >
+        <TextInput
+          label="Name"
+          value={values.name ?? ''}
+          error={errors.fields.name}
+          onChange={(name) => change({ name: name || null })}
+        />
 
-          <TextInput
-            label="Email"
-            type="email"
-            value={values.email ?? ''}
-            error={errors.fields.email}
-            onChange={(email) => change({ email: email || null })}
-          />
+        <TextInput
+          label="Email"
+          type="email"
+          value={values.email ?? ''}
+          error={errors.fields.email}
+          onChange={(email) => change({ email: email || null })}
+        />
 
-          <TextInput
-            label="Phone"
-            type="tel"
-            value={values.phone ?? ''}
-            error={errors.fields.phone}
-            onChange={(phone) => change({ phone: phone || null })}
-          />
+        <TextInput
+          label="Phone"
+          type="tel"
+          value={values.phone ?? ''}
+          error={errors.fields.phone}
+          onChange={(phone) => change({ phone: phone || null })}
+        />
 
-          <FormSection
-            customer={customer}
-            changes={changes}
-            onChange={change}
-          />
-          <FormActions
-            submit="Save"
-            disabled={running || !changed}
-            error={errors.form}
-          />
-        </form>
-      </Card>
+        <FormSection customer={customer} changes={changes} onChange={change} />
+      </PageForm>
     </>
   );
 }

@@ -8,10 +8,9 @@ import {
   useAdmin,
   useForm,
 } from '@tradk/admin-react';
-import { Card } from '@tradk/admin-react/primitives';
-import { type FormEvent, useState } from 'react';
+import { useState } from 'react';
 
-import { FormActions } from '../../../components/FormActions.js';
+import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseFacet } from '../product.types.js';
 import { slugOf } from '../utils/slugOf.js';
@@ -46,9 +45,7 @@ export function ProductCreate({ facets, route }: ProductCreateProps) {
     price !== null &&
     !Object.values(optionValues).includes('');
 
-  async function create(event: FormEvent): Promise<void> {
-    event.preventDefault();
-
+  async function create(): Promise<void> {
     const variant = {
       sku,
       price: price!,
@@ -75,44 +72,42 @@ export function ProductCreate({ facets, route }: ProductCreateProps) {
     <>
       <PageTitle>New product</PageTitle>
 
-      <Card className="max-w-2xl">
-        <form className="grid gap-4" onSubmit={create}>
-          <TextInput
-            label="Name"
-            value={name}
-            error={errors.fields.name}
-            onChange={(value) => change({ name: value })}
-          />
-          <TextInput
-            label="Address"
-            value={slug}
-            error={errors.fields.slug}
-            onChange={(value) => change({ slug: value })}
-          />
-          <OptionFields
-            facets={facets}
-            value={optionValues}
-            onChange={setOptionValues}
-          />
-          <TextInput
-            label="SKU"
-            value={sku}
-            error={errors.fields.sku}
-            onChange={(value) => change({ sku: value })}
-          />
-          <MoneyInput
-            label="Price"
-            value={price}
-            error={errors.fields.price}
-            onChange={(value) => change({ price: value })}
-          />
-          <FormActions
-            submit="Create"
-            disabled={running || !complete}
-            error={errors.form}
-          />
-        </form>
-      </Card>
+      <PageForm
+        submit="Create"
+        disabled={running || !complete}
+        error={errors.form}
+        onSubmit={create}
+      >
+        <TextInput
+          label="Name"
+          value={name}
+          error={errors.fields.name}
+          onChange={(value) => change({ name: value })}
+        />
+        <TextInput
+          label="Address"
+          value={slug}
+          error={errors.fields.slug}
+          onChange={(value) => change({ slug: value })}
+        />
+        <OptionFields
+          facets={facets}
+          value={optionValues}
+          onChange={setOptionValues}
+        />
+        <TextInput
+          label="SKU"
+          value={sku}
+          error={errors.fields.sku}
+          onChange={(value) => change({ sku: value })}
+        />
+        <MoneyInput
+          label="Price"
+          value={price}
+          error={errors.fields.price}
+          onChange={(value) => change({ price: value })}
+        />
+      </PageForm>
     </>
   );
 }

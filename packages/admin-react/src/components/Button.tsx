@@ -9,6 +9,8 @@ export interface ButtonProps {
   intent?: 'primary' | 'secondary' | 'danger';
   /** Submits the form it's in. */
   submit?: boolean;
+  /** The `id` of the form to submit, for a button that's outside of it. */
+  form?: string;
   disabled?: boolean;
   onPress?(): void;
 }
@@ -23,6 +25,7 @@ export function DefaultButton({
   children,
   intent = 'secondary',
   submit,
+  form,
   disabled,
   onPress,
 }: ButtonProps) {
@@ -30,6 +33,7 @@ export function DefaultButton({
     <ButtonPrimitive
       variant={VARIANTS[intent]}
       type={submit ? 'submit' : 'button'}
+      form={form}
       disabled={disabled}
       onClick={onPress}
     >

@@ -1,5 +1,6 @@
 import {
   Button,
+  PageActions,
   PageTitle,
   Select,
   TextInput,
@@ -30,7 +31,7 @@ interface ListPageProps extends ListQueryValue {
   path: string;
   hasMore: boolean;
   filter?: ListFilter;
-  /** Next to the title. */
+  /** In the header, e.g. a button. */
   actions?: ReactNode;
   children: ReactNode[];
 }
@@ -52,7 +53,8 @@ export function ListPage({
 
   return (
     <>
-      <PageTitle actions={actions}>{title}</PageTitle>
+      <PageTitle>{title}</PageTitle>
+      {actions && <PageActions>{actions}</PageActions>}
 
       <div className={filter && 'grid grid-cols-2 gap-4'}>
         <Search path={path} search={search} filter={filter} />

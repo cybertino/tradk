@@ -11,6 +11,8 @@ import {
 interface LayoutContext {
   titleOutlet: HTMLElement | null;
   setTitleOutlet(outlet: HTMLElement | null): void;
+  actionsOutlet: HTMLElement | null;
+  setActionsOutlet(outlet: HTMLElement | null): void;
   sidePanel: SidePanelState;
 }
 
@@ -31,11 +33,18 @@ export const LayoutContext = createContext<LayoutContext | null>(null);
 /** For `<Admin>`, which has one layout for all its pages. */
 export function useLayoutState(): LayoutContext {
   const [titleOutlet, setTitleOutlet] = useState<HTMLElement | null>(null);
+  const [actionsOutlet, setActionsOutlet] = useState<HTMLElement | null>(null);
   const sidePanel = useSidePanelState();
 
   return useMemo(
-    () => ({ titleOutlet, setTitleOutlet, sidePanel }),
-    [titleOutlet, sidePanel],
+    () => ({
+      titleOutlet,
+      setTitleOutlet,
+      actionsOutlet,
+      setActionsOutlet,
+      sidePanel,
+    }),
+    [titleOutlet, actionsOutlet, sidePanel],
   );
 }
 

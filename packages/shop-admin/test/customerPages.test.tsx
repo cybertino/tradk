@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import {
   afterAll,
@@ -144,6 +145,26 @@ it("saves a customer with the plugin's field", async () => {
 
   expect(await screen.findByRole('heading', { name: 'Ada L.' })).toBeTruthy();
   expect((screen.getByLabelText('Points') as HTMLInputElement).value).toBe('7');
+});
+
+it('has buttons in the header only while there are changes', async () => {
+  open(`/customers/${id}`);
+  await screen.findByRole('heading', { name: /Ada/ });
+
+  const header = within(screen.getByRole('banner'));
+  const name = screen.getByLabelText('Name') as HTMLInputElement;
+  const { value } = name;
+
+  expect(header.queryByRole('button', { name: 'Save' })).toBeNull();
+
+  type('Name', 'Someone else');
+
+  expect(header.getByRole('button', { name: 'Save' })).toBeTruthy();
+
+  fireEvent.click(header.getByRole('button', { name: 'Discard' }));
+
+  expect(name.value).toBe(value);
+  expect(header.queryByRole('button', { name: 'Save' })).toBeNull();
 });
 
 it('shows at the field that an email is taken', async () => {

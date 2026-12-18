@@ -45,6 +45,7 @@ export {
   type MoneyInputProps,
 } from './MoneyInput.js';
 export { DefaultNavPanel, NavPanel, type NavPanelProps } from './NavPanel.js';
+export { PageActions } from './PageActions.js';
 export {
   DefaultPageTitle,
   PageTitle,
