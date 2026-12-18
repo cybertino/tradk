@@ -11,11 +11,14 @@ import { afterEach, expect, it } from 'vitest';
 
 import {
   Admin,
+  baseSlots,
+  defineComponents,
   definePage,
   Link,
   PageTitle,
   SidePanelGroup,
 } from '../src/index.js';
+import { SidebarTrigger } from '../src/primitives.js';
 
 const WIDE = window.innerWidth;
 
@@ -47,13 +50,29 @@ const pages = {
   }),
 };
 
+/** The layout has no button for the menu, so the app brings one. */
+const components = defineComponents(baseSlots, {
+  HeaderActions: () => <SidebarTrigger />,
+});
+
 function open(path: string): void {
   window.history.replaceState(null, '', path);
-  render(<Admin title="Ann's shop" pages={pages} apiUrl="/api" />);
+  render(
+    <Admin
+      title="Ann's shop"
+      pages={pages}
+      components={components}
+      apiUrl="/api"
+    />,
+  );
 }
 
 const breadcrumbs = () =>
   screen.getByRole('navigation', { name: 'Breadcrumb' });
+const steps = () =>
+  within(breadcrumbs())
+    .getAllByRole('listitem')
+    .map((step) => step.textContent);
 const menuButton = () =>
   screen.getByRole('button', { name: 'Toggle the menu' });
 
@@ -66,11 +85,14 @@ it("shows the shop's name", () => {
 it("shows where the page is, with a link to the menu's page it's under", () => {
   open('/orders');
 
-  expect(breadcrumbs().textContent).toBe('Sales/Orders');
+  const header = screen.getByRole('banner');
+
+  expect(within(header).getByRole('heading').textContent).toBe('All orders');
+  expect(steps()).toEqual(['Sales', 'Orders']);
 
   fireEvent.click(screen.getByRole('link', { name: 'The first one' }));
 
-  expect(breadcrumbs().textContent).toBe('Sales/Orders/Order #1');
+  expect(steps()).toEqual(['Sales', 'Orders', 'Order #1']);
 
   fireEvent.click(within(breadcrumbs()).getByRole('link', { name: 'Orders' }));
 
@@ -112,16 +134,10 @@ it("shows a page's groups in the panel, which a page without any doesn't have", 
 
   fireEvent.click(screen.getByRole('button', { name: 'Close the details' }));
 
-  expect(
-    screen
-      .getByRole('button', { name: 'Toggle the details' })
-      .getAttribute('aria-expanded'),
-  ).toBe('false');
+  expect(screen.getByRole('button', { name: 'Show the details' })).toBeTruthy();
 
   fireEvent.click(within(breadcrumbs()).getByRole('link', { name: 'Orders' }));
 
   expect(screen.queryByRole('region', { name: 'Status' })).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Toggle the details' }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Show the details' })).toBeNull();
 });

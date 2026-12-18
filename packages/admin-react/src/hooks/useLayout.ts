@@ -7,8 +7,14 @@ import {
   useState,
 } from 'react';
 
-interface SidePanelContext {
-  /** Where the groups are rendered. Without one they stay where they are in the page. */
+/** What the page has outside of it. Without an outlet in the layout, it stays where it is in the page. */
+interface LayoutContext {
+  titleOutlet: HTMLElement | null;
+  setTitleOutlet(outlet: HTMLElement | null): void;
+  sidePanel: SidePanelState;
+}
+
+interface SidePanelState {
   outlet: HTMLElement | null;
   setOutlet(outlet: HTMLElement | null): void;
   /** Whether the page has something in it. */
@@ -20,10 +26,20 @@ interface SidePanelContext {
   setFolded(folded: boolean): void;
 }
 
-export const SidePanelContext = createContext<SidePanelContext | null>(null);
+export const LayoutContext = createContext<LayoutContext | null>(null);
 
-/** For `<Admin>`, which has one panel for all its pages. */
-export function useSidePanelState(): SidePanelContext {
+/** For `<Admin>`, which has one layout for all its pages. */
+export function useLayoutState(): LayoutContext {
+  const [titleOutlet, setTitleOutlet] = useState<HTMLElement | null>(null);
+  const sidePanel = useSidePanelState();
+
+  return useMemo(
+    () => ({ titleOutlet, setTitleOutlet, sidePanel }),
+    [titleOutlet, sidePanel],
+  );
+}
+
+function useSidePanelState(): SidePanelState {
   const [outlet, setOutlet] = useState<HTMLElement | null>(null);
   const [groups, setGroups] = useState(0);
   const [folded, setFolded] = useState(false);
@@ -41,8 +57,8 @@ export function useSidePanelState(): SidePanelContext {
   );
 }
 
-export function useSidePanel(): SidePanelContext {
-  const context = useContext(SidePanelContext);
+export function useLayout(): LayoutContext {
+  const context = useContext(LayoutContext);
 
   if (!context) {
     throw new Error('This only works within <Admin>.');
@@ -53,7 +69,7 @@ export function useSidePanel(): SidePanelContext {
 
 /** For a group: shows the panel while the group is there. Returns where to render it. */
 export function useSidePanelOutlet(): HTMLElement | null {
-  const { outlet, addGroup } = useSidePanel();
+  const { outlet, addGroup } = useLayout().sidePanel;
 
   useLayoutEffect(addGroup, [addGroup]);
 

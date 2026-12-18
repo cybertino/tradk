@@ -2,30 +2,27 @@ import { PanelRightIcon, XIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useSidePanel, useSidePanelOutlet } from '../hooks/useSidePanel.js';
+import { useLayout, useSidePanelOutlet } from '../hooks/useLayout.js';
 import { Button } from '../primitives/Button.js';
 import { cn } from '../utils/cn.js';
-
-const ID = 'side-panel';
 
 /**
  * For a layout: what the page has in `<SidePanelGroup>`s. It's pinned to the right edge, and under the page if the
  * screen is too narrow for both. A page without groups has no panel.
  */
 export function SidePanel() {
-  const { setOutlet, used, folded, setFolded } = useSidePanel();
+  const { setOutlet, used, folded, setFolded } = useLayout().sidePanel;
 
   return (
     <aside
-      id={ID}
       aria-label="Details"
       className={cn(
-        'shrink-0 bg-card max-xl:border-t xl:sticky xl:top-(--header-height) xl:h-[calc(100svh-var(--header-height))] xl:w-80 xl:overflow-y-auto xl:border-l',
+        'shrink-0 bg-card max-xl:border-t xl:sticky xl:top-0 xl:h-svh xl:w-80 xl:overflow-y-auto xl:border-l',
         !used && 'hidden',
         folded && 'xl:hidden',
       )}
     >
-      <div className="flex h-14 items-center justify-between border-b px-4 lg:px-8 xl:px-5">
+      <div className="flex h-14 items-center xl:h-(--header-height) justify-between border-b px-4 lg:px-8 xl:px-5">
         <h2 className="text-base font-semibold">Details</h2>
 
         <Button
@@ -47,11 +44,11 @@ export function SidePanel() {
   );
 }
 
-/** For a header. On a narrow screen the panel doesn't fold, so there's no button. */
+/** For a header: brings back the panel that was closed. On a narrow screen it can't be. */
 export function SidePanelTrigger() {
-  const { used, folded, setFolded } = useSidePanel();
+  const { used, folded, setFolded } = useLayout().sidePanel;
 
-  if (!used) {
+  if (!used || !folded) {
     return null;
   }
 
@@ -60,10 +57,8 @@ export function SidePanelTrigger() {
       className="hidden text-muted-foreground xl:inline-flex"
       variant="ghost"
       size="icon"
-      aria-label="Toggle the details"
-      aria-controls={ID}
-      aria-expanded={!folded}
-      onClick={() => setFolded(!folded)}
+      aria-label="Show the details"
+      onClick={() => setFolded(false)}
     >
       <PanelRightIcon className="size-5" />
     </Button>

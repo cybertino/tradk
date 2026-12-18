@@ -11,10 +11,7 @@ import { ErrorMessage } from '../../../components/ErrorMessage.js';
 import { Layout } from '../../../components/Layout.js';
 import { Skeleton } from '../../../primitives/Skeleton.js';
 import { AdminContext, useAdmin } from '../../../hooks/useAdmin.js';
-import {
-  SidePanelContext,
-  useSidePanelState,
-} from '../../../hooks/useSidePanel.js';
+import { LayoutContext, useLayoutState } from '../../../hooks/useLayout.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
 import type { Page, PageLocation, Pages } from '../page.types.js';
@@ -22,7 +19,7 @@ import { navigationOf } from '../utils/navigation.js';
 
 export interface AdminProps {
   pages: Pages;
-  /** In the header: the shop's name or its logo. */
+  /** Above the menu: the shop's name or its logo. */
   title?: ReactNode;
   /** Where the contract's routes are served, e.g. `/api/admin`. */
   apiUrl: string;
@@ -46,7 +43,7 @@ export function Admin({
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
   const { location, href, navigate } = useRouter(basePath);
-  const sidePanel = useSidePanelState();
+  const layout = useLayoutState();
 
   const context = useMemo(
     () =>
@@ -68,11 +65,11 @@ export function Admin({
   return (
     <QueryClientProvider client={queryClient}>
       <AdminContext value={context}>
-        <SidePanelContext value={sidePanel}>
+        <LayoutContext value={layout}>
           <Layout title={title} navigation={context.navigation}>
             <CurrentPage pages={pages} />
           </Layout>
-        </SidePanelContext>
+        </LayoutContext>
       </AdminContext>
     </QueryClientProvider>
   );

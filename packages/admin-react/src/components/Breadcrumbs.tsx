@@ -12,7 +12,7 @@ import {
   BreadcrumbSeparator,
 } from '../primitives/Breadcrumb.js';
 
-/** Where the page is: `Sales / Orders / Order #1`. `children` is its own name, for one under a page of the menu. */
+/** Where the page is: `Sales > Orders > Order #1`. `children` is its own name, for one under a page of the menu. */
 export function Breadcrumbs({ children }: { children: ReactNode }) {
   const { location, navigation } = useAdmin();
   const place = currentPlace(navigation);
@@ -26,9 +26,9 @@ export function Breadcrumbs({ children }: { children: ReactNode }) {
 
   return (
     <Breadcrumb>
-      <BreadcrumbList>
+      <BreadcrumbList className="flex-nowrap overflow-hidden whitespace-nowrap">
         <BreadcrumbItem>{section.title}</BreadcrumbItem>
-        <BreadcrumbSeparator>/</BreadcrumbSeparator>
+        <BreadcrumbSeparator />
 
         {isUnderItem && (
           <>
@@ -37,7 +37,7 @@ export function Breadcrumbs({ children }: { children: ReactNode }) {
                 {item.title}
               </BreadcrumbLink>
             </BreadcrumbItem>
-            <BreadcrumbSeparator>/</BreadcrumbSeparator>
+            <BreadcrumbSeparator />
           </>
         )}
 

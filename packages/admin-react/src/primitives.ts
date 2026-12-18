@@ -39,6 +39,7 @@ export {
 export {
   Sidebar,
   SidebarContent,
+  SidebarHeader,
   SidebarInset,
   SidebarMenu,
   sidebarMenuButtonVariants,

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { defineSlot } from '../features/slots/utils/slots.js';
+import { useLayout } from '../hooks/useLayout.js';
 import { Breadcrumbs } from './Breadcrumbs.js';
 
 export interface PageTitleProps {
@@ -9,15 +11,14 @@ export interface PageTitleProps {
   actions?: ReactNode;
 }
 
-/** The page's heading, and where the page is. */
+/** The page's heading, and where the page is. It's shown in the layout's header. */
 export function DefaultPageTitle({ children, actions }: PageTitleProps) {
-  return (
-    <div
-      data-slot="page-title"
-      className="mb-6 flex flex-wrap items-end justify-between gap-4"
-    >
-      <div className="grid gap-1.5">
-        <h1 className="text-base font-semibold tracking-wide uppercase">
+  const { titleOutlet } = useLayout();
+
+  const title = (
+    <div className="flex items-center justify-between gap-4">
+      <div className="grid min-w-0 gap-1">
+        <h1 className="truncate text-base leading-tight font-semibold tracking-wide uppercase">
           {children}
         </h1>
         <Breadcrumbs>{children}</Breadcrumbs>
@@ -25,6 +26,12 @@ export function DefaultPageTitle({ children, actions }: PageTitleProps) {
 
       {actions}
     </div>
+  );
+
+  return titleOutlet ? (
+    createPortal(title, titleOutlet)
+  ) : (
+    <div className="mb-6">{title}</div>
   );
 }
 
