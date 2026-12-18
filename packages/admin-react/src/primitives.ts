@@ -1,5 +1,11 @@
 // The design system's building blocks, after shadcn/ui: for a plugin's or the app's own components. The slots, which
 // an app can replace, are made of them.
+export {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from './primitives/Accordion.js';
 export { Badge, badgeVariants } from './primitives/Badge.js';
 export { Button, buttonVariants } from './primitives/Button.js';
 export { Checkbox } from './primitives/Checkbox.js';
