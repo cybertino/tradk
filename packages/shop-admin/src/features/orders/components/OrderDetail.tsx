@@ -1,12 +1,13 @@
-import { PageTitle } from '@tradk/admin-react';
+import { PageTitle, SidePanelGroup } from '@tradk/admin-react';
 import type { ComponentType } from 'react';
 
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseOrder } from '../order.types.js';
-import { placedAt, STATUS_LABELS } from '../utils/orderTexts.js';
+import { placedAt } from '../utils/orderTexts.js';
 import { OrderActions } from './OrderActions.js';
 import { OrderCustomer } from './OrderCustomer.js';
 import { OrderItems } from './OrderItems.js';
+import { StatusBadge } from './StatusBadge.js';
 
 export interface OrderDetailProps {
   order: BaseOrder;
@@ -19,14 +20,16 @@ export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
     <>
       <PageTitle>Order #{order.number}</PageTitle>
 
-      <p className="-mt-4 text-muted-foreground">
-        {STATUS_LABELS[order.status]}, placed {placedAt(order)}
-      </p>
-
       <OrderItems order={order} />
-      <OrderCustomer order={order} />
       <Section order={order} />
-      <OrderActions order={order} routes={routes} />
+
+      <SidePanelGroup title="Status">
+        <StatusBadge status={order.status} />
+        <p className="text-muted-foreground">Placed {placedAt(order)}</p>
+        <OrderActions order={order} routes={routes} />
+      </SidePanelGroup>
+
+      <OrderCustomer order={order} />
     </>
   );
 }

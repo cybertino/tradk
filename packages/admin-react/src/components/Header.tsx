@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { SidebarTrigger } from '../primitives/Sidebar.js';
 import { HeaderActions } from './HeaderActions.js';
+import { SidePanelTrigger } from './SidePanel.js';
 
 /** Above the menu and the page. The title is over the menu, or after its button on a narrow screen. */
 export function Header({ title }: { title: ReactNode }) {
@@ -15,6 +16,7 @@ export function Header({ title }: { title: ReactNode }) {
 
       <div className="order-2 ml-auto flex shrink-0 items-center gap-3">
         <HeaderActions />
+        <SidePanelTrigger />
       </div>
     </header>
   );

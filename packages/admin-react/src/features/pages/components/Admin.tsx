@@ -11,6 +11,10 @@ import { ErrorMessage } from '../../../components/ErrorMessage.js';
 import { Layout } from '../../../components/Layout.js';
 import { Skeleton } from '../../../primitives/Skeleton.js';
 import { AdminContext, useAdmin } from '../../../hooks/useAdmin.js';
+import {
+  SidePanelContext,
+  useSidePanelState,
+} from '../../../hooks/useSidePanel.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
 import type { Page, PageLocation, Pages } from '../page.types.js';
@@ -42,6 +46,7 @@ export function Admin({
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
   const { location, href, navigate } = useRouter(basePath);
+  const sidePanel = useSidePanelState();
 
   const context = useMemo(
     () =>
@@ -63,9 +68,11 @@ export function Admin({
   return (
     <QueryClientProvider client={queryClient}>
       <AdminContext value={context}>
-        <Layout title={title} navigation={context.navigation}>
-          <CurrentPage pages={pages} />
-        </Layout>
+        <SidePanelContext value={sidePanel}>
+          <Layout title={title} navigation={context.navigation}>
+            <CurrentPage pages={pages} />
+          </Layout>
+        </SidePanelContext>
       </AdminContext>
     </QueryClientProvider>
   );

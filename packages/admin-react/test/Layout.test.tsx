@@ -9,7 +9,13 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
-import { Admin, definePage, Link, PageTitle } from '../src/index.js';
+import {
+  Admin,
+  definePage,
+  Link,
+  PageTitle,
+  SidePanelGroup,
+} from '../src/index.js';
 
 const WIDE = window.innerWidth;
 
@@ -32,7 +38,12 @@ const pages = {
 
   order: definePage({
     path: '/orders/:id',
-    component: () => <PageTitle>Order #1</PageTitle>,
+    component: () => (
+      <>
+        <PageTitle>Order #1</PageTitle>
+        <SidePanelGroup title="Status">Open</SidePanelGroup>
+      </>
+    ),
   }),
 };
 
@@ -90,4 +101,27 @@ it('opens the menu over the page on a narrow screen, until going to another page
 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByRole('heading', { name: 'All orders' })).toBeTruthy();
+});
+
+it("shows a page's groups in the panel, which a page without any doesn't have", async () => {
+  open('/orders/1');
+
+  const panel = screen.getByRole('complementary', { name: 'Details' });
+
+  expect(within(panel).getByRole('region', { name: 'Status' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close the details' }));
+
+  expect(
+    screen
+      .getByRole('button', { name: 'Toggle the details' })
+      .getAttribute('aria-expanded'),
+  ).toBe('false');
+
+  fireEvent.click(within(breadcrumbs()).getByRole('link', { name: 'Orders' }));
+
+  expect(screen.queryByRole('region', { name: 'Status' })).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Toggle the details' }),
+  ).toBeNull();
 });

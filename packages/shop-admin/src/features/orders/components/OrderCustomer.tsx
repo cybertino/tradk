@@ -1,7 +1,5 @@
-import { Link } from '@tradk/admin-react';
-import { Card } from '@tradk/admin-react/primitives';
+import { Link, SidePanelGroup } from '@tradk/admin-react';
 
-import { Section } from '../../../components/Section.js';
 import type { BaseOrder } from '../order.types.js';
 import { customerOf } from '../utils/orderTexts.js';
 
@@ -11,8 +9,8 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
   const address = addressLines(order);
 
   return (
-    <Section title="Customer">
-      <Card className="p-4">
+    <SidePanelGroup title="Customer">
+      <div className="wrap-anywhere">
         <div>
           {customerId ? (
             <Link to={`/customers/${customerId}`}>{customerOf(order)}</Link>
@@ -30,8 +28,8 @@ export function OrderCustomer({ order }: { order: BaseOrder }) {
         ))}
 
         {note && <p className="mt-3">Note: {note}</p>}
-      </Card>
-    </Section>
+      </div>
+    </SidePanelGroup>
   );
 }
 

@@ -1,17 +1,18 @@
 import {
-  Checkbox,
+  Button,
   ConfirmButton,
+  ErrorMessage,
   PageTitle,
+  SidePanelGroup,
   TextInput,
   useAction,
   useAdmin,
   useForm,
 } from '@tradk/admin-react';
-import { Card } from '@tradk/admin-react/primitives';
+import { Badge, Card } from '@tradk/admin-react/primitives';
 import type { ComponentType, FormEvent } from 'react';
 
 import { FormActions } from '../../../components/FormActions.js';
-import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseProduct,
@@ -52,6 +53,7 @@ export function ProductDetail({
         routes={routes}
         FormSection={VariantFormSection}
       />
+      <ProductVisibility product={product} routes={routes} />
       <DeleteProduct product={product} routes={routes} />
     </>
   );
@@ -101,11 +103,6 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
           }
         />
 
-        <Checkbox
-          label="Shown in the shop"
-          checked={values.active}
-          onChange={(active) => change({ active })}
-        />
         <FormSection product={product} changes={changes} onChange={change} />
         <FormActions
           submit="Save"
@@ -117,10 +114,41 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
   );
 }
 
-function DeleteProduct({
-  product,
-  routes,
-}: Pick<ProductFormProps, 'product' | 'routes'>) {
+type ProductPanelProps = Pick<ProductFormProps, 'product' | 'routes'>;
+
+function ProductVisibility({ product, routes }: ProductPanelProps) {
+  const { id, active } = product;
+  const { errors, fail, reset } = useForm();
+  const { run, running } = useAction(routes.updateProduct);
+
+  async function toggle(): Promise<void> {
+    const [, error] = await run({ params: { id }, body: { active: !active } });
+
+    if (error) {
+      fail(error);
+    } else {
+      reset();
+    }
+  }
+
+  return (
+    <SidePanelGroup title="Visibility">
+      <Badge variant={active ? 'success' : 'outline'}>
+        {active ? 'Shown in the shop' : 'Hidden'}
+      </Badge>
+
+      <div>
+        <Button disabled={running} onPress={toggle}>
+          {active ? 'Hide from the shop' : 'Show in the shop'}
+        </Button>
+      </div>
+
+      {errors.form && <ErrorMessage message={errors.form} />}
+    </SidePanelGroup>
+  );
+}
+
+function DeleteProduct({ product, routes }: ProductPanelProps) {
   const { navigate } = useAdmin();
   const { errors, fail } = useForm();
   const { run, running } = useAction(routes.deleteProduct, {
@@ -142,8 +170,8 @@ function DeleteProduct({
   }
 
   return (
-    <Section>
-      <div className="flex items-center gap-2">
+    <SidePanelGroup title="Delete">
+      <div className="flex flex-wrap items-center gap-2">
         <ConfirmButton
           confirm="Delete with its variants"
           disabled={running}
@@ -151,13 +179,9 @@ function DeleteProduct({
         >
           Delete product
         </ConfirmButton>
-
-        {errors.form && (
-          <span className="text-sm text-destructive" role="alert">
-            {errors.form}
-          </span>
-        )}
       </div>
-    </Section>
+
+      {errors.form && <ErrorMessage message={errors.form} />}
+    </SidePanelGroup>
   );
 }

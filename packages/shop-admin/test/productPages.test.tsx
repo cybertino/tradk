@@ -192,3 +192,19 @@ it('deletes a product after asking, and goes to the list', async () => {
   expect(window.location.pathname).toBe('/admin/products');
   expect(screen.queryByText('Café Mug')).toBeNull();
 });
+
+it('hides a product from the shop, and shows it again', async () => {
+  open('/products');
+  fireEvent.click(await screen.findByRole('link', { name: 'T-shirt' }));
+
+  const press = async (name: string) =>
+    fireEvent.click(await screen.findByRole('button', { name }));
+
+  await press('Hide from the shop');
+
+  expect(await screen.findByText('Hidden')).toBeTruthy();
+
+  await press('Show in the shop');
+
+  expect(await screen.findByText('Shown in the shop')).toBeTruthy();
+});

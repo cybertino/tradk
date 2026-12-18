@@ -12,7 +12,10 @@ export interface PageTitleProps {
 /** The page's heading, and where the page is. */
 export function DefaultPageTitle({ children, actions }: PageTitleProps) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div
+      data-slot="page-title"
+      className="mb-6 flex flex-wrap items-end justify-between gap-4"
+    >
       <div className="grid gap-1.5">
         <h1 className="text-base font-semibold tracking-wide uppercase">
           {children}

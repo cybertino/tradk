@@ -131,7 +131,7 @@ it('completes an order, after asking', async () => {
   await press('Complete order');
   await press('Complete and take from stock');
 
-  expect(await screen.findByText(/^Completed, placed/)).toBeTruthy();
+  expect(await screen.findByText('Completed')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull();
 });
 

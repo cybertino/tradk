@@ -11,6 +11,7 @@ import {
 } from '../primitives/Sidebar.js';
 import { Header } from './Header.js';
 import { NavPanel } from './NavPanel.js';
+import { SidePanel } from './SidePanel.js';
 
 export interface LayoutProps {
   /** The shop's name or its logo. */
@@ -19,7 +20,10 @@ export interface LayoutProps {
   children: ReactNode;
 }
 
-/** A header, and under it the menu next to the page. On a narrow screen the menu opens over the page. */
+/**
+ * A header, and under it the menu, the page and its side panel. On a narrow screen the menu opens over the page, and
+ * the panel is under it.
+ */
 export function DefaultLayout({ title, navigation, children }: LayoutProps) {
   return (
     <SidebarProvider
@@ -30,7 +34,11 @@ export function DefaultLayout({ title, navigation, children }: LayoutProps) {
 
       <div className="flex flex-1">
         <Menu navigation={navigation} />
-        <SidebarInset className="p-4 lg:p-8">{children}</SidebarInset>
+
+        <div className="flex min-w-0 flex-1 max-xl:flex-col">
+          <SidebarInset className="p-4 lg:p-8">{children}</SidebarInset>
+          <SidePanel />
+        </div>
       </div>
     </SidebarProvider>
   );

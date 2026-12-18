@@ -52,6 +52,12 @@ export {
 } from './PageTitle.js';
 export { DefaultSelect, Select, type SelectProps } from './Select.js';
 export {
+  SidePanel,
+  SidePanelGroup,
+  type SidePanelGroupProps,
+  SidePanelTrigger,
+} from './SidePanel.js';
+export {
   DefaultTextInput,
   TextInput,
   type TextInputProps,
