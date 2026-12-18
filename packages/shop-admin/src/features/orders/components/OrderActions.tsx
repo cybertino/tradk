@@ -1,4 +1,10 @@
-import { ConfirmButton, ErrorMessage, useAction } from '@tradk/admin-react';
+import {
+  ConfirmButton,
+  ErrorMessage,
+  PageActions,
+  useAction,
+} from '@tradk/admin-react';
+import { BanIcon, PackageCheckIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import type { ShopAdminRoutes } from '../../../routes.js';
@@ -15,7 +21,7 @@ interface OrderActionsProps {
   routes: ShopAdminRoutes;
 }
 
-/** What can be done with an open order. Neither can be undone. */
+/** What can be done with an open order, in the header. Neither can be undone. */
 export function OrderActions({ order, routes }: OrderActionsProps) {
   const complete = useAction(routes.completeOrder);
   const cancel = useAction(routes.cancelOrder);
@@ -34,23 +40,27 @@ export function OrderActions({ order, routes }: OrderActionsProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <PageActions>
         <ConfirmButton
+          icon={<PackageCheckIcon />}
+          question="Complete the order?"
           confirm="Complete and take from stock"
           disabled={running}
           onConfirm={() => close(complete)}
         >
-          Complete order
+          Complete
         </ConfirmButton>
 
         <ConfirmButton
+          icon={<BanIcon />}
+          question="Cancel the order?"
           confirm="Yes, cancel the order"
           disabled={running}
           onConfirm={() => close(cancel)}
         >
-          Cancel order
+          Cancel
         </ConfirmButton>
-      </div>
+      </PageActions>
 
       {error && <ErrorMessage message={error} />}
     </>

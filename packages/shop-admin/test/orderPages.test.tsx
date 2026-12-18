@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 
@@ -128,11 +129,15 @@ it('completes an order, after asking', async () => {
   expect(screen.getByText('Total: 25.00 EUR')).toBeTruthy();
   expect(screen.getByText('Pack 1 items')).toBeTruthy();
 
-  await press('Complete order');
+  const header = within(screen.getByRole('banner'));
+
+  expect(header.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+
+  await press('Complete');
   await press('Complete and take from stock');
 
   expect(await screen.findByText('Completed')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 });
 
 it('says that someone else was first', async () => {
@@ -142,7 +147,7 @@ it('says that someone else was first', async () => {
   await screen.findByRole('heading', { name: /Order/ });
   await admin.tradk.run(() => admin.tradk.actions.completeOrder(id));
 
-  await press('Cancel order');
+  await press('Cancel');
   await press('Yes, cancel the order');
 
   expect((await screen.findByRole('alert')).textContent).toBe(

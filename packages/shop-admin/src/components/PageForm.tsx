@@ -1,5 +1,6 @@
-import { Button, PageActions } from '@tradk/admin-react';
+import { HeaderButton, PageActions } from '@tradk/admin-react';
 import { Card } from '@tradk/admin-react/primitives';
+import { SaveIcon, Undo2Icon } from 'lucide-react';
 import { type FormEvent, type ReactNode, useId } from 'react';
 
 interface PageFormProps {
@@ -46,14 +47,24 @@ export function PageForm({
       {changed && (
         <PageActions>
           {onDiscard && (
-            <Button disabled={disabled} onPress={onDiscard}>
+            <HeaderButton
+              icon={<Undo2Icon />}
+              disabled={disabled}
+              onPress={onDiscard}
+            >
               Discard
-            </Button>
+            </HeaderButton>
           )}
 
-          <Button intent="primary" submit form={id} disabled={disabled}>
+          <HeaderButton
+            icon={<SaveIcon />}
+            intent="primary"
+            submit
+            form={id}
+            disabled={disabled}
+          >
             {submit}
-          </Button>
+          </HeaderButton>
         </PageActions>
       )}
     </Card>

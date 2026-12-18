@@ -41,8 +41,10 @@ export function Breadcrumbs({ children }: { children: ReactNode }) {
           </>
         )}
 
-        <BreadcrumbItem>
-          <BreadcrumbPage>{isUnderItem ? children : item.title}</BreadcrumbPage>
+        <BreadcrumbItem className="min-w-0">
+          <BreadcrumbPage className="truncate">
+            {isUnderItem ? children : item.title}
+          </BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>

@@ -69,6 +69,7 @@ export function Admin({
           <Layout title={title} navigation={context.navigation}>
             <CurrentPage pages={pages} />
           </Layout>
+          <div ref={layout.setDialogOutlet} className="font-sans" />
         </LayoutContext>
       </AdminContext>
     </QueryClientProvider>

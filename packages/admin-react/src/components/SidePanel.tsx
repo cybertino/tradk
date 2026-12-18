@@ -3,6 +3,7 @@ import { type ReactNode, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useLayout, useSidePanelOutlet } from '../hooks/useLayout.js';
+import { HeaderButton } from '../primitives/HeaderButton.js';
 import { Button } from '../primitives/Button.js';
 import { cn } from '../utils/cn.js';
 
@@ -53,15 +54,14 @@ export function SidePanelTrigger() {
   }
 
   return (
-    <Button
-      className="hidden text-muted-foreground xl:inline-flex"
-      variant="ghost"
-      size="icon"
+    <HeaderButton
+      className="hidden xl:inline-flex"
       aria-label="Show the details"
       onClick={() => setFolded(false)}
     >
-      <PanelRightIcon className="size-5" />
-    </Button>
+      <PanelRightIcon />
+      Details
+    </HeaderButton>
   );
 }
 

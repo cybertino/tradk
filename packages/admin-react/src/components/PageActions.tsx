@@ -9,7 +9,9 @@ import { useLayout } from '../hooks/useLayout.js';
  *
  *   {changed && (
  *     <PageActions>
- *       <Button onPress={reset}>Discard</Button>
+ *       <HeaderButton icon={<Undo2Icon />} onPress={reset}>
+ *         Discard
+ *       </HeaderButton>
  *     </PageActions>
  *   )}
  */
@@ -19,6 +21,6 @@ export function PageActions({ children }: { children: ReactNode }) {
   return actionsOutlet ? (
     createPortal(children, actionsOutlet)
   ) : (
-    <div className="mb-6 flex items-center gap-3">{children}</div>
+    <div className="mb-6 flex">{children}</div>
   );
 }

@@ -23,9 +23,12 @@ export function DefaultPageTitle({ children }: PageTitleProps) {
   );
 
   return titleOutlet ? (
-    createPortal(<div className="grid gap-1">{title}</div>, titleOutlet)
+    createPortal(
+      <div className="grid grid-cols-1 gap-1">{title}</div>,
+      titleOutlet,
+    )
   ) : (
-    <div className="mb-6 grid gap-1">{title}</div>
+    <div className="mb-6 grid grid-cols-1 gap-1">{title}</div>
   );
 }
 

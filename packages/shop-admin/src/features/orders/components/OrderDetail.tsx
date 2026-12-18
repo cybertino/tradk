@@ -19,6 +19,7 @@ export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
   return (
     <>
       <PageTitle>Order #{order.number}</PageTitle>
+      <OrderActions order={order} routes={routes} />
 
       <OrderItems order={order} />
       <Section order={order} />
@@ -26,7 +27,6 @@ export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
       <SidePanelGroup title="Status">
         <StatusBadge status={order.status} />
         <p className="text-muted-foreground">Placed {placedAt(order)}</p>
-        <OrderActions order={order} routes={routes} />
       </SidePanelGroup>
 
       <OrderCustomer order={order} />

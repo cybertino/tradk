@@ -7,11 +7,11 @@ export function Header() {
   const { setTitleOutlet, setActionsOutlet } = useLayout();
 
   return (
-    <header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-8">
-      <div ref={setTitleOutlet} className="min-w-0 flex-1" />
+    <header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center border-b bg-card pl-4 lg:pl-8">
+      <div ref={setTitleOutlet} className="mr-4 min-w-0 flex-1" />
       <div
         ref={setActionsOutlet}
-        className="flex shrink-0 items-center gap-3 empty:hidden"
+        className="flex h-full shrink-0 empty:hidden"
       />
       <HeaderActions />
       <SidePanelTrigger />

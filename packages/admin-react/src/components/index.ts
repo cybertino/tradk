@@ -3,6 +3,7 @@ import { Checkbox } from './Checkbox.js';
 import { ConfirmButton } from './ConfirmButton.js';
 import { ErrorMessage } from './ErrorMessage.js';
 import { HeaderActions } from './HeaderActions.js';
+import { HeaderButton } from './HeaderButton.js';
 import { Layout } from './Layout.js';
 import { MoneyInput } from './MoneyInput.js';
 import { NavPanel } from './NavPanel.js';
@@ -17,6 +18,7 @@ export const baseSlots = {
   ConfirmButton,
   ErrorMessage,
   HeaderActions,
+  HeaderButton,
   Layout,
   MoneyInput,
   NavPanel,
@@ -38,6 +40,11 @@ export {
   type ErrorMessageProps,
 } from './ErrorMessage.js';
 export { DefaultHeaderActions, HeaderActions } from './HeaderActions.js';
+export {
+  DefaultHeaderButton,
+  HeaderButton,
+  type HeaderButtonProps,
+} from './HeaderButton.js';
 export { DefaultLayout, Layout, type LayoutProps } from './Layout.js';
 export {
   DefaultMoneyInput,

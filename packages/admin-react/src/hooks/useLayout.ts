@@ -13,6 +13,9 @@ interface LayoutContext {
   setTitleOutlet(outlet: HTMLElement | null): void;
   actionsOutlet: HTMLElement | null;
   setActionsOutlet(outlet: HTMLElement | null): void;
+  /** For what opens over the admin: it's within the admin, so it has the theme. */
+  dialogOutlet: HTMLElement | null;
+  setDialogOutlet(outlet: HTMLElement | null): void;
   sidePanel: SidePanelState;
 }
 
@@ -34,6 +37,7 @@ export const LayoutContext = createContext<LayoutContext | null>(null);
 export function useLayoutState(): LayoutContext {
   const [titleOutlet, setTitleOutlet] = useState<HTMLElement | null>(null);
   const [actionsOutlet, setActionsOutlet] = useState<HTMLElement | null>(null);
+  const [dialogOutlet, setDialogOutlet] = useState<HTMLElement | null>(null);
   const sidePanel = useSidePanelState();
 
   return useMemo(
@@ -42,9 +46,11 @@ export function useLayoutState(): LayoutContext {
       setTitleOutlet,
       actionsOutlet,
       setActionsOutlet,
+      dialogOutlet,
+      setDialogOutlet,
       sidePanel,
     }),
-    [titleOutlet, actionsOutlet, sidePanel],
+    [titleOutlet, actionsOutlet, dialogOutlet, sidePanel],
   );
 }
 
