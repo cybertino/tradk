@@ -2,8 +2,8 @@ import { eq } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  Options,
-  OptionValues,
+  ProductOptions,
+  ProductOptionValues,
   ProductVariants,
   type NewProduct,
 } from '../src/index.js';
@@ -34,7 +34,7 @@ const valuesOf = (...codes: string[]) =>
 async function createOption(...values: string[]) {
   const code = unique('size');
   const { id } = await shop.run((a) =>
-    a.createOption({ code, name: 'Size', values: valuesOf(...values) }),
+    a.createProductOption({ code, name: 'Size', values: valuesOf(...values) }),
   );
 
   return { id, code };
@@ -75,7 +75,7 @@ const variantValues = ({ variants }: Product) =>
   );
 
 const sharedIds = async () =>
-  (await shop.run((a) => a.listOptions())).map(({ id }) => id);
+  (await shop.run((a) => a.listProductOptions())).map(({ id }) => id);
 
 const ownRing = { code: 'size', name: 'Size', values: valuesOf('16', '17') };
 
@@ -84,7 +84,7 @@ describe('shared options', () => {
     const first = await createOption('s', 'm');
     const second = await createOption();
 
-    const listed = await shop.run((a) => a.listOptions());
+    const listed = await shop.run((a) => a.listProductOptions());
 
     expect(listed.slice(-2)).toMatchObject([
       { id: first.id, values: [{ code: 's' }, { code: 'm' }] },
@@ -93,7 +93,7 @@ describe('shared options', () => {
 
     const reversed = (await sharedIds()).reverse();
 
-    await shop.run((a) => a.reorderOptions(reversed));
+    await shop.run((a) => a.reorderProductOptions(reversed));
 
     expect(await sharedIds()).toEqual(reversed);
   });
@@ -102,33 +102,36 @@ describe('shared options', () => {
     const { code } = await createOption();
 
     await expect(
-      shop.run((a) => a.createOption({ code, name: 'Again' })),
+      shop.run((a) => a.createProductOption({ code, name: 'Again' })),
     ).rejects.toMatchObject({
       code: 'ALREADY_EXISTS',
-      details: { entity: 'options' },
+      details: { entity: 'product_options' },
     });
   });
 
   it('have their values added, changed, sorted and deleted', async () => {
     const { id } = await createOption('s');
     const values = async () =>
-      (await shop.run((a) => a.listOptions())).find(
+      (await shop.run((a) => a.listProductOptions())).find(
         (option) => option.id === id,
       )!.values;
 
     const added = await shop.run((a) =>
-      a.createOptionValue({ optionId: id, code: 'm', name: 'M' }),
+      a.createProductOptionValue({ optionId: id, code: 'm', name: 'M' }),
     );
     const [s] = await values();
 
     await shop.run(async (a) => {
-      await a.updateOptionValue({ id: added.id, name: 'Medium' });
-      await a.reorderOptionValues({ optionId: id, ids: [added.id, s!.id] });
+      await a.updateProductOptionValue({ id: added.id, name: 'Medium' });
+      await a.reorderProductOptionValues({
+        optionId: id,
+        ids: [added.id, s!.id],
+      });
     });
 
     expect((await values()).map(({ name }) => name)).toEqual(['Medium', 'S']);
 
-    await shop.run((a) => a.deleteOptionValue(s!.id));
+    await shop.run((a) => a.deleteProductOptionValue(s!.id));
 
     expect(await values()).toHaveLength(1);
   });
@@ -138,19 +141,21 @@ describe('shared options', () => {
     const product = await createProduct([{ optionId: id }], { [code]: 's' });
     const [s, m] = product.options[0]!.option.values;
 
-    await expect(shop.run((a) => a.deleteOption(id))).rejects.toMatchObject({
+    await expect(
+      shop.run((a) => a.deleteProductOption(id)),
+    ).rejects.toMatchObject({
       code: 'IN_USE',
     });
     await expect(
-      shop.run((a) => a.deleteOptionValue(s!.id)),
+      shop.run((a) => a.deleteProductOptionValue(s!.id)),
     ).rejects.toMatchObject({ code: 'IN_USE' });
 
-    await shop.run((a) => a.deleteOptionValue(m!.id));
+    await shop.run((a) => a.deleteProductOptionValue(m!.id));
     await shop.run((a) => a.deleteProduct(product.id));
-    await shop.run((a) => a.deleteOption(id));
+    await shop.run((a) => a.deleteProductOption(id));
 
     expect(
-      await shop.db.query(OptionValues).where((v) => eq(v.optionId, id)),
+      await shop.db.query(ProductOptionValues).where((v) => eq(v.optionId, id)),
     ).toEqual([]);
   });
 });
@@ -191,7 +196,7 @@ describe("a product's own options", () => {
       createProduct([{ optionId: own }], { size: '16' }),
     ).rejects.toMatchObject({
       code: 'NOT_FOUND',
-      details: { entity: 'options', id: own },
+      details: { entity: 'product_options', id: own },
     });
 
     // Its values neither
@@ -216,7 +221,9 @@ describe("a product's own options", () => {
     await shop.run((a) => a.deleteProduct(ring.id));
 
     expect(
-      await shop.db.query(Options).where((o) => eq(o.productId, ring.id)),
+      await shop.db
+        .query(ProductOptions)
+        .where((o) => eq(o.productId, ring.id)),
     ).toEqual([]);
   });
 
@@ -241,9 +248,12 @@ describe("a product's own options", () => {
     });
     const own = ring.options[1]!.optionId;
     const rename = (id: string, code: string) =>
-      shop.run((a) => a.updateOption({ id, code }));
+      shop.run((a) => a.updateProductOption({ id, code }));
 
-    const taken = { code: 'ALREADY_EXISTS', details: { entity: 'options' } };
+    const taken = {
+      code: 'ALREADY_EXISTS',
+      details: { entity: 'product_options' },
+    };
 
     await expect(rename(own, shared.code)).rejects.toMatchObject(taken);
     await expect(rename(shared.id, 'size')).rejects.toMatchObject(taken);
@@ -266,7 +276,7 @@ describe("a product's own options", () => {
 
       const renamed = await Promise.allSettled(
         ids.map((id) =>
-          shop.run((actions) => actions.updateOption({ id, code })),
+          shop.run((actions) => actions.updateProductOption({ id, code })),
         ),
       );
 
@@ -287,7 +297,7 @@ describe("a product's own options", () => {
           [code]: 's',
           [own.code]: '16',
         }),
-        shop.run((a) => a.updateOption({ id, code: own.code })),
+        shop.run((a) => a.updateProductOption({ id, code: own.code })),
       ]);
 
       expect([created.status, renamed.status]).toContain('rejected');
@@ -353,7 +363,11 @@ describe('customizeProductOption', () => {
     const { id } = await customize(product.id, optionId);
 
     const xxl = await shop.run((a) =>
-      a.createOptionValue({ optionId: id, code: 'xxl', name: 'XXL Tall' }),
+      a.createProductOptionValue({
+        optionId: id,
+        code: 'xxl',
+        name: 'XXL Tall',
+      }),
     );
 
     await shop.run((a) =>
@@ -365,7 +379,7 @@ describe('customizeProductOption', () => {
       }),
     );
 
-    const shared = (await shop.run((a) => a.listOptions())).find(
+    const shared = (await shop.run((a) => a.listProductOptions())).find(
       (option) => option.id === optionId,
     );
 

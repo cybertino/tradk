@@ -2,9 +2,9 @@ import { eq, type RowOf } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/utils/found.js';
-import type { OptionValues } from '../../options/tables/index.js';
+import type { ProductOptionValues } from '../../productOptions/tables/index.js';
 import type {
-  ProductOptions,
+  ProductOptionLinks,
   ProductVariants,
 } from '../../products/tables/index.js';
 import { quantitiesKeptForOthers } from '../../quotes/internal/activeQuotes.js';
@@ -12,8 +12,8 @@ import { Carts } from '../tables/index.js';
 import { problemOf, totalQuantity } from '../utils/cartProblems.js';
 
 type Variant = RowOf<typeof ProductVariants> & {
-  optionValues: RowOf<typeof OptionValues>[];
-  product: { options: RowOf<typeof ProductOptions>[] };
+  optionValues: RowOf<typeof ProductOptionValues>[];
+  product: { options: RowOf<typeof ProductOptionLinks>[] };
 };
 
 /** A cart with the current prices of its items, and what keeps them from being ordered. */

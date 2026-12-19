@@ -2,8 +2,8 @@ import { eq, inArray } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { shopError } from '../../../shared/utils/shopError.js';
-import { OptionValues } from '../../options/tables/index.js';
-import { ProductOptions, VariantOptionValues } from '../tables/index.js';
+import { ProductOptionValues } from '../../productOptions/tables/index.js';
+import { ProductOptionLinks, VariantOptionValues } from '../tables/index.js';
 
 /**
  * Checks that there's exactly one value for each of the product's options.
@@ -12,12 +12,12 @@ import { ProductOptions, VariantOptionValues } from '../tables/index.js';
 export const checkOptionValues = defineAction(
   async ({ db }, { productId, ids }: { productId: string; ids: string[] }) => {
     const options = await db
-      .query(ProductOptions)
+      .query(ProductOptionLinks)
       .where((option) => eq(option.productId, productId))
       .orderBy((option) => option.optionId)
       .forUpdate();
     const values = await db
-      .query(OptionValues)
+      .query(ProductOptionValues)
       .where((value) => inArray(value.id, ids));
 
     const complete = options.every((option) =>

@@ -16,7 +16,7 @@ import {
 import { FacetValues } from '../../facets/tables/index.js';
 import { ProductFacetValues } from './productFacetValues.table.js';
 import { ProductImages } from './productImages.table.js';
-import { ProductOptions } from './productOptions.table.js';
+import { ProductOptionLinks } from './productOptionLinks.table.js';
 import { ProductVariants } from './productVariants.table.js';
 
 /** What the catalog shows. What's sold is always one of its variants. */
@@ -33,7 +33,7 @@ export class Products extends Table('products') {
     .inverseOf('product')
     .orderBy((variant) => variant.sortOrder);
 
-  options = many(() => ProductOptions)
+  options = many(() => ProductOptionLinks)
     .inverseOf('product')
     .orderBy((option) => option.sortOrder);
 

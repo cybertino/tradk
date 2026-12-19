@@ -23,7 +23,7 @@ export interface NewProductVariant {
   unavailable?: boolean;
   /** Last in the product if left out. */
   sortOrder?: number;
-  /** A value (the id in `OptionValues`) for each of the product's options. */
+  /** A value (the id in `ProductOptionValues`) for each of the product's options. */
   optionValueIds?: string[];
 }
 

@@ -44,7 +44,7 @@ async function createMug(
 /** A facet with one value. */
 const createOption = (code: string, value: string) =>
   shop.run((actions) =>
-    actions.createOption({
+    actions.createProductOption({
       code,
       name: code,
       values: [{ code: value, name: value }],

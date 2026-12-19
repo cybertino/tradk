@@ -21,8 +21,8 @@ let shirtId: string;
 
 beforeAll(async () => {
   await admin.tradk.run(async () => {
-    const { createOption, createProduct } = admin.tradk.actions;
-    const { id: optionId } = await createOption({
+    const { createProductOption, createProduct } = admin.tradk.actions;
+    const { id: optionId } = await createProductOption({
       code: 'color',
       name: 'Color',
       values: [

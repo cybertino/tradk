@@ -11,7 +11,7 @@ import {
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { FacetValues } from './facetValues.table.js';
 
-/** A property of products that the catalog is filtered by, e.g. "Material". What variants differ by are `Options`. */
+/** A property of products that the catalog is filtered by, e.g. "Material". What variants differ by are `ProductOptions`. */
 export class Facets extends Table('facets') {
   id = uuid().primaryKey().default(randomUuid());
   code = string().notNull().unique();

@@ -11,10 +11,10 @@ import {
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { Products } from '../../products/tables/index.js';
-import { OptionValues } from './optionValues.table.js';
+import { ProductOptionValues } from './productOptionValues.table.js';
 
 /** What a product's variants can differ by, e.g. "Size". Unlike facets, customers choose its value. */
-export class Options extends Table('options') {
+export class ProductOptions extends Table('product_options') {
   id = uuid().primaryKey().default(randomUuid());
 
   /** The only product that has it. `null`: shared, for any product. Lists only have shared ones. */
@@ -22,14 +22,14 @@ export class Options extends Table('options') {
 
   code = string().notNull();
   name = string().notNull();
-  /** Among the shared ones. A product has an order of its own in `ProductOptions`. */
+  /** Among the shared ones. A product has an order of its own in `ProductOptionLinks`. */
   sortOrder = integer().notNull().default(0);
   createdAt = createdAt();
   updatedAt = updatedAt();
 
   product = one(() => Products, this.productId);
 
-  values = many(() => OptionValues)
+  values = many(() => ProductOptionValues)
     .inverseOf('option')
     .orderBy((value) => value.sortOrder);
 

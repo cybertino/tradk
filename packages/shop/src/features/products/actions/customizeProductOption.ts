@@ -2,10 +2,10 @@ import { and, eq, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { found, notFound } from '../../../shared/utils/found.js';
-import { insertOption } from '../../options/internal/insertOption.js';
-import { Options } from '../../options/tables/index.js';
+import { insertProductOption } from '../../productOptions/internal/insertProductOption.js';
+import { ProductOptions } from '../../productOptions/tables/index.js';
 import {
-  ProductOptions,
+  ProductOptionLinks,
   ProductVariants,
   VariantOptionValues,
 } from '../tables/index.js';
@@ -26,18 +26,18 @@ export const customizeProductOption = defineAction(
     await lockProductOption(db, productId, optionId);
 
     const row = await db
-      .query(Options)
+      .query(ProductOptions)
       .where((t) => eq(t.id, optionId))
       .with({ values: true })
       .first();
 
-    const option = found(row, Options, optionId);
+    const option = found(row, ProductOptions, optionId);
 
     if (option.productId !== null) {
       return { id: option.id };
     }
 
-    const copy = await insertOption({
+    const copy = await insertProductOption({
       productId,
       code: option.code,
       name: option.name,
@@ -45,7 +45,7 @@ export const customizeProductOption = defineAction(
     });
 
     await db
-      .update(ProductOptions)
+      .update(ProductOptionLinks)
       .set({ optionId: copy.id })
       .where((t) => and(eq(t.productId, productId), eq(t.optionId, optionId)));
 
@@ -62,13 +62,13 @@ async function lockProductOption(
   optionId: string,
 ): Promise<void> {
   const options = await db
-    .query(ProductOptions)
+    .query(ProductOptionLinks)
     .where((t) => eq(t.productId, productId))
     .orderBy((t) => t.optionId)
     .forUpdate();
 
   if (!options.some((option) => option.optionId === optionId)) {
-    throw notFound(Options, optionId);
+    throw notFound(ProductOptions, optionId);
   }
 }
 

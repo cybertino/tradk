@@ -2,32 +2,32 @@ import type { DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
-import { Options, OptionValues } from '../tables/index.js';
+import { ProductOptions, ProductOptionValues } from '../tables/index.js';
 
-export interface OptionInput {
+export interface ProductOptionInput {
   code: string;
   name: string;
   /** In the order to show them. */
-  values?: OptionValueInput[];
+  values?: ProductOptionValueInput[];
 }
 
-export interface OptionValueInput {
+export interface ProductOptionValueInput {
   /** Unique in the option. */
   code: string;
   name: string;
 }
 
-interface InsertedOption extends OptionInput {
+interface InsertedOption extends ProductOptionInput {
   /** The only product that has it. Shared without it. */
   productId?: string;
   sortOrder?: number;
 }
 
 /** Stores an option with its values, which are returned as given, with their ids. */
-export const insertOption = defineAction(
+export const insertProductOption = defineAction(
   async ({ db }, { values = [], ...columns }: InsertedOption) => {
     const [option] = await db
-      .insert(Options)
+      .insert(ProductOptions)
       .values(columns)
       .returning((t) => ({ id: t.id, code: t.code }));
 
@@ -41,14 +41,14 @@ export const insertOption = defineAction(
 async function insertValues(
   db: DbContext,
   optionId: string,
-  values: OptionValueInput[],
+  values: ProductOptionValueInput[],
 ): Promise<{ id: string; code: string }[]> {
   if (values.length === 0) {
     return [];
   }
 
   return db
-    .insert(OptionValues)
+    .insert(ProductOptionValues)
     .values(
       values.map(({ code, name }, i) => ({
         optionId,

@@ -1,6 +1,6 @@
 import { Table, index, primaryKey, uuid } from '@tradk/db';
 
-import { OptionValues } from '../../options/tables/index.js';
+import { ProductOptionValues } from '../../productOptions/tables/index.js';
 import { ProductVariants } from './productVariants.table.js';
 
 /** The option values of variants. `ProductVariants.optionsKey` has to match them. */
@@ -12,7 +12,7 @@ export class VariantOptionValues extends Table('variant_option_values') {
   /** Not deleted with the value, which would leave variants that can't be told apart. */
   optionValueId = uuid()
     .notNull()
-    .references(() => OptionValues);
+    .references(() => ProductOptionValues);
 
   protected constraints() {
     return [

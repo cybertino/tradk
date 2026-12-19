@@ -63,7 +63,7 @@ const ProductInput = z.object({
   active: z.boolean().optional(),
 });
 
-const NewProductOption = z.union([
+const ProductOptionChoice = z.union([
   z.object({ optionId: z.uuid() }),
   z.object({
     code: z.string().min(1),
@@ -81,7 +81,7 @@ const VariantOfNewProduct = NewVariant.omit({ optionValueIds: true }).extend({
 
 const NewProduct = ProductInput.extend({
   /** What its variants differ by: shared options, and new ones that only it has. */
-  options: z.array(NewProductOption).optional(),
+  options: z.array(ProductOptionChoice).optional(),
   variants: z.tuple([VariantOfNewProduct], VariantOfNewProduct),
 });
 
@@ -212,9 +212,9 @@ export function productRoutes<F extends ProductFields>(fields: F) {
     }),
 
     /** Only the shared ones: a product's own come with it. */
-    listOptions: defineRoute({
+    listProductOptions: defineRoute({
       method: 'get',
-      path: '/options',
+      path: '/product-options',
       response: { 200: z.object({ options: z.array(Option) }) },
     }),
   };

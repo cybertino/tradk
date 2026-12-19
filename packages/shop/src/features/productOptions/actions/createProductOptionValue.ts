@@ -2,9 +2,9 @@ import { columnsOf, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
-import { OptionValues } from '../tables/index.js';
+import { ProductOptionValues } from '../tables/index.js';
 
-export interface NewOptionValue {
+export interface NewProductOptionValue {
   optionId: string;
   /** Unique in the option. */
   code: string;
@@ -13,17 +13,17 @@ export interface NewOptionValue {
   sortOrder?: number;
 }
 
-export const createOptionValue = defineAction(
-  async ({ db }, params: NewOptionValue) => {
+export const createProductOptionValue = defineAction(
+  async ({ db }, params: NewProductOptionValue) => {
     const sortOrder =
       params.sortOrder ??
       (await nextSortOrder({
-        table: OptionValues,
-        where: eq(columnsOf(OptionValues).optionId, params.optionId),
+        table: ProductOptionValues,
+        where: eq(columnsOf(ProductOptionValues).optionId, params.optionId),
       }));
 
     const [value] = await db
-      .insert(OptionValues)
+      .insert(ProductOptionValues)
       .values({ ...params, sortOrder })
       .returning((t) => ({ id: t.id }));
 

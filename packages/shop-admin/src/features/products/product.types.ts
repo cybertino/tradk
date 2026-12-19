@@ -36,8 +36,8 @@ export type BaseVariant = VariantOf<ShopAdminRoutes>;
 
 export type BaseVariantChanges = VariantChangesOf<ShopAdminRoutes>;
 
-export type BaseOption = ResponseOf<
-  ShopAdminRoutes['listOptions']
+export type BaseProductOption = ResponseOf<
+  ShopAdminRoutes['listProductOptions']
 >['options'][number];
 
 export interface ProductFormSectionProps<

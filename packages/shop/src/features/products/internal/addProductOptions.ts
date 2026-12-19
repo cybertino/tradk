@@ -4,15 +4,15 @@ import { defineAction } from '@tradk/framework';
 import { notFound } from '../../../shared/utils/found.js';
 import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
 import {
-  insertOption,
-  type OptionInput,
-} from '../../options/internal/insertOption.js';
-import { Options } from '../../options/tables/index.js';
-import { optionCodeTaken } from '../../options/utils/optionCodeTaken.js';
-import { ProductOptions } from '../tables/index.js';
+  insertProductOption,
+  type ProductOptionInput,
+} from '../../productOptions/internal/insertProductOption.js';
+import { ProductOptions } from '../../productOptions/tables/index.js';
+import { optionCodeTaken } from '../../productOptions/utils/optionCodeTaken.js';
+import { ProductOptionLinks } from '../tables/index.js';
 
 /** A shared option, or a new one that only this product has. */
-export type NewProductOption = { optionId: string } | OptionInput;
+export type ProductOptionChoice = { optionId: string } | ProductOptionInput;
 
 /** An option of a product, to find its values by their codes. */
 export interface ProductOption {
@@ -25,7 +25,10 @@ export interface ProductOption {
 export const addProductOptions = defineAction(
   async (
     { db },
-    { productId, options }: { productId: string; options: NewProductOption[] },
+    {
+      productId,
+      options,
+    }: { productId: string; options: ProductOptionChoice[] },
   ): Promise<ProductOption[]> => {
     if (options.length === 0) {
       return [];
@@ -38,13 +41,13 @@ export const addProductOptions = defineAction(
       added.push(
         'optionId' in option
           ? shared.get(option.optionId)!
-          : await insertOption({ ...option, productId }),
+          : await insertProductOption({ ...option, productId }),
       );
     }
 
     checkCodesDiffer(added);
 
-    await db.insert(ProductOptions).values(
+    await db.insert(ProductOptionLinks).values(
       added.map(({ id }, i) => ({
         productId,
         optionId: id,
@@ -58,18 +61,18 @@ export const addProductOptions = defineAction(
 
 /**
  * By id. Another product's own option isn't found, as if it didn't exist.
- * Their codes stay as they are until the action ends (`updateOption()` waits).
+ * Their codes stay as they are until the action ends (`updateProductOption()` waits).
  */
 async function findSharedOptions(
   db: DbContext,
-  options: NewProductOption[],
+  options: ProductOptionChoice[],
 ): Promise<Map<string, ProductOption>> {
   const ids = options.flatMap((option) =>
     'optionId' in option ? [option.optionId] : [],
   );
 
   const rows = await db
-    .query(Options)
+    .query(ProductOptions)
     .where((t) => and(inArray(t.id, ids), isNull(t.productId)))
     .orderBy((t) => t.id)
     .forUpdate()
@@ -79,7 +82,7 @@ async function findSharedOptions(
   const missing = ids.find((id) => !shared.has(id));
 
   if (missing !== undefined) {
-    throw notFound(Options, missing);
+    throw notFound(ProductOptions, missing);
   }
 
   return shared;

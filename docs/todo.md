@@ -268,7 +268,7 @@ own package that does this for every request (`@tradk/fastify`).
 
 ## Shop core (`@tradk/shop`)
 
-What variants differ by are **`Options`** with their `OptionValues`: shared ones
+What variants differ by are **`ProductOptions`** with their `ProductOptionValues`: shared ones
 (`productId` is `null`), or a product's own, which are only seen with the product.
 **`Facets`** only describe products, for the catalog's filters.
 

@@ -3,7 +3,7 @@ import { defineAction } from '@tradk/framework';
 import { shopError } from '../../../shared/utils/shopError.js';
 import {
   addProductOptions,
-  type NewProductOption,
+  type ProductOptionChoice,
   type ProductOption,
 } from '../internal/addProductOptions.js';
 import { Products } from '../tables/index.js';
@@ -24,7 +24,7 @@ export interface NewProduct {
   description?: string | null;
   active?: boolean;
   /** What its variants differ by, in the order to show: shared options, and new ones that only it has. */
-  options?: NewProductOption[];
+  options?: ProductOptionChoice[];
   /** At least one: variants are what's sold. Without options, exactly one. */
   variants: [Variant, ...Variant[]];
 }

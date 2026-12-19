@@ -96,3 +96,28 @@ it('moves the facets used as options, and back', async () => {
   ).toEqual([{ facet_id: color }]);
   expect(await rows('select id from shop.facets')).toHaveLength(3);
 });
+
+it('renames the tables of the options, and back', async () => {
+  const shop = [toPackageMigrations(shopWith(added + 2))];
+
+  await testDb.driver.applyMigrations(shop);
+
+  const { id: option } = (
+    await rows("select id from shop.product_options where code = 'size'")
+  )[0]!;
+
+  expect(await rows('select * from shop.product_option_links')).toMatchObject([
+    { product_id: shirt, option_id: option },
+  ]);
+  expect(
+    await rows(
+      `select code from shop.product_option_values where option_id = '${option}' order by code`,
+    ),
+  ).toEqual([{ code: 'm' }, { code: 's' }]);
+
+  await testDb.driver.revertMigrations(shop);
+
+  expect(await rows('select * from shop.variant_facet_values')).toEqual([
+    { variant_id: variant, facet_value_id: s },
+  ]);
+});

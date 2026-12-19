@@ -13,7 +13,7 @@ import {
 } from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
-import { OptionValues } from '../../options/tables/index.js';
+import { ProductOptionValues } from '../../productOptions/tables/index.js';
 import { Products } from './products.table.js';
 import { VariantOptionValues } from './variantOptionValues.table.js';
 
@@ -55,7 +55,7 @@ export class ProductVariants extends Table('product_variants') {
   product = one(() => Products, this.productId);
 
   /** Its value of each of the product's options, e.g. "Red" and "M". */
-  optionValues = many(() => OptionValues).through(
+  optionValues = many(() => ProductOptionValues).through(
     () => VariantOptionValues,
     (link) => [link.variantId, link.optionValueId],
   );

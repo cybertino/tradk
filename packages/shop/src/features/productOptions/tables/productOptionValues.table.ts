@@ -9,15 +9,15 @@ import {
 } from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
-import { Options } from './options.table.js';
+import { ProductOptions } from './productOptions.table.js';
 
 /** A value of an option, e.g. "M". */
-export class OptionValues extends Table('option_values') {
+export class ProductOptionValues extends Table('product_option_values') {
   id = uuid().primaryKey().default(randomUuid());
 
   optionId = uuid()
     .notNull()
-    .references(() => Options, { onDelete: 'cascade' });
+    .references(() => ProductOptions, { onDelete: 'cascade' });
 
   code = string().notNull();
   name = string().notNull();
@@ -25,7 +25,7 @@ export class OptionValues extends Table('option_values') {
   createdAt = createdAt();
   updatedAt = updatedAt();
 
-  option = one(() => Options, this.optionId);
+  option = one(() => ProductOptions, this.optionId);
 
   protected constraints() {
     return [unique([this.optionId, this.code])];

@@ -12,7 +12,7 @@ import { useState } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
-import type { BaseOption } from '../product.types.js';
+import type { BaseProductOption } from '../product.types.js';
 import { slugOf } from '../utils/slugOf.js';
 
 interface NewProductFields {
@@ -23,7 +23,7 @@ interface NewProductFields {
 }
 
 interface ProductCreateProps {
-  options: BaseOption[];
+  options: BaseProductOption[];
   route: ShopAdminRoutes['createProduct'];
 }
 
@@ -118,7 +118,7 @@ export function ProductCreate({ options, route }: ProductCreateProps) {
 type OptionValues = Record<string, string>;
 
 interface OptionFieldsProps {
-  options: BaseOption[];
+  options: BaseProductOption[];
   value: OptionValues;
   onChange(value: OptionValues): void;
 }

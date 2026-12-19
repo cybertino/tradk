@@ -59,7 +59,7 @@ describe('customers', () => {
 describe('products', () => {
   beforeAll(async () => {
     await shop.run(async (actions) => {
-      const { id: colorId } = await actions.createOption({
+      const { id: colorId } = await actions.createProductOption({
         code: 'color',
         name: 'Color',
         values: [

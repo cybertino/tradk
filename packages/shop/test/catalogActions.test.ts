@@ -10,8 +10,8 @@ import shop, {
   Categories,
   Facets,
   FacetValues,
-  Options,
-  OptionValues,
+  ProductOptions,
+  ProductOptionValues,
   ProductCategories,
   ProductImages,
   Products,
@@ -89,7 +89,7 @@ async function createMug() {
 async function createOption(...values: string[]) {
   const code = unique('option');
   const { id } = await run((actions) =>
-    actions.createOption({
+    actions.createProductOption({
       code,
       name: 'Option',
       values: values.map((name) => ({ code: name, name })),
@@ -101,7 +101,7 @@ async function createOption(...values: string[]) {
 
 async function readOption(id: string) {
   return testDb.db
-    .query(Options)
+    .query(ProductOptions)
     .where((o) => eq(o.id, id))
     .with({ values: true })
     .first();
@@ -589,11 +589,17 @@ describe('an unknown id', () => {
     ],
     ['deleteFacetValue', (actions) => actions.deleteFacetValue(unknownId)],
     [
-      'updateOption',
-      (actions) => actions.updateOption({ id: unknownId, name: 'X' }),
+      'updateProductOption',
+      (actions) => actions.updateProductOption({ id: unknownId, name: 'X' }),
     ],
-    ['deleteOption', (actions) => actions.deleteOption(unknownId)],
-    ['deleteOptionValue', (actions) => actions.deleteOptionValue(unknownId)],
+    [
+      'deleteProductOption',
+      (actions) => actions.deleteProductOption(unknownId),
+    ],
+    [
+      'deleteProductOptionValue',
+      (actions) => actions.deleteProductOptionValue(unknownId),
+    ],
     [
       'updateCategory',
       (actions) => actions.updateCategory({ id: unknownId, name: 'X' }),

@@ -89,7 +89,7 @@ async function createProducts(): Promise<void> {
 
 /** An option that any product can have. Its values' codes are their names in lower case. */
 async function createOption(name: string, values: string[]): Promise<string> {
-  const { id } = await tradk.actions.createOption({
+  const { id } = await tradk.actions.createProductOption({
     code: name.toLowerCase(),
     name,
     values: values.map((value) => ({ code: value.toLowerCase(), name: value })),

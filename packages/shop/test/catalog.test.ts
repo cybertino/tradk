@@ -10,8 +10,8 @@ import shop, {
   Categories,
   Facets,
   FacetValues,
-  Options,
-  OptionValues,
+  ProductOptions,
+  ProductOptionValues,
   ProductCategories,
   ProductFacetValues,
   ProductImages,
@@ -57,12 +57,12 @@ beforeAll(async () => {
     { id: small, facetId: size, code: 's', name: 'S', sortOrder: 10 },
   ]);
 
-  await testDb.db.insert(Options).values([
+  await testDb.db.insert(ProductOptions).values([
     { id: color, code: 'color', name: 'Color' },
     { id: size, code: 'size', name: 'Size' },
   ]);
 
-  await testDb.db.insert(OptionValues).values([
+  await testDb.db.insert(ProductOptionValues).values([
     { id: red, optionId: color, code: 'red', name: 'Red' },
     { id: blue, optionId: color, code: 'blue', name: 'Blue' },
     { id: large, optionId: size, code: 'l', name: 'L' },
