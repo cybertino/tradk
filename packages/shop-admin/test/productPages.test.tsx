@@ -56,7 +56,7 @@ const press = (name: string) =>
 
 it('creates a product with an option, and goes to it', async () => {
   open('/products');
-  fireEvent.click(await screen.findByRole('button', { name: 'New' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Add product' }));
 
   await screen.findByLabelText('Name');
   type('Name', 'Café Mug');
