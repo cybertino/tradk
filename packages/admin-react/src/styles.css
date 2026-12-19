@@ -127,3 +127,56 @@
     @apply bg-background font-sans text-foreground;
   }
 }
+
+/* Formatted text in `<MarkdownInput>` */
+@layer components {
+  .markdown {
+    & > * + * {
+      @apply mt-3;
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6) {
+      @apply font-semibold;
+    }
+
+    & h1 {
+      @apply text-xl;
+    }
+
+    & h2 {
+      @apply text-lg;
+    }
+
+    & h3 {
+      @apply text-base;
+    }
+
+    & ul {
+      @apply list-disc pl-5;
+    }
+
+    & ol {
+      @apply list-decimal pl-5;
+    }
+
+    & a {
+      @apply text-primary underline underline-offset-4 dark:text-[color-mix(in_oklab,var(--primary),white_35%)];
+    }
+
+    & blockquote {
+      @apply border-l-2 pl-3 text-muted-foreground;
+    }
+
+    & code {
+      @apply rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em];
+    }
+
+    & pre {
+      @apply overflow-x-auto rounded-md bg-muted p-3;
+    }
+
+    & pre code {
+      @apply p-0;
+    }
+  }
+}

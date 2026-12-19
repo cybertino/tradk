@@ -5,6 +5,7 @@ import { ErrorMessage } from './ErrorMessage.js';
 import { HeaderActions } from './HeaderActions.js';
 import { HeaderButton } from './HeaderButton.js';
 import { Layout } from './Layout.js';
+import { MarkdownInput } from './MarkdownInput.js';
 import { MoneyInput } from './MoneyInput.js';
 import { NavPanel } from './NavPanel.js';
 import { PageTitle } from './PageTitle.js';
@@ -21,6 +22,7 @@ export const baseSlots = {
   HeaderActions,
   HeaderButton,
   Layout,
+  MarkdownInput,
   MoneyInput,
   NavPanel,
   PageTitle,
@@ -48,6 +50,11 @@ export {
   type HeaderButtonProps,
 } from './HeaderButton.js';
 export { DefaultLayout, Layout, type LayoutProps } from './Layout.js';
+export {
+  DefaultMarkdownInput,
+  MarkdownInput,
+  type MarkdownInputProps,
+} from './MarkdownInput.js';
 export {
   DefaultMoneyInput,
   MoneyInput,
