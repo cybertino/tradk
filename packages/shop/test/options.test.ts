@@ -233,6 +233,67 @@ describe("a product's own options", () => {
     ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
   });
 
+  it("can't get a code that another option of the product has", async () => {
+    const shared = await createOption('s');
+    const ring = await createProduct([{ optionId: shared.id }, ownRing], {
+      [shared.code]: 's',
+      size: '16',
+    });
+    const own = ring.options[1]!.optionId;
+    const rename = (id: string, code: string) =>
+      shop.run((a) => a.updateOption({ id, code }));
+
+    const taken = { code: 'ALREADY_EXISTS', details: { entity: 'options' } };
+
+    await expect(rename(own, shared.code)).rejects.toMatchObject(taken);
+    await expect(rename(shared.id, 'size')).rejects.toMatchObject(taken);
+    expect(await getProduct(ring.id)).toEqual(ring);
+
+    // Its own again, and one that no option of the product has
+    await rename(own, 'size');
+    await rename(own, 'ring-size');
+  });
+
+  it('never get the same code, if two are changed at the same time', async () => {
+    for (let i = 0; i < 10; i++) {
+      const a = await createOption('s');
+      const product = await createProduct([{ optionId: a.id }, ownRing], {
+        [a.code]: 's',
+        size: '16',
+      });
+      const code = unique('same');
+      const ids = [a.id, product.options[1]!.optionId];
+
+      const renamed = await Promise.allSettled(
+        ids.map((id) =>
+          shop.run((actions) => actions.updateOption({ id, code })),
+        ),
+      );
+
+      expect(renamed.map(({ status }) => status).sort()).toEqual([
+        'fulfilled',
+        'rejected',
+      ]);
+    }
+  });
+
+  it("never repeat a shared one's code that's changed while the product is created", async () => {
+    for (let i = 0; i < 10; i++) {
+      const { id, code } = await createOption('s');
+      const own = { ...ownRing, code: unique('own') };
+
+      const [created, renamed] = await Promise.allSettled([
+        createProduct([{ optionId: id }, own], {
+          [code]: 's',
+          [own.code]: '16',
+        }),
+        shop.run((a) => a.updateOption({ id, code: own.code })),
+      ]);
+
+      expect([created.status, renamed.status]).toContain('rejected');
+    }
+  });
+
   it.each([
     ['an unknown option', { color: 'red' }],
     ['an unknown value', { size: '99' }],

@@ -2,13 +2,13 @@ import { and, inArray, isNull, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { notFound } from '../../../shared/utils/found.js';
-import { shopError } from '../../../shared/utils/shopError.js';
 import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
 import {
   insertOption,
   type OptionInput,
 } from '../../options/internal/insertOption.js';
 import { Options } from '../../options/tables/index.js';
+import { optionCodeTaken } from '../../options/utils/optionCodeTaken.js';
 import { ProductOptions } from '../tables/index.js';
 
 /** A shared option, or a new one that only this product has. */
@@ -56,7 +56,10 @@ export const addProductOptions = defineAction(
   },
 );
 
-/** By id. Another product's own option isn't found, as if it didn't exist. */
+/**
+ * By id. Another product's own option isn't found, as if it didn't exist.
+ * Their codes stay as they are until the action ends (`updateOption()` waits).
+ */
 async function findSharedOptions(
   db: DbContext,
   options: NewProductOption[],
@@ -68,6 +71,8 @@ async function findSharedOptions(
   const rows = await db
     .query(Options)
     .where((t) => and(inArray(t.id, ids), isNull(t.productId)))
+    .orderBy((t) => t.id)
+    .forUpdate()
     .with({ values: true });
 
   const shared = new Map(rows.map((row) => [row.id, row]));
@@ -80,16 +85,11 @@ async function findSharedOptions(
   return shared;
 }
 
-/** The database only knows this of the product's own ones, not of a shared one next to them. */
 function checkCodesDiffer(options: ProductOption[]): void {
   const codes = options.map(({ code }) => code);
   const repeated = codes.find((code, i) => codes.indexOf(code) !== i);
 
   if (repeated !== undefined) {
-    throw shopError(
-      'ALREADY_EXISTS',
-      `A product can't have two options with the code "${repeated}".`,
-      { entity: Options.tableName, fields: ['productId', 'code'] },
-    );
+    throw optionCodeTaken(repeated);
   }
 }
