@@ -176,7 +176,8 @@ function RowHeads({ options, rows, index, onSelect }: RowHeadsProps) {
         key={option.id}
         scope={depth < options.length - 1 ? 'rowgroup' : 'row'}
         rowSpan={rows.filter((row) => hasValues(row, values)).length}
-        className="h-px align-top"
+        // In the rows that the one before it spans, it's the first cell
+        className={cn('h-px align-top', depth > 0 && 'border-l')}
       >
         <HeadButton
           name={titleOf([option], values)}
