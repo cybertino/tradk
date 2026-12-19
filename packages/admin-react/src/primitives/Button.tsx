@@ -46,7 +46,7 @@ export function Button({
   return useRender({
     defaultTagName: 'button',
     render,
-    state: { slot: 'button' },
+    state: { slot: 'button', variant: variant ?? 'default' },
     props: mergeProps<'button'>(
       { className: cn(buttonVariants({ variant, size, className })) },
       props,

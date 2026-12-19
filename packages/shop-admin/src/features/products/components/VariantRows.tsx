@@ -184,6 +184,7 @@ function VariantRow({
       <td className="w-24 min-w-24">
         <StockInput
           label={`Stock of ${title}`}
+          placeholder="–"
           labelHidden
           value={variant.stock}
           onChange={(stock) => onChange({ stock })}

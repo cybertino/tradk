@@ -30,7 +30,10 @@ export function Field({
   const errorId = `${id}-error`;
 
   return (
-    <div className={inline ? 'flex items-center gap-2' : 'grid gap-2'}>
+    <div
+      data-slot="field"
+      className={inline ? 'flex items-center gap-2' : 'grid gap-2'}
+    >
       <Label htmlFor={id} className={labelHidden ? 'sr-only' : undefined}>
         {label}
       </Label>

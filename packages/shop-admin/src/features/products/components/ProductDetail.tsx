@@ -3,6 +3,7 @@ import {
   ConfirmButton,
   ErrorMessage,
   PageTitle,
+  SidePanelActions,
   SidePanelGroup,
   TextInput,
   useAction,
@@ -10,6 +11,7 @@ import {
   useForm,
 } from '@tradk/admin-react';
 import { Badge } from '@tradk/admin-react/primitives';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
@@ -129,17 +131,20 @@ function ProductVisibility({ product, routes }: ProductPanelProps) {
 
   return (
     <SidePanelGroup title="Visibility">
-      <Badge variant={active ? 'success' : 'outline'}>
-        {active ? 'Shown in the shop' : 'Hidden'}
-      </Badge>
-
       <div>
-        <Button disabled={running} onPress={toggle}>
-          {active ? 'Hide from the shop' : 'Show in the shop'}
-        </Button>
+        <Badge variant={active ? 'success' : 'outline'}>
+          {active ? 'Shown in the shop' : 'Hidden'}
+        </Badge>
       </div>
 
       {errors.form && <ErrorMessage message={errors.form} />}
+
+      <SidePanelActions>
+        <Button intent="primary" disabled={running} onPress={toggle}>
+          {active ? <EyeOffIcon /> : <EyeIcon />}
+          {active ? 'Hide from the shop' : 'Show in the shop'}
+        </Button>
+      </SidePanelActions>
     </SidePanelGroup>
   );
 }
@@ -167,7 +172,9 @@ function DeleteProduct({ product, routes }: ProductPanelProps) {
 
   return (
     <SidePanelGroup title="Delete">
-      <div className="flex flex-wrap items-center gap-2">
+      {errors.form && <ErrorMessage message={errors.form} />}
+
+      <SidePanelActions>
         <ConfirmButton
           confirm="Delete with its variants"
           disabled={running}
@@ -175,9 +182,7 @@ function DeleteProduct({ product, routes }: ProductPanelProps) {
         >
           Delete product
         </ConfirmButton>
-      </div>
-
-      {errors.form && <ErrorMessage message={errors.form} />}
+      </SidePanelActions>
     </SidePanelGroup>
   );
 }

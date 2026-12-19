@@ -61,6 +61,7 @@ export {
 export { DefaultSelect, Select, type SelectProps } from './Select.js';
 export {
   SidePanel,
+  SidePanelActions,
   SidePanelGroup,
   type SidePanelGroupProps,
   SidePanelTrigger,

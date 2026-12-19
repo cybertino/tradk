@@ -2,11 +2,13 @@ import {
   Button,
   Checkbox,
   MoneyInput,
+  SidePanelActions,
   SidePanelGroup,
   SidePanelView,
   TextInput,
 } from '@tradk/admin-react';
-import { TagIcon } from 'lucide-react';
+import { TagIcon, Trash2Icon } from 'lucide-react';
+import { Fragment } from 'react';
 
 import {
   type DraftOption,
@@ -53,7 +55,7 @@ export function VariantView({
     <SidePanelView title={VARIANT_VIEW} icon={<TagIcon />}>
       <SidePanelGroup title={title}>
         {/* Other variants, other inputs: a price that's half typed isn't theirs */}
-        <div key={selected.map(({ id }) => id).join()} className="grid gap-4">
+        <Fragment key={selected.map(({ id }) => id).join()}>
           {single && (
             <TextInput
               label="SKU"
@@ -64,8 +66,15 @@ export function VariantView({
 
           <SharedFields selected={selected} onChange={onChange} />
 
-          {removable && <Button onPress={onRemove}>Remove</Button>}
-        </div>
+          {removable && (
+            <SidePanelActions>
+              <Button onPress={onRemove}>
+                <Trash2Icon />
+                Remove
+              </Button>
+            </SidePanelActions>
+          )}
+        </Fragment>
       </SidePanelGroup>
     </SidePanelView>
   );
@@ -87,12 +96,14 @@ function SharedFields({
   return (
     <>
       <MoneyInput
-        label={samePrice ? 'Price' : 'Price (they differ)'}
+        label="Price"
+        placeholder={samePrice ? undefined : 'They differ'}
         value={samePrice ? price : null}
         onChange={(value) => onChange({ price: value })}
       />
       <StockInput
-        label={sameStock ? 'Stock (empty: not tracked)' : 'Stock (they differ)'}
+        label="Stock"
+        placeholder={sameStock ? 'Not tracked' : 'They differ'}
         value={sameStock ? stock : null}
         onChange={(value) => onChange({ stock: value })}
       />

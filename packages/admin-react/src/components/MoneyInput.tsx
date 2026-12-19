@@ -12,6 +12,7 @@ export interface MoneyInputProps {
   /** In the currency's smallest unit, e.g. cents. */
   value: number | null;
   onChange(value: number | null): void;
+  placeholder?: string;
   error?: string;
 }
 
@@ -20,6 +21,7 @@ export function DefaultMoneyInput({
   labelHidden,
   value,
   onChange,
+  placeholder = '0.00',
   error,
 }: MoneyInputProps) {
   const [text, setText] = useState(formatMoney(value));
@@ -38,6 +40,7 @@ export function DefaultMoneyInput({
     <Field label={label} labelHidden={labelHidden} error={error}>
       {(attributes) => (
         <Input
+          placeholder={placeholder}
           inputMode="decimal"
           value={shown}
           onChange={(event) => change(event.target.value)}

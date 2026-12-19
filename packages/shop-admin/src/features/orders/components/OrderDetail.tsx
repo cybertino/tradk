@@ -25,7 +25,9 @@ export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
       <Section order={order} />
 
       <SidePanelGroup title="Status">
-        <StatusBadge status={order.status} />
+        <div>
+          <StatusBadge status={order.status} />
+        </div>
         <p className="text-muted-foreground">Placed {placedAt(order)}</p>
       </SidePanelGroup>
 

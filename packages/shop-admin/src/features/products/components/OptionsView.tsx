@@ -1,6 +1,7 @@
 import {
   Button,
   Select,
+  SidePanelActions,
   SidePanelGroup,
   SidePanelView,
   TextInput,
@@ -8,9 +9,16 @@ import {
 import {
   Badge,
   Button as IconButton,
+  cn,
   Input,
 } from '@tradk/admin-react/primitives';
-import { ListTreeIcon, PlusIcon, XIcon } from 'lucide-react';
+import {
+  ListTreeIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 
 import type { BaseProductOption } from '../product.types.js';
@@ -64,6 +72,10 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
   );
 }
 
+/** An input, and a button at the right edge. */
+const VALUE_ROW =
+  'flex items-center gap-1 py-1 pr-1.5! pl-4 focus-within:bg-foreground/4';
+
 interface OptionProps {
   option: DraftOption;
   problem: string | undefined;
@@ -74,16 +86,25 @@ interface OptionProps {
 function SharedOption({ option, problem, onChange, onRemove }: OptionProps) {
   return (
     <SidePanelGroup title={option.name}>
-      <Badge variant="outline">Shared</Badge>
-      <p className="wrap-anywhere">
-        {option.values.map(({ name }) => name).join(', ')}
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="wrap-anywhere">
+          {option.values.map(({ name }) => name).join(', ')}
+        </p>
+        <Badge variant="outline">Shared</Badge>
+      </div>
+
       <Problem message={problem} />
 
-      <div className="flex flex-wrap gap-2">
-        <Button onPress={() => onChange(ownCopy(option))}>Customize</Button>
-        <Button onPress={onRemove}>Remove</Button>
-      </div>
+      <SidePanelActions>
+        <Button intent="primary" onPress={() => onChange(ownCopy(option))}>
+          <PencilIcon />
+          Customize
+        </Button>
+        <Button onPress={onRemove}>
+          <Trash2Icon />
+          Remove
+        </Button>
+      </SidePanelActions>
     </SidePanelGroup>
   );
 }
@@ -110,9 +131,12 @@ function OwnOption({ option, problem, onChange, onRemove }: OptionProps) {
         onChange={(to) => onChange({ ...option, name: to })}
       />
 
-      <ul aria-label={`Values of ${title}`} className="space-y-2">
+      <ul
+        aria-label={`Values of ${title}`}
+        className="divide-y p-0! empty:hidden"
+      >
         {values.map((value, i) => (
-          <li key={value.id} className="flex gap-1">
+          <li key={value.id} className={VALUE_ROW}>
             <Input
               aria-label={`${title}, value ${i + 1}`}
               value={value.name}
@@ -136,7 +160,13 @@ function OwnOption({ option, problem, onChange, onRemove }: OptionProps) {
         onAdd={(text) => onChange(withValues(option, text))}
       />
       <Problem message={problem} />
-      <Button onPress={onRemove}>Remove option</Button>
+
+      <SidePanelActions>
+        <Button onPress={onRemove}>
+          <Trash2Icon />
+          Remove option
+        </Button>
+      </SidePanelActions>
     </SidePanelGroup>
   );
 }
@@ -164,7 +194,7 @@ function NewValue({
   }
 
   return (
-    <div className="flex gap-1">
+    <div className={cn(VALUE_ROW, 'py-1!')}>
       <Input
         aria-label={label}
         placeholder="S, M, L"
@@ -203,7 +233,12 @@ function AddOption({ shared, options, onAdd }: AddOptionProps) {
 
   return (
     <SidePanelGroup title="Add">
-      <Button onPress={() => onAdd(newOption())}>New option</Button>
+      <SidePanelActions>
+        <Button intent="primary" onPress={() => onAdd(newOption())}>
+          <PlusIcon />
+          New option
+        </Button>
+      </SidePanelActions>
 
       {free.length > 0 && (
         <Select

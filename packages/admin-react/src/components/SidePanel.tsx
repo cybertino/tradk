@@ -1,12 +1,18 @@
 import { InfoIcon, PanelRightIcon, XIcon } from 'lucide-react';
-import { createContext, type ReactNode, useContext, useId } from 'react';
+import {
+  Children,
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { DETAILS, useLayout, useSidePanelView } from '../hooks/useLayout.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
 import { cn } from '../utils/cn.js';
 
-const VIEW_CLASSES = 'grid gap-8 px-4 pt-8 pb-6 lg:px-8 xl:px-5';
+const VIEW_CLASSES = 'grid gap-6 px-4 py-6 lg:px-8 xl:px-4';
 
 const InView = createContext(false);
 
@@ -23,7 +29,7 @@ export function SidePanel() {
     <aside
       aria-label="Details"
       className={cn(
-        'flex shrink-0 flex-col bg-card max-xl:border-t xl:sticky xl:top-0 xl:h-svh xl:w-96 xl:border-l',
+        'flex shrink-0 flex-col bg-background max-xl:border-t xl:sticky xl:top-0 xl:h-svh xl:w-96 xl:border-l',
         views.length === 0 && 'hidden',
         folded && 'xl:hidden',
       )}
@@ -48,7 +54,7 @@ function SidePanelHeader() {
   const { view, setFolded } = useLayout().sidePanel;
 
   return (
-    <div className="flex h-14 shrink-0 items-center justify-between border-b px-4 lg:px-8 xl:h-(--header-height) xl:pr-0 xl:pl-5">
+    <div className="flex h-14 shrink-0 items-center justify-between border-b bg-card px-4 lg:px-8 xl:h-(--header-height) xl:pr-0 xl:pl-5">
       <h2 className="truncate text-base font-semibold">{view}</h2>
 
       <HeaderButton
@@ -70,7 +76,7 @@ function SidePanelNav() {
   return (
     <nav
       aria-label="Views"
-      className="flex w-18 shrink-0 flex-col border-l xl:overflow-y-auto"
+      className="flex w-18 shrink-0 flex-col border-l bg-card xl:overflow-y-auto"
     >
       {views.includes(DETAILS) && (
         <ViewButton title={DETAILS} icon={<InfoIcon />} />
@@ -163,9 +169,15 @@ export interface SidePanelGroupProps {
 
 /**
  * A part of the page that's shown in the panel at the right: in the `<SidePanelView>` it's in, otherwise in the
- * panel's details. Any component of a page can have one, a plugin's too:
+ * panel's details. Any component of a page can have one, a plugin's too. Each child is a row, and an input fills its
+ * row:
  *
- *   <SidePanelGroup title="Loyalty">{points} points</SidePanelGroup>
+ *   <SidePanelGroup title="Loyalty">
+ *     <TextInput label="Points" value={points} onChange={setPoints} />
+ *     <SidePanelActions>
+ *       <Button onPress={clear}>Clear</Button>
+ *     </SidePanelActions>
+ *   </SidePanelGroup>
  */
 export function SidePanelGroup(props: SidePanelGroupProps) {
   const inView = useContext(InView);
@@ -180,21 +192,58 @@ function DetailsGroup(props: SidePanelGroupProps) {
   return detailsOutlet ? createPortal(group, detailsOutlet) : group;
 }
 
+/** The rows are the frame, so inputs have none of their own: a small label, and the value under it. */
+const ROW_CLASSES = [
+  '*:px-4 *:py-3',
+  '[&>[data-slot=field]]:gap-1 [&>[data-slot=field]]:focus-within:ring-2 [&>[data-slot=field]]:focus-within:ring-ring/60 [&>[data-slot=field]]:focus-within:ring-inset',
+  '[&>[data-slot=field]>[data-slot=label]]:text-xs [&>[data-slot=field]>[data-slot=label]]:font-normal [&>[data-slot=field]>[data-slot=label]]:text-muted-foreground',
+  '[&_:is(input,textarea,select)]:rounded-none! [&_:is(input,textarea,select)]:border-0! [&_:is(input,textarea,select)]:bg-transparent! [&_:is(input,textarea,select)]:px-0! [&_:is(input,textarea,select)]:shadow-none! [&_:is(input,textarea,select)]:ring-0!',
+  '[&_:is(input,select)]:h-7! [&_select+svg]:right-0',
+];
+
 function Group({ title, children }: SidePanelGroupProps) {
   const titleId = useId();
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="relative min-w-0 space-y-3 rounded-lg border border-dashed border-input px-4 pt-6 pb-4"
-    >
+    <section aria-labelledby={titleId} className="min-w-0 space-y-2">
       <h3
         id={titleId}
-        className="absolute -top-3 right-3 rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
+        className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
       >
         {title}
       </h3>
-      {children}
+
+      <div
+        className={cn(
+          'divide-y overflow-hidden rounded-lg border bg-card text-sm shadow-panel',
+          ROW_CLASSES,
+        )}
+      >
+        {isText(children) ? <div>{children}</div> : children}
+      </div>
     </section>
+  );
+}
+
+/** Text has no element to be a row. */
+function isText(children: ReactNode): boolean {
+  return Children.toArray(children).every(
+    (child) => typeof child === 'string' || typeof child === 'number',
+  );
+}
+
+/** The last row of a `<SidePanelGroup>`: its buttons, side by side, without frames. */
+export function SidePanelActions({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        'flex divide-x p-0!',
+        '[&_[data-slot=button]]:h-11 [&_[data-slot=button]]:min-w-0 [&_[data-slot=button]]:flex-1 [&_[data-slot=button]]:rounded-none [&_[data-slot=button]]:border-y-0 [&_[data-slot=button]]:border-l-0 [&_[data-slot=button]]:bg-transparent! [&_[data-slot=button]]:px-2 [&_[data-slot=button]]:focus-visible:ring-inset',
+        '[&_[data-slot=button]:hover]:bg-foreground/8! [&_[data-slot=button]:last-child]:border-r-0',
+        '[&_[data-variant=default]]:text-primary! dark:[&_[data-variant=default]]:text-[color-mix(in_oklab,var(--primary),white_35%)]!',
+      )}
+    >
+      {children}
+    </div>
   );
 }

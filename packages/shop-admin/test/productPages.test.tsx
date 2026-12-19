@@ -128,7 +128,7 @@ it('creates a product without options', async () => {
   type('Price', '5');
   fireEvent.click(screen.getByRole('checkbox', { name: 'Shown in the shop' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Available to buy' }));
-  type('Stock (empty: not tracked)', '3');
+  type('Stock', '3');
   press('Create');
 
   expect(await screen.findByRole('heading', { name: 'Poster' })).toBeTruthy();
@@ -161,7 +161,7 @@ it('changes the variants of one option in a list, until there is another option'
   expect(screen.getByRole('button', { name: 'Create S' })).toBeTruthy();
 
   press('Select Size');
-  type('Stock (empty: not tracked)', '4');
+  type('Stock', '4');
 
   expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['4', '4']);
 

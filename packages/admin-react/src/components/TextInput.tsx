@@ -14,6 +14,8 @@ export interface TextInputProps {
   type?: 'text' | 'email' | 'tel' | 'number' | 'search';
   /** For long texts. */
   multiline?: boolean;
+  /** What it means that it's empty, e.g. "Not tracked". */
+  placeholder?: string;
   error?: string;
 }
 
@@ -24,6 +26,7 @@ export function DefaultTextInput({
   onChange,
   type = 'text',
   multiline,
+  placeholder,
   error,
 }: TextInputProps) {
   const change = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -33,9 +36,21 @@ export function DefaultTextInput({
     <Field label={label} labelHidden={labelHidden} error={error}>
       {(attributes) =>
         multiline ? (
-          <Textarea rows={4} value={value} onChange={change} {...attributes} />
+          <Textarea
+            placeholder={placeholder}
+            rows={4}
+            value={value}
+            onChange={change}
+            {...attributes}
+          />
         ) : (
-          <Input type={type} value={value} onChange={change} {...attributes} />
+          <Input
+            placeholder={placeholder}
+            type={type}
+            value={value}
+            onChange={change}
+            {...attributes}
+          />
         )
       }
     </Field>

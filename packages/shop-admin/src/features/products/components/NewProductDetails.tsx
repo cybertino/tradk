@@ -65,7 +65,7 @@ export function NewProductDetails({
             onChange={(sku) => onVariantChange({ sku })}
           />
           <StockInput
-            label="Stock (empty: not tracked)"
+            label="Stock"
             value={variant.stock}
             error={errors.stock}
             onChange={(stock) => onVariantChange({ stock })}
