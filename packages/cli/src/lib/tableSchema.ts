@@ -7,6 +7,7 @@ import type {
   MigrationConstraint,
   MigrationForeignKey,
   MigrationIndex,
+  MigrationUnique,
   GeneratedValue,
   ReferenceAction,
   Schema,
@@ -287,17 +288,18 @@ function primaryKey(context: TableContext): MigrationConstraint | undefined {
 }
 
 /** Table-level `unique([...])`, and the columns marked `.unique()`. */
-function uniqueConstraints(context: TableContext): MigrationConstraint[] {
-  const tableLevel = context.config.uniqueConstraints.map((u) =>
-    names(u.columns),
-  );
+function uniqueConstraints(context: TableContext): MigrationUnique[] {
+  const tableLevel = context.config.uniqueConstraints.map((u) => ({
+    columns: names(u.columns),
+    nullsNotDistinct: u.options.nullsNotDistinct || undefined,
+  }));
   const columnLevel = context.columns
     .filter((column) => column.config.unique)
-    .map((column) => [column.name]);
+    .map((column) => ({ columns: [column.name] }));
 
-  return [...tableLevel, ...columnLevel].map((columns) => ({
-    name: constraintName(context.name, columns, 'key'),
-    columns,
+  return [...tableLevel, ...columnLevel].map((unique) => ({
+    name: constraintName(context.name, unique.columns, 'key'),
+    ...unique,
   }));
 }
 

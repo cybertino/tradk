@@ -44,10 +44,15 @@ export interface MigrationConstraint {
   columns: string[];
 }
 
+export interface MigrationUnique extends MigrationConstraint {
+  /** Two rows with `null` in the same columns are equal too. */
+  nullsNotDistinct?: boolean;
+}
+
 export interface MigrationTable {
   columns: MigrationColumn[];
   primaryKey?: MigrationConstraint;
-  unique?: MigrationConstraint[];
+  unique?: MigrationUnique[];
 }
 
 export interface MigrationIndex extends MigrationConstraint {
@@ -62,6 +67,22 @@ export interface MigrationForeignKey extends MigrationConstraint {
   references: { core?: true; table: string; columns: string[] };
   onDelete?: ReferenceAction;
   onUpdate?: ReferenceAction;
+}
+
+/** Rows to copy from one of the package's tables to another. */
+export interface MigrationCopy {
+  from: string;
+  to: string;
+  /** The columns of `to`, each with the column of `from` it gets. The others get their defaults. */
+  columns: Record<string, string>;
+  /** Only rows whose `column` is (or isn't) among the values of another table's column. */
+  where?: { column: string; not?: boolean; in: MigrationColumnRef };
+}
+
+/** A column of another table, which can't have `null`. */
+export interface MigrationColumnRef {
+  table: string;
+  column: string;
 }
 
 /** What `alterColumn()` changes; keys that are left out stay as they are. */
@@ -95,7 +116,7 @@ export interface MigrationContext {
 
   addPrimaryKey(table: string, primaryKey: MigrationConstraint): Promise<void>;
   dropPrimaryKey(table: string, name: string): Promise<void>;
-  addUnique(table: string, unique: MigrationConstraint): Promise<void>;
+  addUnique(table: string, unique: MigrationUnique): Promise<void>;
   dropUnique(table: string, name: string): Promise<void>;
   /** Renames a primary key, unique constraint or foreign key. */
   renameConstraint(table: string, from: string, to: string): Promise<void>;
@@ -105,6 +126,9 @@ export interface MigrationContext {
   renameIndex(table: string, from: string, to: string): Promise<void>;
   addForeignKey(table: string, foreignKey: MigrationForeignKey): Promise<void>;
   dropForeignKey(table: string, name: string): Promise<void>;
+
+  /** Copies rows, e.g. into a table that takes over a part of another. Written by hand: `generate` only compares tables. */
+  copyRows(copy: MigrationCopy): Promise<void>;
 
   /**
    * A table of the core that this plugin extends (`TableExtension()`).
@@ -127,7 +151,7 @@ export interface CoreTable {
   alterColumn(name: string, changes: MigrationColumnChanges): Promise<void>;
   renameColumn(from: string, to: string): Promise<void>;
 
-  addUnique(unique: MigrationConstraint): Promise<void>;
+  addUnique(unique: MigrationUnique): Promise<void>;
   dropUnique(name: string): Promise<void>;
   /** Renames a unique constraint or foreign key. */
   renameConstraint(from: string, to: string): Promise<void>;
