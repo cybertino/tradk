@@ -27,7 +27,7 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
   const picked = options.filter(({ sharedId }) => sharedId !== undefined);
   const own = options.filter(({ sharedId }) => sharedId === undefined);
 
-  const add = (option: DraftOption) => onChange([...options, option]);
+  const add = (added: DraftOption[]) => onChange([...options, ...added]);
   const replace = (option: DraftOption) =>
     onChange(options.map((other) => (other.id === option.id ? option : other)));
   const removeButton = (option: DraftOption) => (
@@ -85,7 +85,7 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
             }
             start={() => ({ ...newOption(), values: [newValue()] })}
             options={options}
-            onConfirm={add}
+            onConfirm={(option) => add([option])}
           />
         </SidePanelActions>
       </SidePanelGroup>

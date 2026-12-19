@@ -60,9 +60,18 @@ const type = (label: string | HTMLElement, value: string) =>
 const press = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
-function addSharedOption(name: string): void {
-  press('Add shared option');
-  press(name);
+const isDisabled = (name: string) =>
+  (screen.getByRole('button', { name }) as HTMLButtonElement).disabled;
+
+function addSharedOptions(...names: string[]): void {
+  press('Add shared options');
+  expect(isDisabled('Confirm')).toBe(true);
+
+  for (const name of names) {
+    fireEvent.click(screen.getByRole('checkbox', { name }));
+  }
+
+  press('Confirm');
 }
 
 /** In the side panel's view that's open. */
@@ -89,7 +98,7 @@ it('creates a product with a shared option, and goes to it', async () => {
   await screen.findByLabelText('Name');
   type('Name', 'Café Mug');
   type('Price', '12,5');
-  addSharedOption('Color');
+  addSharedOptions('Color');
 
   // The variant there was is the first one
   expect(valueOf('Price of Red')).toBe('12.50');
@@ -195,7 +204,7 @@ it('creates a product with options of its own', async () => {
   type('Price', '99');
 
   // A copy of the shared one, with another value
-  addSharedOption('Color');
+  addSharedOptions('Color');
   press('Color');
   press(/^Customize/);
   press('Add value');

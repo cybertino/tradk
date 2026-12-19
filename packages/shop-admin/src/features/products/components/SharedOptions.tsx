@@ -1,5 +1,5 @@
-import { SidePanelGroup, SidePanelSubView } from '@tradk/admin-react';
-import { cn } from '@tradk/admin-react/primitives';
+import { Button, SidePanelGroup, SidePanelSubView } from '@tradk/admin-react';
+import { Badge, Checkbox, cn } from '@tradk/admin-react/primitives';
 import { PlusIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
@@ -52,61 +52,88 @@ export function SharedOption({
 interface SharedOptionPickerProps {
   shared: BaseProductOption[];
   options: DraftOption[];
-  onPick(option: DraftOption): void;
+  onPick(options: DraftOption[]): void;
 }
 
-/** A button that opens the shared options which the product doesn't have yet. Picking one goes back. */
+/** A button that opens the shared options which the product doesn't have yet, to add one or more of them. */
 export function SharedOptionPicker({
   shared,
   options,
   onPick,
 }: SharedOptionPickerProps) {
   const [open, setOpen] = useState(false);
-  const codes = options.map(codeOf);
-  const free = shared.filter(
-    ({ code, values }) => values.length > 0 && !codes.includes(code),
-  );
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
+
+  // As it was when opened, so the picked ones are still there while it slides out
+  const [choices, setChoices] = useState<BaseProductOption[]>([]);
+
+  function handleOpenChange(next: boolean): void {
+    if (next) {
+      setChoices(freeOptions(shared, options));
+      setPickedIds([]);
+    }
+
+    setOpen(next);
+  }
+
+  function confirm(): void {
+    const picked = choices.filter(({ id }) => pickedIds.includes(id));
+
+    setOpen(false);
+    onPick(picked.map(sharedOption));
+  }
 
   return (
     <SidePanelSubView
-      title="Shared options"
+      title="Add shared options"
       button={
         <>
           <PlusIcon />
-          Add shared option
+          Add shared options
         </>
       }
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
+      footer={
+        choices.length > 0 && (
+          <Button
+            intent="primary"
+            disabled={pickedIds.length === 0}
+            onPress={confirm}
+          >
+            Confirm
+          </Button>
+        )
+      }
     >
       <Choices
-        free={free}
-        onPick={(option) => {
-          onPick(sharedOption(option));
-          setOpen(false);
-        }}
+        choices={choices}
+        pickedIds={pickedIds}
+        onChange={setPickedIds}
       />
     </SidePanelSubView>
   );
 }
 
-interface ChoicesProps {
-  free: BaseProductOption[];
-  onPick(option: BaseProductOption): void;
+/** Those with values that the product doesn't have, nor another option with the same code. */
+function freeOptions(
+  shared: BaseProductOption[],
+  options: DraftOption[],
+): BaseProductOption[] {
+  const codes = options.map(codeOf);
+
+  return shared.filter(
+    ({ code, values }) => values.length > 0 && !codes.includes(code),
+  );
 }
 
-/** The list stays as it was when it was opened, so the picked one is still there while it slides out. */
-function Choices({ free, onPick }: ChoicesProps) {
-  const [choices] = useState(free);
-  const [pickedId, setPickedId] = useState<string>();
+interface ChoicesProps {
+  choices: BaseProductOption[];
+  pickedIds: string[];
+  onChange(pickedIds: string[]): void;
+}
 
-  function pick(option: BaseProductOption): void {
-    if (pickedId === undefined) {
-      setPickedId(option.id);
-      onPick(option);
-    }
-  }
-
+function Choices({ choices, pickedIds, onChange }: ChoicesProps) {
   if (choices.length === 0) {
     return (
       <p className="px-1 text-xs text-muted-foreground">
@@ -116,25 +143,59 @@ function Choices({ free, onPick }: ChoicesProps) {
   }
 
   return (
-    <SidePanelGroup title="Select an option">
+    <SidePanelGroup title="Select options">
       {choices.map((option) => (
-        <button
+        <Choice
           key={option.id}
-          type="button"
-          className="flex w-full cursor-pointer items-center gap-3 text-left font-medium outline-none hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
-          onClick={() => pick(option)}
-        >
-          <span className="grid size-4 shrink-0 place-content-center rounded-full border border-input bg-background">
-            <span
-              className={cn(
-                'size-2 rounded-full',
-                option.id === pickedId && 'bg-primary',
-              )}
-            />
-          </span>
-          {option.name}
-        </button>
+          option={option}
+          picked={pickedIds.includes(option.id)}
+          onChange={(picked) =>
+            onChange(
+              picked
+                ? [...pickedIds, option.id]
+                : pickedIds.filter((id) => id !== option.id),
+            )
+          }
+        />
       ))}
     </SidePanelGroup>
+  );
+}
+
+interface ChoiceProps {
+  option: BaseProductOption;
+  picked: boolean;
+  onChange(picked: boolean): void;
+}
+
+/** The whole row picks the option. Its values are highlighted once it's picked. */
+function Choice({ option, picked, onChange }: ChoiceProps) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 hover:bg-foreground/4">
+      <Checkbox
+        aria-label={option.name}
+        className="mt-0.5"
+        checked={picked}
+        onCheckedChange={onChange}
+      />
+
+      <span className="grid min-w-0 flex-1 gap-2">
+        <span className="font-medium">{option.name}</span>
+        <span className="flex flex-wrap gap-1">
+          {option.values.map(({ id, name }) => (
+            <Badge
+              key={id}
+              variant="outline"
+              className={cn(
+                'transition-colors',
+                picked && 'border-primary bg-primary/20 text-foreground',
+              )}
+            >
+              {name}
+            </Badge>
+          ))}
+        </span>
+      </span>
+    </label>
   );
 }
