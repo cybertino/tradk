@@ -268,6 +268,10 @@ own package that does this for every request (`@tradk/fastify`).
 
 ## Shop core (`@tradk/shop`)
 
+What variants differ by are **`Options`** with their `OptionValues`: shared ones
+(`productId` is `null`), or a product's own, which are only seen with the product.
+**`Facets`** only describe products, for the catalog's filters.
+
 How an order comes about. The records aren't deleted or linked to something else
 later, except a guest's cart that's joined with the customer's (`claimCart()`):
 
@@ -306,6 +310,10 @@ with `defineSlot()` can be replaced with `defineComponents()`.
 
 - [ ] **The rest of products**: images (and where files are uploaded to),
       categories, and facets: their own page, and the values that filter a product.
+- [ ] **Options**: a page for the shared ones, and in a product its own ones: created
+      with it, or copied from a shared one (`customizeProductOption()`). The actions
+      and the contract for creating them are there. Options can't be added to or
+      removed from a product that exists, as its variants would need a value.
 - [ ] **The rest of orders**: a customer's orders on their page, notes of the staff,
       refunds (with payments), and orders made by the staff. An order can only be
       completed as a whole: there are no shipments.

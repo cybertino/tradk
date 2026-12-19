@@ -15,7 +15,7 @@ export const getCatalogProduct = defineAction(async ({ db }, slug: string) => {
     .where((t) => and(eq(t.slug, slug), eq(t.active, true)))
     .with({
       variants: { with: { optionValues: true } },
-      options: { with: { facet: true } },
+      options: { with: { option: true } },
     })
     .first();
 

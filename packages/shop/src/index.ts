@@ -4,6 +4,7 @@ import * as carts from './features/carts/index.js';
 import * as categories from './features/categories/index.js';
 import * as customers from './features/customers/index.js';
 import * as facets from './features/facets/index.js';
+import * as options from './features/options/index.js';
 import * as orders from './features/orders/index.js';
 import * as products from './features/products/index.js';
 import * as quotes from './features/quotes/index.js';
@@ -15,6 +16,7 @@ export * from './features/carts/tables/index.js';
 export * from './features/categories/tables/index.js';
 export * from './features/customers/tables/index.js';
 export * from './features/facets/tables/index.js';
+export * from './features/options/tables/index.js';
 export * from './features/orders/tables/index.js';
 export * from './features/products/tables/index.js';
 export * from './features/quotes/tables/index.js';
@@ -42,6 +44,17 @@ export type {
   NewFacetValue,
 } from './features/facets/actions/index.js';
 export type {
+  NewOption,
+  NewOptionValue,
+  OptionChanges,
+  OptionValueChanges,
+} from './features/options/actions/index.js';
+export type {
+  OptionInput,
+  OptionValueInput,
+} from './features/options/internal/insertOption.js';
+export type { NewProductOption } from './features/products/internal/addProductOptions.js';
+export type {
   NewProduct,
   NewProductImage,
   NewProductVariant,
@@ -64,6 +77,7 @@ const shop = defineCore({
     ...categories.tables,
     ...customers.tables,
     ...facets.tables,
+    ...options.tables,
     ...orders.tables,
     ...products.tables,
     ...quotes.tables,
@@ -73,6 +87,7 @@ const shop = defineCore({
     ...categories.actions,
     ...customers.actions,
     ...facets.actions,
+    ...options.actions,
     ...orders.actions,
     ...products.actions,
     ...quotes.actions,

@@ -2,7 +2,7 @@ import { eq, type RowOf } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/utils/found.js';
-import type { FacetValues } from '../../facets/tables/index.js';
+import type { OptionValues } from '../../options/tables/index.js';
 import type {
   ProductOptions,
   ProductVariants,
@@ -12,7 +12,7 @@ import { Carts } from '../tables/index.js';
 import { problemOf, totalQuantity } from '../utils/cartProblems.js';
 
 type Variant = RowOf<typeof ProductVariants> & {
-  optionValues: RowOf<typeof FacetValues>[];
+  optionValues: RowOf<typeof OptionValues>[];
   product: { options: RowOf<typeof ProductOptions>[] };
 };
 
@@ -77,7 +77,7 @@ function variantName(variant: Variant): string | null {
 
   const values = variant.product.options.map(
     (option) =>
-      variant.optionValues.find((value) => value.facetId === option.facetId)
+      variant.optionValues.find((value) => value.optionId === option.optionId)
         ?.name,
   );
 

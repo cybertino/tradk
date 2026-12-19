@@ -1,6 +1,7 @@
 export * from './createProduct.js';
 export * from './createProductImage.js';
 export * from './createProductVariant.js';
+export * from './customizeProductOption.js';
 export * from './deleteProduct.js';
 export * from './deleteProductImage.js';
 export * from './deleteProductVariant.js';

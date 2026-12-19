@@ -13,9 +13,9 @@ import {
 } from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
-import { FacetValues } from '../../facets/tables/index.js';
+import { OptionValues } from '../../options/tables/index.js';
 import { Products } from './products.table.js';
-import { VariantFacetValues } from './variantFacetValues.table.js';
+import { VariantOptionValues } from './variantOptionValues.table.js';
 
 /** What's sold: every product has at least one. */
 export class ProductVariants extends Table('product_variants') {
@@ -55,9 +55,9 @@ export class ProductVariants extends Table('product_variants') {
   product = one(() => Products, this.productId);
 
   /** Its value of each of the product's options, e.g. "Red" and "M". */
-  optionValues = many(() => FacetValues).through(
-    () => VariantFacetValues,
-    (link) => [link.variantId, link.facetValueId],
+  optionValues = many(() => OptionValues).through(
+    () => VariantOptionValues,
+    (link) => [link.variantId, link.optionValueId],
   );
 
   protected constraints() {

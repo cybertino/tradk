@@ -136,21 +136,21 @@ interface OptionSelectsProps {
 
 /** One value for each of the product's options. */
 function OptionSelects({ product, value, onChange }: OptionSelectsProps) {
-  return product.options.map(({ facet }) => {
-    const ofFacet = (id: string) =>
-      facet.values.some((option) => option.id === id);
+  return product.options.map(({ option }) => {
+    const ofOption = (id: string) =>
+      option.values.some((item) => item.id === id);
 
     return (
       <Select
-        key={facet.id}
-        label={facet.name}
-        value={value.find(ofFacet) ?? ''}
-        options={facet.values.map(({ id, name }) => ({
+        key={option.id}
+        label={option.name}
+        value={value.find(ofOption) ?? ''}
+        options={option.values.map(({ id, name }) => ({
           value: id,
           label: name,
         }))}
         onChange={(id) =>
-          onChange([...value.filter((other) => !ofFacet(other)), id])
+          onChange([...value.filter((other) => !ofOption(other)), id])
         }
       />
     );

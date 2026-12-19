@@ -21,20 +21,23 @@ let shirtId: string;
 
 beforeAll(async () => {
   await admin.tradk.run(async () => {
-    const { createFacet, createFacetValue, createProduct } =
-      admin.tradk.actions;
-    const { id: facetId } = await createFacet({ code: 'color', name: 'Color' });
-    const red = await createFacetValue({ facetId, code: 'red', name: 'Red' });
-
-    await createFacetValue({ facetId, code: 'blue', name: 'Blue' });
+    const { createOption, createProduct } = admin.tradk.actions;
+    const { id: optionId } = await createOption({
+      code: 'color',
+      name: 'Color',
+      values: [
+        { code: 'red', name: 'Red' },
+        { code: 'blue', name: 'Blue' },
+      ],
+    });
 
     shirtId = (
       await createProduct({
         name: 'Shirt',
         slug: 'shirt',
-        optionFacetIds: [facetId],
+        options: [{ optionId }],
         variants: [
-          { sku: 'SH-RED', price: 1999, stock: 5, optionValueIds: [red.id] },
+          { sku: 'SH-RED', price: 1999, stock: 5, options: { color: 'red' } },
         ],
       })
     ).id;

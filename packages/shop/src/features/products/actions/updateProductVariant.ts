@@ -3,8 +3,11 @@ import { defineAction } from '@tradk/framework';
 
 import { found } from '../../../shared/utils/found.js';
 import { shopError } from '../../../shared/utils/shopError.js';
-import { addOptionValues, findOptionValues } from '../internal/optionValues.js';
-import { ProductVariants, VariantFacetValues } from '../tables/index.js';
+import {
+  addOptionValues,
+  checkOptionValues,
+} from '../internal/optionValues.js';
+import { ProductVariants, VariantOptionValues } from '../tables/index.js';
 import { optionsKeyOf } from '../utils/optionsKey.js';
 import type { NewProductVariant } from './createProductVariant.js';
 
@@ -42,9 +45,9 @@ async function changeOptionValues(
     .first();
 
   const { productId } = found(row, ProductVariants, id);
-  const values = await findOptionValues({ productId, ids: optionValueIds });
-  const optionsKey = optionsKeyOf(values);
+  const optionsKey = optionsKeyOf(optionValueIds);
 
+  await checkOptionValues({ productId, ids: optionValueIds });
   await checkOptionsAreFree(db, { id, productId, optionsKey });
 
   await db
@@ -52,8 +55,8 @@ async function changeOptionValues(
     .set({ optionsKey })
     .where((t) => eq(t.id, id));
 
-  await db.delete(VariantFacetValues).where((t) => eq(t.variantId, id));
-  await addOptionValues({ variantId: id, values });
+  await db.delete(VariantOptionValues).where((t) => eq(t.variantId, id));
+  await addOptionValues({ variantId: id, ids: optionValueIds });
 }
 
 /** Only for a clear message: the unique constraint is what prevents it. */

@@ -33,5 +33,5 @@ export const productHandlers = defineHandlers(adminRoutes, {
     await actions.reorderProductVariants({ productId: id, ids });
   },
 
-  listFacets: async () => ({ facets: await actions.listFacets() }),
+  listOptions: async () => ({ options: await actions.listOptions() }),
 });

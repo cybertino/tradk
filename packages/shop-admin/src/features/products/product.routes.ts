@@ -4,17 +4,19 @@ import { z } from 'zod';
 import { ALREADY_EXISTS, ById, ListQuery } from '../../listing.routes.js';
 import { fieldsOf } from '../../utils/routes.js';
 
-const FacetValue = z.object({
+const OptionValue = z.object({
   id: z.uuid(),
-  facetId: z.uuid(),
+  optionId: z.uuid(),
   code: z.string(),
   name: z.string(),
 });
-const Facet = z.object({
+const Option = z.object({
   id: z.uuid(),
+  /** The only product that has it. `null`: shared. */
+  productId: z.uuid().nullable(),
   code: z.string(),
   name: z.string(),
-  values: z.array(FacetValue),
+  values: z.array(OptionValue),
 });
 
 /** Without its variants. */
@@ -39,7 +41,7 @@ const variantFields = {
   reserved: z.int(),
   active: z.boolean(),
   unavailable: z.boolean(),
-  optionValues: z.array(FacetValue),
+  optionValues: z.array(OptionValue),
 };
 
 const NewVariant = z.object({
@@ -61,10 +63,26 @@ const ProductInput = z.object({
   active: z.boolean().optional(),
 });
 
+const NewProductOption = z.union([
+  z.object({ optionId: z.uuid() }),
+  z.object({
+    code: z.string().min(1),
+    name: z.string().min(1),
+    values: z.array(
+      z.object({ code: z.string().min(1), name: z.string().min(1) }),
+    ),
+  }),
+]);
+
+const VariantOfNewProduct = NewVariant.omit({ optionValueIds: true }).extend({
+  /** A value for each of the product's options, by their codes: `{ size: 'm' }`. */
+  options: z.record(z.string(), z.string()).optional(),
+});
+
 const NewProduct = ProductInput.extend({
-  /** The facets that tell its variants apart. They can't be changed later. */
-  optionFacetIds: z.array(z.uuid()).optional(),
-  variants: z.tuple([NewVariant], NewVariant),
+  /** What its variants differ by: shared options, and new ones that only it has. */
+  options: z.array(NewProductOption).optional(),
+  variants: z.tuple([VariantOfNewProduct], VariantOfNewProduct),
 });
 
 const variantErrors = {
@@ -97,8 +115,8 @@ export function productRoutes<F extends ProductFields>(fields: F) {
   const FullProduct = z.object({
     ...productFields,
     variants: z.array(Variant),
-    /** What tells its variants apart, with all values there are. */
-    options: z.array(z.object({ facet: Facet })),
+    /** What its variants differ by, with all values there are. */
+    options: z.array(z.object({ option: Option })),
     ...fieldsOf(fields, 'product'),
   });
 
@@ -193,10 +211,11 @@ export function productRoutes<F extends ProductFields>(fields: F) {
       errors: { LIST_CHANGED: 409 },
     }),
 
-    listFacets: defineRoute({
+    /** Only the shared ones: a product's own come with it. */
+    listOptions: defineRoute({
       method: 'get',
-      path: '/facets',
-      response: { 200: z.object({ facets: z.array(Facet) }) },
+      path: '/options',
+      response: { 200: z.object({ options: z.array(Option) }) },
     }),
   };
 }

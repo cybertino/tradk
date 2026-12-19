@@ -39,54 +39,63 @@ async function createProducts(): Promise<void> {
     variants: [{ sku: 'MUG', price: 1250, stock: 40 }],
   });
 
+  // Its sizes are its own, so other products can't have them
+  await createProduct({
+    name: 'Ring',
+    slug: 'ring',
+    options: [
+      {
+        code: 'size',
+        name: 'Size',
+        values: [
+          { code: '16', name: '16' },
+          { code: '17', name: '17' },
+        ],
+      },
+    ],
+    variants: [
+      { sku: 'RING-16', price: 9900, stock: 3, options: { size: '16' } },
+      { sku: 'RING-17', price: 9900, stock: 2, options: { size: '17' } },
+    ],
+  });
+
   await createProduct({
     name: 'T-shirt',
     slug: 't-shirt',
     description: 'Organic cotton.',
-    optionFacetIds: [color.id, size.id],
+    options: [{ optionId: color }, { optionId: size }],
     variants: [
       {
         sku: 'TS-RED-S',
         price: 1999,
         stock: 5,
-        optionValueIds: [color.values.Red!, size.values.S!],
+        options: { color: 'red', size: 's' },
       },
       {
         sku: 'TS-RED-M',
         price: 1999,
         stock: 0,
-        optionValueIds: [color.values.Red!, size.values.M!],
+        options: { color: 'red', size: 'm' },
       },
       {
         sku: 'TS-BLUE-L',
         price: 2199,
         active: false,
-        optionValueIds: [color.values.Blue!, size.values.L!],
+        options: { color: 'blue', size: 'l' },
       },
     ],
   });
 }
 
-/** A facet with its values' ids, by name. */
-async function createOption(
-  name: string,
-  values: string[],
-): Promise<{ id: string; values: Record<string, string> }> {
-  const { createFacet, createFacetValue } = tradk.actions;
-  const { id } = await createFacet({ code: name.toLowerCase(), name });
-  const ids: Record<string, string> = {};
+/** An option that any product can have. Its values' codes are their names in lower case. */
+async function createOption(name: string, values: string[]): Promise<string> {
+  const { id } = await tradk.actions.createOption({
+    code: name.toLowerCase(),
+    name,
+    values: values.map((value) => ({ code: value.toLowerCase(), name: value })),
+  });
 
-  for (const value of values) {
-    ids[value] = (
-      await createFacetValue({
-        facetId: id,
-        code: value.toLowerCase(),
-        name: value,
-      })
-    ).id;
-  }
-
-  return { id, values: ids };
+  return id;
 }
 
 async function createDatabase(): Promise<void> {

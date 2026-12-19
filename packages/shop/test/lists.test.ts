@@ -57,31 +57,23 @@ describe('customers', () => {
 });
 
 describe('products', () => {
-  let colorId: string;
-
   beforeAll(async () => {
     await shop.run(async (actions) => {
-      colorId = (await actions.createFacet({ code: 'color', name: 'Color' }))
-        .id;
-
-      const red = await actions.createFacetValue({
-        facetId: colorId,
-        code: 'red',
-        name: 'Red',
-      });
-
-      await actions.createFacetValue({
-        facetId: colorId,
-        code: 'blue',
-        name: 'Blue',
+      const { id: colorId } = await actions.createOption({
+        code: 'color',
+        name: 'Color',
+        values: [
+          { code: 'red', name: 'Red' },
+          { code: 'blue', name: 'Blue' },
+        ],
       });
 
       await actions.createProduct({
         name: 'Shirt',
         slug: 'shirt',
-        optionFacetIds: [colorId],
+        options: [{ optionId: colorId }],
         variants: [
-          { sku: 'SH-RED', price: 1999, stock: 5, optionValueIds: [red.id] },
+          { sku: 'SH-RED', price: 1999, stock: 5, options: { color: 'red' } },
         ],
       });
 
@@ -135,7 +127,10 @@ describe('products', () => {
       ],
       options: [
         {
-          facet: { name: 'Color', values: [{ name: 'Red' }, { name: 'Blue' }] },
+          option: {
+            name: 'Color',
+            values: [{ name: 'Red' }, { name: 'Blue' }],
+          },
         },
       ],
     });
@@ -163,7 +158,7 @@ describe('products', () => {
 
     expect(product).toMatchObject({
       name: 'Shirt',
-      options: [{ facet: { name: 'Color' } }],
+      options: [{ option: { name: 'Color' } }],
     });
     expect(product.variants[0]!.available).toBe(true);
 
@@ -175,10 +170,22 @@ describe('products', () => {
   });
 
   it('have facets listed in their order, with their values', async () => {
-    const facets = await shop.run((actions) => actions.listFacets());
+    const facets = await shop.run(async (actions) => {
+      const { id: facetId } = await actions.createFacet({
+        code: 'material',
+        name: 'Material',
+      });
+
+      await actions.createFacetValue({ facetId, code: 'wool', name: 'Wool' });
+      await actions.createFacetValue({ facetId, code: 'silk', name: 'Silk' });
+      await actions.createFacet({ code: 'brand', name: 'Brand' });
+
+      return actions.listFacets();
+    });
 
     expect(facets).toMatchObject([
-      { id: colorId, values: [{ name: 'Red' }, { name: 'Blue' }] },
+      { code: 'material', values: [{ name: 'Wool' }, { name: 'Silk' }] },
+      { code: 'brand', values: [] },
     ]);
   });
 });

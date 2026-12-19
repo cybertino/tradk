@@ -71,10 +71,10 @@ export function productPages<R extends AnyAdminRoutes>(
 
   const productCreate = definePage({
     path: `${PATH}/new`,
-    source: routes.listFacets,
+    source: routes.listOptions,
     transform: ({ data }) => data,
-    component: ({ facets }) => (
-      <ProductCreate facets={facets} route={routes.createProduct} />
+    component: ({ options }) => (
+      <ProductCreate options={options} route={routes.createProduct} />
     ),
   });
 
