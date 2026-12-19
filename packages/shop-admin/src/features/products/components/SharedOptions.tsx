@@ -168,7 +168,7 @@ interface ChoiceProps {
   onChange(picked: boolean): void;
 }
 
-/** The whole row picks the option. Its values are highlighted once it's picked. */
+/** The whole row picks the option, which expands it to show its values. */
 function Choice({ option, picked, onChange }: ChoiceProps) {
   return (
     <label className="flex cursor-pointer items-start gap-3 hover:bg-foreground/4">
@@ -179,23 +179,41 @@ function Choice({ option, picked, onChange }: ChoiceProps) {
         onCheckedChange={onChange}
       />
 
-      <span className="grid min-w-0 flex-1 gap-2">
+      <span className="min-w-0 flex-1">
         <span className="font-medium">{option.name}</span>
-        <span className="flex flex-wrap gap-1">
+        <ChoiceValues option={option} shown={picked} />
+      </span>
+    </label>
+  );
+}
+
+interface ChoiceValuesProps {
+  option: BaseProductOption;
+  shown: boolean;
+}
+
+function ChoiceValues({ option, shown }: ChoiceValuesProps) {
+  return (
+    <span
+      aria-hidden={!shown}
+      className={cn(
+        'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+        shown ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+      )}
+    >
+      <span className="min-h-0 overflow-hidden">
+        <span className="flex flex-wrap gap-1 pt-2">
           {option.values.map(({ id, name }) => (
             <Badge
               key={id}
               variant="outline"
-              className={cn(
-                'transition-colors',
-                picked && 'border-primary bg-primary/20 text-foreground',
-              )}
+              className="border-primary bg-primary/20 text-foreground"
             >
               {name}
             </Badge>
           ))}
         </span>
       </span>
-    </label>
+    </span>
   );
 }
