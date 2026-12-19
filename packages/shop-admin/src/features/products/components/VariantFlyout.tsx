@@ -30,7 +30,7 @@ interface VariantFlyoutProps {
   options: DraftOption[];
   /** What's changed is changed for all of them. */
   selected: DraftVariant[];
-  /** The product's address, for the suggested SKU. */
+  /** The product's slug, for the suggested SKU. */
   slug: string;
   /** Not for all variants there are, as a product needs one. */
   removable: boolean;

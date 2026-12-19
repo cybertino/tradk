@@ -26,7 +26,7 @@ interface VariantRowsProps {
   /** It has values. */
   option: DraftOption;
   variants: DraftVariant[];
-  /** The product's address, for the suggested SKUs. */
+  /** The product's slug, for the suggested SKUs. */
   slug: string;
   /** The ids of the selected variants. */
   selected: string[];

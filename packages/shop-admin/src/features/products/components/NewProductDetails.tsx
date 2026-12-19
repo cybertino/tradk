@@ -15,13 +15,13 @@ interface NewProductDetailsProps {
   onActiveChange(active: boolean): void;
   /** The only variant of a product without options. Others aren't shown here. */
   variant: DraftVariant | undefined;
-  /** The product's address, for the suggested SKU. */
+  /** The product's slug, for the suggested SKU. */
   slug: string;
   errors: Record<string, string | undefined>;
   onVariantChange(changes: Changes): void;
 }
 
-/** In the side panel: what a new product has besides its name and address. */
+/** In the side panel: what a new product has besides its name and slug. */
 export function NewProductDetails({
   active,
   onActiveChange,

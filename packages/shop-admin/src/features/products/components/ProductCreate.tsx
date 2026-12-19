@@ -81,7 +81,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
 
     if (error) {
       fail(error, {
-        slug: 'Another product has this address.',
+        slug: 'Another product has this slug.',
         sku: 'Another variant has this SKU.',
       });
 
@@ -114,7 +114,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
           onChange={(value) => change({ name: value })}
         />
         <TextInput
-          label="Address"
+          label="Slug"
           value={slug}
           error={errors.fields.slug}
           onChange={(value) => change({ slug: value })}

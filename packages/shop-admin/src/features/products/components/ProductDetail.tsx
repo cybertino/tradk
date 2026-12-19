@@ -69,7 +69,7 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
     const [, error] = await run({ params: { id: product.id }, body: changes });
 
     if (error) {
-      fail(error, { slug: 'Another product has this address.' });
+      fail(error, { slug: 'Another product has this slug.' });
     } else {
       reset();
     }
@@ -91,7 +91,7 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
         onChange={(name) => change({ name })}
       />
       <TextInput
-        label="Address"
+        label="Slug"
         value={values.slug}
         error={errors.fields.slug}
         onChange={(slug) => change({ slug })}

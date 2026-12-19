@@ -114,7 +114,7 @@ it('creates a product with a shared option, and goes to it', async () => {
   press('Create');
 
   expect(await screen.findByRole('heading', { name: 'Café Mug' })).toBeTruthy();
-  expect((screen.getByLabelText('Address') as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText('Slug') as HTMLInputElement).value).toBe(
     'cafe-mug',
   );
   expect(rows()).toEqual(['Red', 'Blue']);
@@ -359,14 +359,14 @@ it('creates a product with options of its own', async () => {
 it('changes a product', async () => {
   open(`/products/${shirtId}`);
   await screen.findByRole('heading', { name: 'Shirt' });
-  type('Address', 'cafe-mug');
+  type('Slug', 'cafe-mug');
   press('Save');
 
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Another product has this address.',
+    'Another product has this slug.',
   );
 
-  type('Address', 'shirt');
+  type('Slug', 'shirt');
   type('Name', 'T-shirt');
   press('Save');
 

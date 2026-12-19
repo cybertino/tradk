@@ -264,7 +264,7 @@ function valuesOf(options: DraftOption[], valueIds: ValueIds): DraftValue[] {
   );
 }
 
-/** What was typed, or else from the product's address and the values: `T-SHIRT-RED-M`. */
+/** What was typed, or else from the product's slug and the values: `T-SHIRT-RED-M`. */
 export function skuOf(
   { sku, valueIds }: DraftVariant,
   options: DraftOption[],
