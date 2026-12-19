@@ -173,7 +173,8 @@ it('changes the variants of one option in a list, until there is another option'
   press('Back');
   addOwnOption('Size', 'S, M, L');
 
-  press('Create the other 2');
+  press('Create M');
+  press('Create L');
   type('Price of M', '10');
   press('Remove variant S');
 

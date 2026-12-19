@@ -25,8 +25,8 @@ export interface VariantMatrixProps {
   /** The ids of the selected variants. */
   selected: string[];
   onSelect(ids: string[]): void;
-  /** Asks for a variant with each of these values. */
-  onCreate(places: ValueIds[]): void;
+  /** Asks for a variant with these values. */
+  onCreate(place: ValueIds): void;
 }
 
 /**
@@ -49,9 +49,6 @@ export function VariantMatrix({
   const rowOptions = options.filter((option) => option !== columnOption);
   const { rows, hasMore, addRow } = useVariantRows(rowOptions, variants);
   const columns = combinationsOf([columnOption]);
-  const missing = rows
-    .flatMap((row) => columns.map((column) => ({ ...row, ...column })))
-    .filter((place) => !variantAt(variants, place));
 
   function selectAll(some: ValueIds): void {
     onSelect(
@@ -73,12 +70,6 @@ export function VariantMatrix({
 
       {hasMore && !adding && (
         <Button onPress={() => setAdding(true)}>Add rows</Button>
-      )}
-
-      {missing.length > 0 && (
-        <Button onPress={() => onCreate(missing)}>
-          {`Create the other ${missing.length}`}
-        </Button>
       )}
     </>
   );
@@ -141,7 +132,7 @@ export function VariantMatrix({
                         onSelect={(id, event) =>
                           onSelect(selectedAfter(event, id, selected))
                         }
-                        onCreate={() => onCreate([place])}
+                        onCreate={() => onCreate(place)}
                       />
                     </td>
                   );

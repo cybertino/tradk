@@ -140,7 +140,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
           variants={draft.variants}
           selected={selectedIds}
           onSelect={edit.select}
-          onCreate={(places) => edit.select(edit.create(places))}
+          onCreate={(place) => edit.select([edit.create(place)])}
         />
       )}
 
@@ -191,13 +191,13 @@ function useDraft() {
     setEditing(next.length > 0);
   }
 
-  /** Returns the ids of the new variants. */
-  function create(places: ValueIds[]): string[] {
-    const next = withVariantsAt(draft, places);
+  /** Returns the id of the new variant. */
+  function create(place: ValueIds): string {
+    const next = withVariantsAt(draft, [place]);
 
     setDraft(next);
 
-    return next.variants.slice(draft.variants.length).map(({ id }) => id);
+    return next.variants.at(-1)!.id;
   }
 
   return {

@@ -29,7 +29,7 @@ interface VariantRowsProps {
   /** The ids of the selected variants. */
   selected: string[];
   onSelect(ids: string[]): void;
-  onCreate(places: ValueIds[]): void;
+  onCreate(place: ValueIds): void;
   onChange(id: string, changes: Changes): void;
   onRemove(id: string): void;
 }
@@ -47,26 +47,15 @@ export function VariantRows({
 }: VariantRowsProps) {
   const [adding, setAdding] = useState(false);
   const { rows, hasMore } = useVariantRows([option], variants);
-  const missing = rows.filter((row) => !variantAt(variants, row));
 
   function add(row: ValueIds): void {
     if (!variantAt(variants, row)) {
-      onCreate([row]);
+      onCreate(row);
     }
   }
 
-  const actions = (
-    <>
-      {hasMore && !adding && (
-        <Button onPress={() => setAdding(true)}>Add rows</Button>
-      )}
-
-      {missing.length > 1 && (
-        <Button onPress={() => onCreate(missing)}>
-          {`Create the other ${missing.length}`}
-        </Button>
-      )}
-    </>
+  const actions = hasMore && !adding && (
+    <Button onPress={() => setAdding(true)}>Add rows</Button>
   );
 
   return (
@@ -122,7 +111,7 @@ export function VariantRows({
                 <EmptyRow
                   key={title}
                   title={title}
-                  onCreate={() => onCreate([row])}
+                  onCreate={() => onCreate(row)}
                 />
               );
             })}
