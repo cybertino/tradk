@@ -230,7 +230,7 @@ function Group({ title, children }: SidePanelGroupProps) {
     <section aria-labelledby={titleId} className="min-w-0 space-y-2">
       <h3
         id={titleId}
-        className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase"
+        className="px-1 text-[0.625rem] font-medium tracking-wider text-muted-foreground uppercase"
       >
         {title}
       </h3>
