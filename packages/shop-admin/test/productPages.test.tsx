@@ -73,10 +73,10 @@ const typeInView = (view: string, label: string, value: string) =>
   );
 
 function addOwnOption(name: string, values: string): void {
-  press('Add product option');
-  typeInView('New product option', 'Name', name);
-  typeInView('New product option', 'Value 1', values);
-  press('Save');
+  press('Add custom option');
+  typeInView('New custom option', 'Name', name);
+  typeInView('New custom option', 'Value 1', values);
+  press('Confirm');
 }
 
 const valueOf = (label: string) =>
@@ -156,8 +156,8 @@ it('changes the variants of one option in a list, until there is another option'
   await screen.findByLabelText('Name');
   type('Name', 'Cap');
   type('Price', '9');
-  press('Add product option');
-  press('Save');
+  press('Add custom option');
+  press('Confirm');
 
   expect(screen.getByRole('alert').textContent).toMatch('It needs a name');
 
@@ -200,7 +200,7 @@ it('creates a product with options of its own', async () => {
   press(/^Customize/);
   press('Add value');
   typeInView('Customize', 'Value 3', 'Gold');
-  press('Save');
+  press('Confirm');
 
   addOwnOption('Size', '16, 17');
 

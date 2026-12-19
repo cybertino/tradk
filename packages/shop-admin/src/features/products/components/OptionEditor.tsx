@@ -28,14 +28,14 @@ interface OptionEditorProps extends Pick<
   start(): DraftOption;
   /** All that the product has. */
   options: DraftOption[];
-  onSave(option: DraftOption): void;
+  onConfirm(option: DraftOption): void;
 }
 
-/** A row or button that opens an option to be changed. Nothing is changed until it's saved, and going back forgets it. */
+/** A row or button that opens an option to be changed. Nothing is changed until it's confirmed, and going back forgets it. */
 export function OptionEditor({
   start,
   options,
-  onSave,
+  onConfirm,
   ...trigger
 }: OptionEditorProps) {
   const [open, setOpen] = useState(false);
@@ -52,14 +52,14 @@ export function OptionEditor({
     setOpen(next);
   }
 
-  function save(): void {
+  function confirm(): void {
     if (problem) {
       setTried(true);
       return;
     }
 
     setOpen(false);
-    onSave(tidied(option));
+    onConfirm(tidied(option));
   }
 
   return (
@@ -68,8 +68,8 @@ export function OptionEditor({
       open={open}
       onOpenChange={handleOpenChange}
       footer={
-        <Button intent="primary" onPress={save}>
-          Save
+        <Button intent="primary" onPress={confirm}>
+          Confirm
         </Button>
       }
     >

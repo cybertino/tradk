@@ -62,7 +62,7 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
         </SidePanelActions>
       </SidePanelGroup>
 
-      <SidePanelGroup title="Product-specific options">
+      <SidePanelGroup title="Custom options">
         {own.map((option) => (
           <OptionEditor
             key={option.id}
@@ -70,22 +70,22 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
             aside={removeButton(option)}
             start={() => option}
             options={options}
-            onSave={replace}
+            onConfirm={replace}
           />
         ))}
 
         <SidePanelActions>
           <OptionEditor
-            title="New product option"
+            title="New custom option"
             button={
               <>
                 <PlusIcon />
-                Add product option
+                Add custom option
               </>
             }
             start={() => ({ ...newOption(), values: [newValue()] })}
             options={options}
-            onSave={add}
+            onConfirm={add}
           />
         </SidePanelActions>
       </SidePanelGroup>

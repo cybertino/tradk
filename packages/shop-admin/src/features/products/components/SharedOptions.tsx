@@ -42,7 +42,7 @@ export function SharedOption({
           summary="A copy for this product only"
           start={() => ownCopy(option)}
           options={options}
-          onSave={onCustomize}
+          onConfirm={onCustomize}
         />
       </SidePanelGroup>
     </SidePanelSubView>
