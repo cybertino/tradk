@@ -1,5 +1,4 @@
 import {
-  Button,
   MoneyInput,
   PageTitle,
   TextInput,
@@ -27,8 +26,10 @@ import {
   withVariantsAt,
 } from '../utils/productDraft.js';
 import { slugOf } from '../utils/slugOf.js';
-import { OPTIONS_VIEW, OptionsView } from './OptionsView.js';
+import { OptionsView } from './OptionsView.js';
+import { StockInput } from './StockInput.js';
 import { VariantMatrix } from './VariantMatrix.js';
+import { VariantRows } from './VariantRows.js';
 import { VARIANT_VIEW, VariantView } from './VariantView.js';
 
 interface NewProductFields {
@@ -53,6 +54,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
   const slug = changes.slug ?? slugOf(name);
 
   const { draft, selected, ...edit } = useDraft();
+  const selectedIds = selected.map(({ id }) => id);
   const options = optionsWithValues(draft.options);
   const differ = options.length > 0;
   const complete = name !== '' && slug !== '' && isComplete(draft, slug);
@@ -103,19 +105,30 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         )}
       </PageForm>
 
-      <Section title="Variants">
-        {differ ? (
-          <VariantMatrix
-            options={options}
-            variants={draft.variants}
-            selected={selected.map(({ id }) => id)}
-            onSelect={edit.select}
-            onCreate={edit.create}
-          />
-        ) : (
-          <NoOptions />
-        )}
-      </Section>
+      {differ && (
+        <Section title="Variants">
+          {options.length === 1 ? (
+            <VariantRows
+              option={options[0]!}
+              variants={draft.variants}
+              slug={slug}
+              selected={selectedIds}
+              onSelect={edit.select}
+              onCreate={edit.create}
+              onChange={(id, values) => edit.change([id], values)}
+              onRemove={(id) => edit.remove([id])}
+            />
+          ) : (
+            <VariantMatrix
+              options={options}
+              variants={draft.variants}
+              selected={selectedIds}
+              onSelect={edit.select}
+              onCreate={(places) => edit.select(edit.create(places))}
+            />
+          )}
+        </Section>
+      )}
 
       <OptionsView
         shared={shared}
@@ -129,13 +142,8 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
           selected={selected}
           slug={slug}
           removable={selected.length < draft.variants.length}
-          onChange={(values) =>
-            edit.change(
-              selected.map(({ id }) => id),
-              values,
-            )
-          }
-          onRemove={edit.removeSelected}
+          onChange={(values) => edit.change(selectedIds, values)}
+          onRemove={() => edit.remove(selectedIds)}
         />
       )}
     </>
@@ -157,11 +165,13 @@ function useDraft() {
     }
   }
 
-  function create(places: ValueIds[]): void {
+  /** Returns the ids of the new variants. */
+  function create(places: ValueIds[]): string[] {
     const next = withVariantsAt(draft, places);
 
     setDraft(next);
-    select(next.variants.slice(draft.variants.length).map(({ id }) => id));
+
+    return next.variants.slice(draft.variants.length).map(({ id }) => id);
   }
 
   return {
@@ -178,10 +188,10 @@ function useDraft() {
           changed.includes(variant.id) ? { ...variant, ...values } : variant,
         ),
       }),
-    removeSelected: () =>
+    remove: (removed: string[]) =>
       setDraft({
         ...draft,
-        variants: draft.variants.filter(({ id }) => !ids.includes(id)),
+        variants: draft.variants.filter(({ id }) => !removed.includes(id)),
       }),
   };
 }
@@ -209,20 +219,12 @@ function OnlyVariant({ variant, slug, errors, onChange }: OnlyVariantProps) {
         error={errors.price}
         onChange={(price) => onChange({ price })}
       />
+      <StockInput
+        label="Stock (empty: not tracked)"
+        value={variant.stock}
+        error={errors.stock}
+        onChange={(stock) => onChange({ stock })}
+      />
     </>
-  );
-}
-
-function NoOptions() {
-  const { open } = useSidePanel();
-
-  return (
-    <div className="space-y-3 text-sm text-muted-foreground">
-      <p>
-        Without options, the product has one variant. Add options if it comes in
-        several, e.g. in sizes.
-      </p>
-      <Button onPress={() => open(OPTIONS_VIEW)}>Choose options</Button>
-    </div>
   );
 }

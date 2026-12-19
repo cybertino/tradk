@@ -3,6 +3,7 @@ import { cn } from '@tradk/admin-react/primitives';
 import { PlusIcon } from 'lucide-react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 
+import { useVariantRows } from '../hooks/useVariantRows.js';
 import {
   combinationsOf,
   type DraftOption,
@@ -12,15 +13,12 @@ import {
   type ValueIds,
   variantAt,
 } from '../utils/productDraft.js';
-
-/** Up to this many, all rows are there. With more, only those with variants and those that were added. */
-const MAX_EMPTY_ROWS = 12;
-
-const CELL =
-  'flex h-13 w-full cursor-pointer flex-col items-center justify-center px-2 outline-none hover:bg-foreground/8 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset';
+import { selectedAfter } from '../utils/selection.js';
+import { AddRow } from './AddRow.js';
+import { CELL, HeadButton } from './HeadButton.js';
 
 export interface VariantMatrixProps {
-  /** Each has values. At least one. */
+  /** Each has values. At least two. */
   options: DraftOption[];
   variants: DraftVariant[];
   /** The ids of the selected variants. */
@@ -33,7 +31,7 @@ export interface VariantMatrixProps {
 /**
  * A new product's variants: a column for each value of one option, and a row
  * for each combination of the others. Where there's no variant, it can be
- * created. With one option, its values are the rows.
+ * created. A product with one option has a `VariantRows` instead.
  */
 export function VariantMatrix({
   options,
@@ -43,18 +41,12 @@ export function VariantMatrix({
   onCreate,
 }: VariantMatrixProps) {
   const [columnId, setColumnId] = useState<string>();
-  const [added, setAdded] = useState<ValueIds[]>([]);
 
   const columnOption =
-    options.length > 1
-      ? (options.find(({ id }) => id === columnId) ?? options.at(-1))
-      : undefined;
+    options.find(({ id }) => id === columnId) ?? options.at(-1)!;
   const rowOptions = options.filter((option) => option !== columnOption);
-  const all = combinationsOf(rowOptions);
-  const isUsed = (row: ValueIds) =>
-    variantAt(variants, row) || added.some((other) => isSame(row, other));
-  const rows = all.length <= MAX_EMPTY_ROWS ? all : all.filter(isUsed);
-  const columns = columnOption ? combinationsOf([columnOption]) : [{}];
+  const { rows, hasMore, addRow } = useVariantRows(rowOptions, variants);
+  const columns = combinationsOf([columnOption]);
   const missing = rows
     .flatMap((row) => columns.map((column) => ({ ...row, ...column })))
     .filter((place) => !variantAt(variants, place));
@@ -64,18 +56,6 @@ export function VariantMatrix({
       variants
         .filter(({ valueIds }) => hasValues(valueIds, some))
         .map(({ id }) => id),
-    );
-  }
-
-  function select(id: string, event: MouseEvent): void {
-    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
-      return onSelect([id]);
-    }
-
-    onSelect(
-      selected.includes(id)
-        ? selected.filter((other) => other !== id)
-        : [...selected, id],
     );
   }
 
@@ -97,16 +77,10 @@ export function VariantMatrix({
 
               {columns.map((column, i) => (
                 <th key={i} scope="col">
-                  {columnOption ? (
-                    <HeadButton
-                      name={titleOf(options, column)}
-                      onPress={() => selectAll(column)}
-                    />
-                  ) : (
-                    <span className="flex h-9 items-center justify-center text-xs text-muted-foreground">
-                      Variant
-                    </span>
-                  )}
+                  <HeadButton
+                    name={titleOf(options, column)}
+                    onPress={() => selectAll(column)}
+                  />
                 </th>
               ))}
             </tr>
@@ -131,7 +105,9 @@ export function VariantMatrix({
                         title={titleOf(options, place)}
                         variant={variantAt(variants, place)}
                         selected={selected}
-                        onSelect={select}
+                        onSelect={(id, event) =>
+                          onSelect(selectedAfter(event, id, selected))
+                        }
                         onCreate={() => onCreate([place])}
                       />
                     </td>
@@ -150,54 +126,27 @@ export function VariantMatrix({
           </Button>
         )}
 
-        {options.length > 1 && (
-          <div className="w-40">
-            <Select
-              label="Columns"
-              value={columnOption!.id}
-              options={options.map(({ id, name }) => ({
-                value: id,
-                label: name,
-              }))}
-              onChange={setColumnId}
-            />
-          </div>
-        )}
+        <div className="w-40">
+          <Select
+            label="Columns"
+            value={columnOption.id}
+            options={options.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            }))}
+            onChange={setColumnId}
+          />
+        </div>
       </div>
 
-      {rows.length < all.length && (
+      {hasMore && (
         <AddRow
           key={rowOptions.map(({ id }) => id).join()}
           options={rowOptions}
-          onAdd={(row) => setAdded([...added, row])}
+          onAdd={addRow}
         />
       )}
     </div>
-  );
-}
-
-function isSame(a: ValueIds, b: ValueIds): boolean {
-  return hasValues(a, b) && hasValues(b, a);
-}
-
-function HeadButton({
-  name,
-  className,
-  onPress,
-}: {
-  name: string;
-  className?: string;
-  onPress(): void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={`Select ${name}`}
-      className={cn(CELL, 'h-9 font-medium', className)}
-      onClick={onPress}
-    >
-      {name}
-    </button>
   );
 }
 
@@ -284,44 +233,5 @@ function PriceOf({ variant: { price } }: { variant: DraftVariant }): ReactNode {
     <span className="text-destructive">No price</span>
   ) : (
     <span className="font-medium tabular-nums">{formatMoney(price)}</span>
-  );
-}
-
-/** For a row that isn't there, as most combinations aren't sold. */
-function AddRow({
-  options,
-  onAdd,
-}: {
-  options: DraftOption[];
-  onAdd(row: ValueIds): void;
-}) {
-  const [chosen, setChosen] = useState<ValueIds>({});
-  const row = Object.fromEntries(
-    options.map(({ id, values }) => [
-      id,
-      values.find((value) => value.id === chosen[id])?.id ?? values[0]!.id,
-    ]),
-  );
-
-  return (
-    <fieldset className="flex flex-wrap items-end gap-3">
-      <legend className="mb-2 text-sm font-medium">Another row</legend>
-
-      {options.map(({ id, name, values }) => (
-        <div key={id} className="w-32">
-          <Select
-            label={name}
-            value={row[id]!}
-            options={values.map((value) => ({
-              value: value.id,
-              label: value.name,
-            }))}
-            onChange={(valueId) => setChosen({ ...chosen, [id]: valueId })}
-          />
-        </div>
-      ))}
-
-      <Button onPress={() => onAdd(row)}>Add row</Button>
-    </fieldset>
   );
 }

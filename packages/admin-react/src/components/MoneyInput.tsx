@@ -7,6 +7,8 @@ import { Field } from './Field.js';
 
 export interface MoneyInputProps {
   label: string;
+  /** Only for screen readers, e.g. in a table whose column says it. */
+  labelHidden?: boolean;
   /** In the currency's smallest unit, e.g. cents. */
   value: number | null;
   onChange(value: number | null): void;
@@ -15,6 +17,7 @@ export interface MoneyInputProps {
 
 export function DefaultMoneyInput({
   label,
+  labelHidden,
   value,
   onChange,
   error,
@@ -32,7 +35,7 @@ export function DefaultMoneyInput({
   }
 
   return (
-    <Field label={label} error={error}>
+    <Field label={label} labelHidden={labelHidden} error={error}>
       {(attributes) => (
         <Input
           inputMode="decimal"

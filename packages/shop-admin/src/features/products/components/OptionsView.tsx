@@ -24,9 +24,6 @@ import {
   withValues,
 } from '../utils/productDraft.js';
 
-/** The view's title, to open it. */
-export const OPTIONS_VIEW = 'Options';
-
 interface OptionsViewProps {
   /** Those that any product can have. */
   shared: BaseProductOption[];
@@ -42,7 +39,7 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
     onChange(options.filter(({ id }) => id !== option.id));
 
   return (
-    <SidePanelView title={OPTIONS_VIEW} icon={<ListTreeIcon />}>
+    <SidePanelView title="Options" icon={<ListTreeIcon />}>
       {options.map((option) => {
         const props = {
           option,

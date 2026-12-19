@@ -7,6 +7,8 @@ import { Field } from './Field.js';
 
 export interface TextInputProps {
   label: string;
+  /** Only for screen readers, e.g. in a table whose column says it. */
+  labelHidden?: boolean;
   value: string;
   onChange(value: string): void;
   type?: 'text' | 'email' | 'tel' | 'number' | 'search';
@@ -17,6 +19,7 @@ export interface TextInputProps {
 
 export function DefaultTextInput({
   label,
+  labelHidden,
   value,
   onChange,
   type = 'text',
@@ -27,7 +30,7 @@ export function DefaultTextInput({
     onChange(event.target.value);
 
   return (
-    <Field label={label} error={error}>
+    <Field label={label} labelHidden={labelHidden} error={error}>
       {(attributes) =>
         multiline ? (
           <Textarea rows={4} value={value} onChange={change} {...attributes} />

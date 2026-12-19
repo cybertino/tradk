@@ -67,6 +67,9 @@ function addValues(option: string, values: string): void {
   fireEvent.keyDown(input, { key: 'Enter' });
 }
 
+const valueOf = (label: string) =>
+  (screen.getByLabelText(label) as HTMLInputElement).value;
+
 const isDisabled = (name: string) =>
   (screen.getByRole('button', { name }) as HTMLButtonElement).disabled;
 
@@ -83,15 +86,16 @@ it('creates a product with a shared option, and goes to it', async () => {
   );
 
   // The variant there was is the first one
+  expect(valueOf('Price of Red')).toBe('12.50');
   press('Create Blue');
-  type('SKU', 'SH-RED');
+  type('SKU of Blue', 'SH-RED');
   press('Create');
 
   expect((await screen.findByRole('alert')).textContent).toBe(
     'Another variant has this SKU.',
   );
 
-  type('SKU', 'MUG');
+  type('SKU of Blue', 'MUG');
   press('Create');
 
   expect(await screen.findByRole('heading', { name: 'Café Mug' })).toBeTruthy();
@@ -100,6 +104,53 @@ it('creates a product with a shared option, and goes to it', async () => {
   );
   expect(rows()).toEqual(['Red', 'Blue']);
   expect(screen.getByText(/^CAFE-MUG-RED/)).toBeTruthy();
+});
+
+it('creates a product without options', async () => {
+  open('/products/new');
+  await screen.findByLabelText('Name');
+
+  expect(screen.queryByRole('heading', { name: 'Variants' })).toBeNull();
+
+  type('Name', 'Poster');
+  type('Price', '5');
+  type('Stock (empty: not tracked)', '3');
+  press('Create');
+
+  expect(await screen.findByRole('heading', { name: 'Poster' })).toBeTruthy();
+  expect(rows()).toEqual(['Poster']);
+  expect(screen.getByText('POSTER · 3 in stock')).toBeTruthy();
+});
+
+it('changes the variants of one option in a list, until there is another option', async () => {
+  open('/products/new');
+  await screen.findByLabelText('Name');
+  type('Name', 'Cap');
+  type('Price', '9');
+  press('New option');
+  type('Option name', 'Size');
+  addValues('Size', 'S, M, L');
+
+  press('Create the other 2');
+  type('Price of M', '10');
+  press('Remove variant S');
+
+  expect(screen.getByRole('button', { name: 'Create S' })).toBeTruthy();
+
+  press('Select Size');
+  type('Stock (empty: not tracked)', '4');
+
+  expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['4', '4']);
+
+  press('New option');
+  type(screen.getAllByLabelText('Option name')[1]!, 'Fit');
+  addValues('Fit', 'Slim, Regular');
+
+  expect(screen.queryByLabelText('Price of M')).toBeNull();
+
+  press('M / Slim');
+
+  expect([valueOf('Price'), valueOf('SKU')]).toEqual(['10.00', 'CAP-M-SLIM']);
 });
 
 it('creates a product with options of its own', async () => {

@@ -13,6 +13,7 @@ import {
   skuOf,
   titleOf,
 } from '../utils/productDraft.js';
+import { StockInput } from './StockInput.js';
 
 /** The view's title, to open it. */
 export const VARIANT_VIEW = 'Variant';
@@ -83,13 +84,10 @@ function SharedFields({
         value={samePrice ? price : null}
         onChange={(value) => onChange({ price: value })}
       />
-      <TextInput
+      <StockInput
         label={sameStock ? 'Stock (empty: not tracked)' : 'Stock (they differ)'}
-        type="number"
-        value={sameStock ? String(stock ?? '') : ''}
-        onChange={(value) =>
-          onChange({ stock: value === '' ? null : Number(value) })
-        }
+        value={sameStock ? stock : null}
+        onChange={(value) => onChange({ stock: value })}
       />
     </>
   );

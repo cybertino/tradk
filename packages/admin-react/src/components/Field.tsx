@@ -11,18 +11,21 @@ interface InputAttributes {
 
 interface FieldProps {
   label: string;
+  labelHidden?: boolean;
   error: string | undefined;
   children(attributes: InputAttributes): ReactNode;
 }
 
 /** A label, an input and its error, which isn't part of the label. */
-export function Field({ label, error, children }: FieldProps) {
+export function Field({ label, labelHidden, error, children }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
     <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={labelHidden ? 'sr-only' : undefined}>
+        {label}
+      </Label>
       {children({
         id,
         'aria-invalid': error !== undefined,
