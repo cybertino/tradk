@@ -1,4 +1,4 @@
-import { Button, formatMoney, Select } from '@tradk/admin-react';
+import { Button, formatMoney } from '@tradk/admin-react';
 import { cn } from '@tradk/admin-react/primitives';
 import { PlusIcon } from 'lucide-react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
@@ -16,6 +16,7 @@ import {
 } from '../utils/productDraft.js';
 import { selectedAfter } from '../utils/selection.js';
 import { AddRow } from './AddRow.js';
+import { ColumnsPicker } from './ColumnsPicker.js';
 import { CELL, HeadButton } from './HeadButton.js';
 
 export interface VariantMatrixProps {
@@ -42,6 +43,7 @@ export function VariantMatrix({
   onCreate,
 }: VariantMatrixProps) {
   const [columnId, setColumnId] = useState<string>();
+  const [choosingColumns, setChoosingColumns] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const columnOption =
@@ -50,8 +52,19 @@ export function VariantMatrix({
   const { rows, hasMore, addRow } = useVariantRows(rowOptions, variants);
   const columns = combinationsOf([columnOption]);
 
+  // Both open the variant's flyout, where the columns' one would be
+  function select(ids: string[]): void {
+    setChoosingColumns(false);
+    onSelect(ids);
+  }
+
+  function create(place: ValueIds): void {
+    setChoosingColumns(false);
+    onCreate(place);
+  }
+
   function selectAll(some: ValueIds): void {
-    onSelect(
+    select(
       variants
         .filter(({ valueIds }) => hasValues(valueIds, some))
         .map(({ id }) => id),
@@ -60,17 +73,17 @@ export function VariantMatrix({
 
   const actions = (
     <>
-      <Select
-        label="Columns"
-        inline
-        value={columnOption.id}
-        options={options.map(({ id, name }) => ({ value: id, label: name }))}
-        onChange={setColumnId}
-      />
-
       {hasMore && !adding && (
         <Button onPress={() => setAdding(true)}>Add rows</Button>
       )}
+
+      <ColumnsPicker
+        options={options}
+        value={columnOption.id}
+        onChange={setColumnId}
+        open={choosingColumns}
+        onOpenChange={setChoosingColumns}
+      />
     </>
   );
 
@@ -130,9 +143,9 @@ export function VariantMatrix({
                         variant={variantAt(variants, place)}
                         selected={selected}
                         onSelect={(id, event) =>
-                          onSelect(selectedAfter(event, id, selected))
+                          select(selectedAfter(event, id, selected))
                         }
-                        onCreate={() => onCreate(place)}
+                        onCreate={() => create(place)}
                       />
                     </td>
                   );

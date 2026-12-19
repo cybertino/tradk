@@ -193,6 +193,23 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect(screen.queryByLabelText('Price of M')).toBeNull();
 
+  // The last option's values are the columns, until another is chosen
+  expect(screen.getByRole('columnheader', { name: 'Size' })).toBeTruthy();
+  press('Columns');
+
+  const isChosen = (name: string) =>
+    screen.getByRole('radio', { name }).getAttribute('aria-checked');
+
+  expect([isChosen('Size'), isChosen('Fit')]).toEqual(['false', 'true']);
+
+  fireEvent.click(screen.getByRole('radio', { name: 'Size' }));
+
+  expect(screen.getByRole('columnheader', { name: 'Size' })).toBeTruthy();
+  press('Confirm');
+
+  expect(screen.queryByRole('columnheader', { name: 'Size' })).toBeNull();
+  expect(screen.getByRole('columnheader', { name: 'Fit' })).toBeTruthy();
+
   press('M / Slim');
 
   expect([valueOf('Price'), valueOf('SKU')]).toEqual(['10.00', 'CAP-M-SLIM']);

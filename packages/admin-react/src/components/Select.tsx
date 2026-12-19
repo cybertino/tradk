@@ -9,8 +9,6 @@ export interface SelectProps {
   options: { value: string; label: string }[];
   onChange(value: string): void;
   error?: string;
-  /** With the label before it, e.g. among a section's actions. */
-  inline?: boolean;
 }
 
 export function DefaultSelect({
@@ -19,10 +17,9 @@ export function DefaultSelect({
   options,
   onChange,
   error,
-  inline,
 }: SelectProps) {
   return (
-    <Field label={label} inline={inline} error={error}>
+    <Field label={label} error={error}>
       {(attributes) => (
         <NativeSelect
           value={value}

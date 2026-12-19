@@ -38,6 +38,7 @@ export {
 } from './primitives/Item.js';
 export { Label } from './primitives/Label.js';
 export { NativeSelect } from './primitives/NativeSelect.js';
+export { RadioGroup, RadioGroupItem } from './primitives/RadioGroup.js';
 export {
   Sheet,
   SheetContent,
