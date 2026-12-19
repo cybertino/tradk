@@ -1,14 +1,21 @@
-import { type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
-import { SORT_ORDER_STEP } from '../../../shared/utils/sortOrder.js';
-import { ProductOptions, Products } from '../tables/index.js';
+import { shopError } from '../../../shared/utils/shopError.js';
+import {
+  addProductOptions,
+  type NewProductOption,
+  type ProductOption,
+} from '../internal/addProductOptions.js';
+import { Products } from '../tables/index.js';
 import {
   createProductVariant,
   type NewProductVariant,
 } from './createProductVariant.js';
 
-type Variant = Omit<NewProductVariant, 'productId'>;
+type Variant = Omit<NewProductVariant, 'productId' | 'optionValueIds'> & {
+  /** A value for each of the product's options, by their codes: `{ color: 'red', size: 'm' }`. */
+  options?: Record<string, string>;
+};
 
 export interface NewProduct {
   name: string;
@@ -16,16 +23,16 @@ export interface NewProduct {
   slug: string;
   description?: string | null;
   active?: boolean;
-  /** The facets that tell its variants apart, in the order to show them. */
-  optionFacetIds?: string[];
+  /** What its variants differ by, in the order to show: shared options, and new ones that only it has. */
+  options?: NewProductOption[];
   /** At least one: variants are what's sold. Without options, exactly one. */
   variants: [Variant, ...Variant[]];
 }
 
-/** Creates a product with its variants, which are sorted as given. */
+/** Creates a product with its own options and its variants, which are sorted as given. */
 export const createProduct = defineAction(
   async ({ db }, params: NewProduct) => {
-    const { optionFacetIds = [], variants, ...columns } = params;
+    const { options = [], variants, ...columns } = params;
 
     if (variants.length === 0) {
       throw new Error(`Product "${params.slug}" needs at least one variant.`);
@@ -37,32 +44,38 @@ export const createProduct = defineAction(
       .returning((t) => ({ id: t.id }));
 
     const { id } = product!;
-
-    await addOptions(db, id, optionFacetIds);
+    const productOptions = await addProductOptions({ productId: id, options });
 
     // One by one, as each is placed after the one before
-    for (const variant of variants) {
-      await createProductVariant({ ...variant, productId: id });
+    for (const { options: chosen = {}, ...variant } of variants) {
+      await createProductVariant({
+        ...variant,
+        productId: id,
+        optionValueIds: valueIdsOf(productOptions, chosen),
+      });
     }
 
     return { id };
   },
 );
 
-async function addOptions(
-  db: DbContext,
-  productId: string,
-  facetIds: string[],
-): Promise<void> {
-  if (facetIds.length === 0) {
-    return;
-  }
+/** The ids of the values with these codes. Whether each option has one is checked with the variant. */
+function valueIdsOf(
+  options: ProductOption[],
+  chosen: Record<string, string>,
+): string[] {
+  return Object.entries(chosen).map(([optionCode, valueCode]) => {
+    const value = options
+      .find(({ code }) => code === optionCode)
+      ?.values.find(({ code }) => code === valueCode);
 
-  await db.insert(ProductOptions).values(
-    facetIds.map((facetId, i) => ({
-      productId,
-      facetId,
-      sortOrder: (i + 1) * SORT_ORDER_STEP,
-    })),
-  );
+    if (!value) {
+      throw shopError(
+        'VARIANT_OPTIONS_INVALID',
+        `The product has no option "${optionCode}" with the value "${valueCode}".`,
+      );
+    }
+
+    return value.id;
+  });
 }

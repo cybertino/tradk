@@ -67,7 +67,7 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
       await actions.reorderProductVariants({ productId: id, ids });
     },
 
-    listFacets: async () => ({ facets: await actions.listFacets() }),
+    listOptions: async () => ({ options: await actions.listOptions() }),
     listOrders: ({ query }) => actions.listOrders(query),
     getOrder: ({ params: { id } }) => actions.getOrder(id),
 

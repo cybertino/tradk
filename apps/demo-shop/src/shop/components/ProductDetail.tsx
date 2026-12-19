@@ -70,8 +70,8 @@ export function ProductDetail({ slug }: { slug: string }) {
 /** Its own name, or else its options in the product's order, e.g. "Red, M". */
 function labelOf(product: Product, variant: Variant): string {
   const values = product.options.map(
-    ({ facetId }) =>
-      variant.optionValues.find((value) => value.facetId === facetId)?.name,
+    ({ optionId }) =>
+      variant.optionValues.find((value) => value.optionId === optionId)?.name,
   );
 
   return variant.name ?? (values.filter(Boolean).join(', ') || product.name);

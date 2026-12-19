@@ -14,7 +14,7 @@ import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
 import { ProductFacetValues, Products } from '../../products/tables/index.js';
 import { Facets } from './facets.table.js';
 
-/** A value of a facet, e.g. "Red". */
+/** A value of a facet, e.g. "Cotton". */
 export class FacetValues extends Table('facet_values') {
   id = uuid().primaryKey().default(randomUuid());
 

@@ -265,8 +265,8 @@ function AddVariant({
 /** "Red / M", in the order of the product's options. */
 function titleOf({ name, options }: BaseProduct, variant: BaseVariant): string {
   const values = options.map(
-    ({ facet }) =>
-      variant.optionValues.find(({ facetId }) => facetId === facet.id)?.name,
+    ({ option }) =>
+      variant.optionValues.find(({ optionId }) => optionId === option.id)?.name,
   );
 
   return variant.name ?? (values.join(' / ') || name);

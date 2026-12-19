@@ -16,10 +16,12 @@ import type {
   MigrationColumnChanges,
   MigrationConstraint,
   MigrationContext,
+  MigrationCopy,
   MigrationDefinition,
   MigrationForeignKey,
   MigrationIndex,
   MigrationTable,
+  MigrationUnique,
   CoreTable,
 } from '../migration.js';
 
@@ -50,7 +52,7 @@ export type MigrationOperation =
   | { kind: 'renameColumn'; table: MigrationTableRef; from: string; to: string }
   | { kind: 'addPrimaryKey'; table: string; primaryKey: MigrationConstraint }
   | { kind: 'dropPrimaryKey'; table: string; name: string }
-  | { kind: 'addUnique'; table: MigrationTableRef; unique: MigrationConstraint }
+  | { kind: 'addUnique'; table: MigrationTableRef; unique: MigrationUnique }
   | { kind: 'dropUnique'; table: MigrationTableRef; name: string }
   | {
       kind: 'renameConstraint';
@@ -66,7 +68,8 @@ export type MigrationOperation =
       table: MigrationTableRef;
       foreignKey: MigrationForeignKey;
     }
-  | { kind: 'dropForeignKey'; table: MigrationTableRef; name: string };
+  | { kind: 'dropForeignKey'; table: MigrationTableRef; name: string }
+  | { kind: 'copyRows'; copy: MigrationCopy };
 
 // ---------------------------------------------------------------------------
 // Recording
@@ -123,6 +126,8 @@ function recordingContext(
     addForeignKey: (table, foreignKey) =>
       columns(table).addForeignKey(foreignKey),
     dropForeignKey: (table, name) => columns(table).dropForeignKey(name),
+
+    copyRows: (copy) => add({ kind: 'copyRows', copy }),
 
     coreTable: (name) => columns({ coreTable: name }),
   };
@@ -295,9 +300,7 @@ export function compileOperation(
       return compileAddPrimaryKey(alter(operation.table), operation.primaryKey);
 
     case 'addUnique':
-      return alter(operation.table)
-        .addUniqueConstraint(operation.unique.name, operation.unique.columns)
-        .compile();
+      return compileAddUnique(alter(operation.table), operation.unique);
 
     case 'dropPrimaryKey':
     case 'dropUnique':
@@ -324,6 +327,9 @@ export function compileOperation(
         alter(operation.table),
         operation.foreignKey,
       );
+
+    case 'copyRows':
+      return compileCopyRows(context, operation.copy);
   }
 }
 
@@ -410,7 +416,11 @@ function compileCreateTable(
   }
 
   for (const unique of table.unique ?? []) {
-    builder = builder.addUniqueConstraint(unique.name, unique.columns as never);
+    builder = builder.addUniqueConstraint(
+      unique.name,
+      unique.columns as never,
+      (constraint) => uniqueModifiers(constraint, unique),
+    );
   }
 
   return builder.compile();
@@ -516,6 +526,25 @@ function compileAddPrimaryKey(
     .compile();
 }
 
+function compileAddUnique(
+  builder: AlterTableBuilder,
+  unique: MigrationUnique,
+): CompiledQuery {
+  return builder
+    .addUniqueConstraint(unique.name, unique.columns, (constraint) =>
+      uniqueModifiers(constraint, unique),
+    )
+    .compile();
+}
+
+/** `nulls not distinct`, on Kysely's constraint builder. */
+function uniqueModifiers<T extends { nullsNotDistinct(): T }>(
+  builder: T,
+  { nullsNotDistinct }: MigrationUnique,
+): T {
+  return nullsNotDistinct ? builder.nullsNotDistinct() : builder;
+}
+
 /** The index is created in its table's schema, so only its (possibly prefixed) name is given. */
 function compileCreateIndex(
   context: CompileContext,
@@ -588,4 +617,31 @@ function compileAddForeignKey(
       },
     )
     .compile();
+}
+
+// ---------------------------------------------------------------------------
+// Rows
+// ---------------------------------------------------------------------------
+
+/** `insert into ... select ...`, so the rows never leave the database. */
+function compileCopyRows(
+  context: CompileContext,
+  { from, to, columns, where }: MigrationCopy,
+): CompiledQuery {
+  const table = (name: string) => sql.table(tableRef(context, name));
+  const refs = (names: string[]) =>
+    sql.join(names.map((name) => sql.ref(name)));
+
+  const copy = sql`insert into ${table(to)} (${refs(Object.keys(columns))}) select ${refs(Object.values(columns))} from ${table(from)}`;
+
+  if (!where) {
+    return copy.compile(context.executor);
+  }
+
+  const operator = sql.raw(where.not ? 'not in' : 'in');
+  const values = sql`select ${sql.ref(where.in.column)} from ${table(where.in.table)}`;
+
+  return sql`${copy} where ${sql.ref(where.column)} ${operator} (${values})`.compile(
+    context.executor,
+  );
 }

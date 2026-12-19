@@ -10,6 +10,8 @@ import shop, {
   Categories,
   Facets,
   FacetValues,
+  Options,
+  OptionValues,
   ProductCategories,
   ProductImages,
   Products,
@@ -83,24 +85,53 @@ async function createMug() {
   );
 }
 
+/** A shared option with a value for each name. */
+async function createOption(...values: string[]) {
+  const code = unique('option');
+  const { id } = await run((actions) =>
+    actions.createOption({
+      code,
+      name: 'Option',
+      values: values.map((name) => ({ code: name, name })),
+    }),
+  );
+
+  return { id, code, values: ids((await readOption(id))!.values) };
+}
+
+async function readOption(id: string) {
+  return testDb.db
+    .query(Options)
+    .where((o) => eq(o.id, id))
+    .with({ values: true })
+    .first();
+}
+
 /** A product with one option, and a variant for each of its values. */
 async function createShirt(...sizes: string[]) {
-  const facet = await createFacet(...sizes, 'Unused');
+  const option = await createOption(...sizes, 'Unused');
 
+  return { option, ...(await createShirtWith(option, ...sizes)) };
+}
+
+async function createShirtWith(
+  option: { id: string; code: string },
+  ...sizes: string[]
+) {
   const { id } = await run((actions) =>
     actions.createProduct({
       name: 'Shirt',
       slug: unique('shirt'),
-      optionFacetIds: [facet.id],
-      variants: sizes.map((_, i) => ({
+      options: [{ optionId: option.id }],
+      variants: sizes.map((size) => ({
         sku: unique('shirt'),
         price: 1,
-        optionValueIds: [facet.values[i]!],
+        options: { [option.code]: size },
       })) as [any],
     }),
   );
 
-  return { id, facet, variants: (await readProduct(id)).variants };
+  return { id, variants: (await readProduct(id)).variants };
 }
 
 async function readProduct(id: string) {
@@ -211,21 +242,6 @@ describe('facets', () => {
       await testDb.db.query(FacetValues).where((v) => eq(v.facetId, facet.id)),
     ).toEqual([]);
     expect((await readProduct(product.id)).facetValues).toEqual([]);
-  });
-
-  it("aren't deleted while they're options", async () => {
-    const { facet } = await createShirt('S');
-
-    await expect(
-      run((actions) => actions.deleteFacet(facet.id)),
-    ).rejects.toThrow('is an option of products');
-    await expect(
-      run((actions) => actions.deleteFacetValue(facet.values[0]!)),
-    ).rejects.toThrow('option of variants');
-
-    await run((actions) => actions.deleteFacetValue(facet.values[1]!));
-
-    expect((await readFacet(facet.id))!.values).toHaveLength(1);
   });
 });
 
@@ -434,14 +450,14 @@ describe('products', () => {
 
 describe('variants', () => {
   it('are changed, with other option values', async () => {
-    const { id: productId, facet, variants } = await createShirt('S');
+    const { id: productId, option, variants } = await createShirt('S');
     const id = variants[0]!.id;
 
     await run((actions) =>
       actions.updateProductVariant({
         id,
         price: 2000,
-        optionValueIds: [facet.values[1]!],
+        optionValueIds: [option.values[1]!],
       }),
     );
 
@@ -449,15 +465,15 @@ describe('variants', () => {
       {
         price: 2000,
         sku: variants[0]!.sku,
-        optionsKey: facet.values[1],
+        optionsKey: option.values[1],
         optionValues: [{ name: 'Unused' }],
       },
     ]);
   });
 
   it('can be given the options they have', async () => {
-    const { facet, variants } = await createShirt('S', 'M');
-    const optionValueIds = [facet.values[0]!];
+    const { option, variants } = await createShirt('S', 'M');
+    const optionValueIds = [option.values[0]!];
 
     await run((actions) =>
       actions.updateProductVariant({ id: variants[0]!.id, optionValueIds }),
@@ -465,11 +481,11 @@ describe('variants', () => {
   });
 
   it("can't be given another variant's options, and then keep the rest too", async () => {
-    const { id, facet, variants } = await createShirt('S', 'M');
+    const { id, option, variants } = await createShirt('S', 'M');
     const change = {
       id: variants[0]!.id,
       price: 5,
-      optionValueIds: [facet.values[1]!],
+      optionValueIds: [option.values[1]!],
     };
 
     await expect(
@@ -572,6 +588,12 @@ describe('an unknown id', () => {
       (actions) => actions.updateFacet({ id: unknownId, name: 'X' }),
     ],
     ['deleteFacetValue', (actions) => actions.deleteFacetValue(unknownId)],
+    [
+      'updateOption',
+      (actions) => actions.updateOption({ id: unknownId, name: 'X' }),
+    ],
+    ['deleteOption', (actions) => actions.deleteOption(unknownId)],
+    ['deleteOptionValue', (actions) => actions.deleteOptionValue(unknownId)],
     [
       'updateCategory',
       (actions) => actions.updateCategory({ id: unknownId, name: 'X' }),

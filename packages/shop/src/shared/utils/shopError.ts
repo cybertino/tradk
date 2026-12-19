@@ -9,8 +9,6 @@ export type ShopErrorCode =
   // Catalog
   | 'CATEGORY_IN_ITSELF'
   | 'CATEGORY_NOT_EMPTY'
-  | 'FACET_IN_USE'
-  | 'FACET_VALUE_IN_USE'
   | 'LAST_VARIANT'
   | 'VARIANT_OPTIONS_INVALID'
   | 'VARIANT_OPTIONS_TAKEN'

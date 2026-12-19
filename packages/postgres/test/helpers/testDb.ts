@@ -31,6 +31,8 @@ export interface TestPackage {
 export interface TestDb {
   db: DbContext;
   driver: PostgresDriver;
+  /** Runs SQL past the driver, e.g. on tables that have no class anymore. Returns the rows. */
+  sql(text: string): Promise<Record<string, unknown>[]>;
   /** Disconnects and drops the database. */
   drop(): Promise<void>;
 }
@@ -44,7 +46,8 @@ export async function createTestDb(packages: TestPackage[]): Promise<TestDb> {
 
   await onServer(`create database "${name}"`);
 
-  const driver = usePostgres({ connectionString: databaseUrl(name) });
+  const url = databaseUrl(name);
+  const driver = usePostgres({ connectionString: url });
 
   driver.connect();
 
@@ -61,6 +64,7 @@ export async function createTestDb(packages: TestPackage[]): Promise<TestDb> {
   return {
     db: driver.createContext(),
     driver,
+    sql: (text) => runSql(url, text),
     drop: async () => {
       await driver.disconnect();
       await onServer(`drop database "${name}" with (force)`);
@@ -85,6 +89,21 @@ function databaseUrl(name: string): string {
   url.pathname = `/${name}`;
 
   return url.toString();
+}
+
+async function runSql(
+  url: string,
+  text: string,
+): Promise<Record<string, unknown>[]> {
+  const client = new pg.Client({ connectionString: url });
+
+  await client.connect();
+
+  try {
+    return (await client.query(text)).rows;
+  } finally {
+    await client.end();
+  }
 }
 
 /** Runs a statement on the server's default database (creating / dropping test databases). */

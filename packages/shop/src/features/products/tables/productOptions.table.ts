@@ -1,24 +1,24 @@
 import { Table, index, integer, one, primaryKey, uuid } from '@tradk/db';
 
-import { Facets } from '../../facets/tables/index.js';
+import { Options } from '../../options/tables/index.js';
 import { Products } from './products.table.js';
 
-/** The facets that tell a product's variants apart, e.g. "Color" and "Size". */
+/** The options a product's variants differ by, shared ones and its own, e.g. "Color" and "Size". */
 export class ProductOptions extends Table('product_options') {
   productId = uuid()
     .notNull()
     .references(() => Products, { onDelete: 'cascade' });
 
-  facetId = uuid()
+  optionId = uuid()
     .notNull()
-    .references(() => Facets);
+    .references(() => Options);
 
   sortOrder = integer().notNull().default(0);
 
   product = one(() => Products, this.productId);
-  facet = one(() => Facets, this.facetId);
+  option = one(() => Options, this.optionId);
 
   protected constraints() {
-    return [primaryKey([this.productId, this.facetId]), index(this.facetId)];
+    return [primaryKey([this.productId, this.optionId]), index(this.optionId)];
   }
 }

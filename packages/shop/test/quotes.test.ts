@@ -42,18 +42,14 @@ async function createMug(
 }
 
 /** A facet with one value. */
-async function createFacet(code: string, value: string) {
-  return shop.run(async (actions) => {
-    const { id } = await actions.createFacet({ code, name: code });
-    const { id: valueId } = await actions.createFacetValue({
-      facetId: id,
-      code: value,
-      name: value,
-    });
-
-    return { id, valueId };
-  });
-}
+const createOption = (code: string, value: string) =>
+  shop.run((actions) =>
+    actions.createOption({
+      code,
+      name: code,
+      values: [{ code: value, name: value }],
+    }),
+  );
 
 const add = (cartId: string, variantId: string, quantity = 1) =>
   shop.run((actions) => actions.addCartItem({ cartId, variantId, quantity }));
@@ -162,19 +158,19 @@ describe('createQuoteFromCart', () => {
 
   it('names a variant after its options, in their order', async () => {
     // Created in the other order than the product shows them in
-    const color = await createFacet('color', 'Red');
-    const size = await createFacet('size', 'M');
+    const color = await createOption('color', 'Red');
+    const size = await createOption('size', 'M');
 
     const product = await shop.run((actions) =>
       actions.createProduct({
         name: 'Shirt',
         slug: 'shirt',
-        optionFacetIds: [size.id, color.id],
+        options: [{ optionId: size.id }, { optionId: color.id }],
         variants: [
           {
             sku: 'shirt',
             price: 2000,
-            optionValueIds: [color.valueId, size.valueId],
+            options: { color: 'Red', size: 'M' },
           },
         ],
       }),

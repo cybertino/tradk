@@ -3,7 +3,10 @@ import { defineAction } from '@tradk/framework';
 
 import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
 import { shopError } from '../../../shared/utils/shopError.js';
-import { addOptionValues, findOptionValues } from '../internal/optionValues.js';
+import {
+  addOptionValues,
+  checkOptionValues,
+} from '../internal/optionValues.js';
 import { ProductVariants } from '../tables/index.js';
 import { optionsKeyOf } from '../utils/optionsKey.js';
 
@@ -20,7 +23,7 @@ export interface NewProductVariant {
   unavailable?: boolean;
   /** Last in the product if left out. */
   sortOrder?: number;
-  /** A value (the id in `FacetValues`) for each of the product's options. */
+  /** A value (the id in `OptionValues`) for each of the product's options. */
   optionValueIds?: string[];
 }
 
@@ -30,7 +33,8 @@ export const createProductVariant = defineAction(
     const { optionValueIds = [], ...columns } = params;
     const { productId, sku } = params;
 
-    const values = await findOptionValues({ productId, ids: optionValueIds });
+    await checkOptionValues({ productId, ids: optionValueIds });
+
     const sortOrder =
       params.sortOrder ??
       (await nextSortOrder({
@@ -41,7 +45,11 @@ export const createProductVariant = defineAction(
 
     const [variant] = await db
       .insert(ProductVariants)
-      .values({ ...columns, sortOrder, optionsKey: optionsKeyOf(values) })
+      .values({
+        ...columns,
+        sortOrder,
+        optionsKey: optionsKeyOf(optionValueIds),
+      })
       .onConflictDoNothing({ target: [unique.productId, unique.optionsKey] })
       .returning((t) => ({ id: t.id }));
 
@@ -52,7 +60,7 @@ export const createProductVariant = defineAction(
       );
     }
 
-    await addOptionValues({ variantId: variant.id, values });
+    await addOptionValues({ variantId: variant.id, ids: optionValueIds });
 
     return variant;
   },

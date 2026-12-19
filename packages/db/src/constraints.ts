@@ -30,11 +30,17 @@ export class Index {
   ) {}
 }
 
+export interface UniqueOptions {
+  /** Two rows with `null` in the same columns are equal too. By default, `null` is never equal to another. */
+  nullsNotDistinct?: boolean;
+}
+
 export class UniqueConstraint {
   readonly kind = 'unique';
   constructor(
     readonly columns: Columns,
     readonly name?: string,
+    readonly options: UniqueOptions = {},
   ) {}
 }
 
@@ -99,8 +105,11 @@ export function uniqueIndex(columns: ColumnOrColumns): Index {
 }
 
 /** Unique constraint on one or more columns. */
-export function unique(columns: ColumnOrColumns): UniqueConstraint {
-  return new UniqueConstraint(toColumns(columns));
+export function unique(
+  columns: ColumnOrColumns,
+  options?: UniqueOptions,
+): UniqueConstraint {
+  return new UniqueConstraint(toColumns(columns), undefined, options);
 }
 
 /** `onDelete` / `onUpdate` for `foreignKey()` (the name is generated). */

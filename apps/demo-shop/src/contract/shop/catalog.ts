@@ -8,7 +8,7 @@ const ListQuery = z.object({
 
 const OptionValue = z.object({
   id: z.uuid(),
-  facetId: z.uuid(),
+  optionId: z.uuid(),
   name: z.string(),
 });
 
@@ -35,8 +35,8 @@ const Variant = z.object({
 const Product = z.object({ ...productFields, variants: z.array(Variant) });
 
 const ProductWithOptions = Product.extend({
-  /** What tells its variants apart, e.g. "Color", in the order to show them. */
-  options: z.array(z.object({ facetId: z.uuid(), name: z.string() })),
+  /** What its variants differ by, e.g. "Color", in the order to show them. */
+  options: z.array(z.object({ optionId: z.uuid(), name: z.string() })),
 });
 
 /** Only products and variants that are shown in the shop. */

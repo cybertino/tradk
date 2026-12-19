@@ -3,8 +3,10 @@ import type {
   MigrationColumn,
   MigrationColumnChanges,
   MigrationConstraint,
+  MigrationCopy,
   MigrationForeignKey,
   MigrationIndex,
+  MigrationUnique,
 } from '../migration.js';
 import { followForeignKey, type CoreRename } from './coreRenames.js';
 import {
@@ -24,7 +26,7 @@ export interface SchemaTable {
   coreTable?: string;
   columns: MigrationColumn[];
   primaryKey?: MigrationConstraint;
-  unique: MigrationConstraint[];
+  unique: MigrationUnique[];
   indexes: MigrationIndex[];
   foreignKeys: MigrationForeignKey[];
 }
@@ -108,6 +110,9 @@ export function applyOperation(
         operation.from,
         operation.to,
       );
+
+    case 'copyRows':
+      return checkCopy(schema, operation.copy);
 
     default:
       return applyConstraintOperation(schema, operation);
@@ -447,6 +452,30 @@ function renameIndex(table: SchemaTable, from: string, to: string): void {
     throw new Error(`renameIndex: "${table.name}" has no index "${from}".`);
 
   index.name = to;
+}
+
+// ---------------------------------------------------------------------------
+// Rows
+// ---------------------------------------------------------------------------
+
+/** Copying rows doesn't change the schema, but its tables and columns have to exist. */
+function checkCopy(
+  schema: Schema,
+  { from, to, columns, where }: MigrationCopy,
+): void {
+  const check = (table: string, names: string[]) => {
+    const found = tableOf(schema, table, 'copyRows');
+
+    for (const name of names) columnOf(found, name, 'copyRows');
+  };
+
+  check(from, Object.values(columns));
+  check(to, Object.keys(columns));
+
+  if (where) {
+    check(from, [where.column]);
+    check(where.in.table, [where.in.column]);
+  }
 }
 
 // ---------------------------------------------------------------------------

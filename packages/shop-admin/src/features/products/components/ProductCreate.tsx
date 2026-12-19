@@ -12,7 +12,7 @@ import { useState } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
-import type { BaseFacet } from '../product.types.js';
+import type { BaseOption } from '../product.types.js';
 import { slugOf } from '../utils/slugOf.js';
 
 interface NewProductFields {
@@ -23,12 +23,12 @@ interface NewProductFields {
 }
 
 interface ProductCreateProps {
-  facets: BaseFacet[];
+  options: BaseOption[];
   route: ShopAdminRoutes['createProduct'];
 }
 
 /** Asks for what a product can't be without: its name, options and first variant. */
-export function ProductCreate({ facets, route }: ProductCreateProps) {
+export function ProductCreate({ options, route }: ProductCreateProps) {
   const { navigate } = useAdmin();
   const { run, running } = useAction(route, {
     onSuccess: ({ id }) => navigate(`/products/${id}`),
@@ -49,13 +49,15 @@ export function ProductCreate({ facets, route }: ProductCreateProps) {
     const variant = {
       sku,
       price: price!,
-      optionValueIds: Object.values(optionValues),
+      options: optionValues,
     };
+    const chosen = options.filter(({ code }) => code in optionValues);
+
     const [, error] = await run({
       body: {
         name,
         slug,
-        optionFacetIds: Object.keys(optionValues),
+        options: chosen.map(({ id }) => ({ optionId: id })),
         variants: [variant],
       },
     });
@@ -91,7 +93,7 @@ export function ProductCreate({ facets, route }: ProductCreateProps) {
           onChange={(value) => change({ slug: value })}
         />
         <OptionFields
-          facets={facets}
+          options={options}
           value={optionValues}
           onChange={setOptionValues}
         />
@@ -112,51 +114,51 @@ export function ProductCreate({ facets, route }: ProductCreateProps) {
   );
 }
 
-/** The first variant's value for each facet that's an option; empty until it's chosen. */
+/** The first variant's value for each option, by their codes; empty until it's chosen. */
 type OptionValues = Record<string, string>;
 
 interface OptionFieldsProps {
-  facets: BaseFacet[];
+  options: BaseOption[];
   value: OptionValues;
   onChange(value: OptionValues): void;
 }
 
-function OptionFields({ facets, value, onChange }: OptionFieldsProps) {
-  if (facets.length === 0) {
+function OptionFields({ options, value, onChange }: OptionFieldsProps) {
+  if (options.length === 0) {
     return null;
   }
 
-  function toggle(facetId: string, chosen: boolean): void {
-    const { [facetId]: _, ...others } = value;
+  function toggle(code: string, chosen: boolean): void {
+    const { [code]: _, ...others } = value;
 
-    onChange(chosen ? { ...others, [facetId]: '' } : others);
+    onChange(chosen ? { ...others, [code]: '' } : others);
   }
 
   return (
     <fieldset className="grid gap-4 rounded-md border p-4">
       <legend className="px-1 text-sm font-medium">Variants differ by</legend>
 
-      {facets.map((facet) => (
+      {options.map((option) => (
         <Checkbox
-          key={facet.id}
-          label={facet.name}
-          checked={facet.id in value}
-          onChange={(chosen) => toggle(facet.id, chosen)}
+          key={option.id}
+          label={option.name}
+          checked={option.code in value}
+          onChange={(chosen) => toggle(option.code, chosen)}
         />
       ))}
 
-      {facets
-        .filter((facet) => facet.id in value)
-        .map((facet) => (
+      {options
+        .filter((option) => option.code in value)
+        .map((option) => (
           <Select
-            key={facet.id}
-            label={`${facet.name} of the first variant`}
-            value={value[facet.id]!}
-            options={facet.values.map(({ id, name }) => ({
-              value: id,
+            key={option.id}
+            label={`${option.name} of the first variant`}
+            value={value[option.code]!}
+            options={option.values.map(({ code, name }) => ({
+              value: code,
               label: name,
             }))}
-            onChange={(id) => onChange({ ...value, [facet.id]: id })}
+            onChange={(code) => onChange({ ...value, [option.code]: code })}
           />
         ))}
 

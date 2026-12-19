@@ -10,6 +10,8 @@ import shop, {
   Categories,
   Facets,
   FacetValues,
+  Options,
+  OptionValues,
   ProductCategories,
   ProductFacetValues,
   ProductImages,
@@ -54,6 +56,19 @@ beforeAll(async () => {
     { id: medium, facetId: size, code: 'm', name: 'M', sortOrder: 20 },
     { id: small, facetId: size, code: 's', name: 'S', sortOrder: 10 },
   ]);
+
+  await testDb.db.insert(Options).values([
+    { id: color, code: 'color', name: 'Color' },
+    { id: size, code: 'size', name: 'Size' },
+  ]);
+
+  await testDb.db.insert(OptionValues).values([
+    { id: red, optionId: color, code: 'red', name: 'Red' },
+    { id: blue, optionId: color, code: 'blue', name: 'Blue' },
+    { id: large, optionId: size, code: 'l', name: 'L' },
+    { id: medium, optionId: size, code: 'm', name: 'M' },
+    { id: small, optionId: size, code: 's', name: 'S' },
+  ]);
 });
 
 afterAll(async () => {
@@ -79,9 +94,9 @@ function createShirt(slug: string) {
   return createProduct({
     name: 'T-shirt',
     slug,
-    optionFacetIds: [size, color],
+    options: [{ optionId: size }, { optionId: color }],
     variants: [
-      { sku: `${slug}-1`, price: 1500, optionValueIds: [red, medium] },
+      { sku: `${slug}-1`, price: 1500, options: { color: 'red', size: 'm' } },
     ],
   });
 }
@@ -211,11 +226,11 @@ describe('createProduct', () => {
     const { id } = await createProduct({
       name: 'T-shirt',
       slug: 'shirt',
-      optionFacetIds: [size, color],
+      options: [{ optionId: size }, { optionId: color }],
       variants: [
-        { sku: 'red-m', price: 1500, optionValueIds: [red, medium] },
-        { sku: 'blue-m', price: 1500, optionValueIds: [blue, medium] },
-        { sku: 'red-s', price: 1400, optionValueIds: [small, red] },
+        { sku: 'red-m', price: 1500, options: { color: 'red', size: 'm' } },
+        { sku: 'blue-m', price: 1500, options: { color: 'blue', size: 'm' } },
+        { sku: 'red-s', price: 1400, options: { size: 's', color: 'red' } },
       ],
     });
 
@@ -223,12 +238,12 @@ describe('createProduct', () => {
       .query(Products)
       .where((p) => eq(p.id, id))
       .with({
-        options: { with: { facet: true } },
+        options: { with: { option: true } },
         variants: { with: { optionValues: true } },
       })
       .first();
 
-    expect(product!.options.map((option) => option.facet.name)).toEqual([
+    expect(product!.options.map(({ option }) => option.name)).toEqual([
       'Size',
       'Color',
     ]);
@@ -247,7 +262,7 @@ describe('createProduct', () => {
     const create = createProduct({
       name: 'Broken',
       slug: 'broken',
-      optionFacetIds: [color],
+      options: [{ optionId: color }],
       variants: [{ sku: 'broken', price: 100 }],
     });
 

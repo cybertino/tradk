@@ -1,0 +1,393 @@
+import { eq } from '@tradk/db';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import {
+  Options,
+  OptionValues,
+  ProductVariants,
+  type NewProduct,
+} from '../src/index.js';
+import {
+  createTestShop,
+  unknownId,
+  type TestShop,
+} from './helpers/testShop.js';
+
+let shop: TestShop;
+
+beforeAll(async () => {
+  shop = await createTestShop();
+});
+
+afterAll(async () => {
+  await shop?.drop();
+});
+
+let count = 0;
+
+/** A code, slug or SKU no other test has. */
+const unique = (name: string) => `${name}-${++count}`;
+
+const valuesOf = (...codes: string[]) =>
+  codes.map((code) => ({ code, name: code.toUpperCase() }));
+
+async function createOption(...values: string[]) {
+  const code = unique('size');
+  const { id } = await shop.run((a) =>
+    a.createOption({ code, name: 'Size', values: valuesOf(...values) }),
+  );
+
+  return { id, code };
+}
+
+/** A product with a variant for each of `chosen`. */
+async function createProduct(
+  options: NewProduct['options'],
+  ...chosen: Record<string, string>[]
+) {
+  const slug = unique('product');
+  const variants = chosen.map((of, i) => ({
+    sku: `${slug}-${i}`,
+    price: 100,
+    options: of,
+  })) as NewProduct['variants'];
+
+  return shop.run(async (a) => {
+    const { id } = await a.createProduct({
+      name: slug,
+      slug,
+      options,
+      variants,
+    });
+
+    return a.getProduct(id);
+  });
+}
+
+type Product = Awaited<ReturnType<typeof createProduct>>;
+
+const getProduct = (id: string) => shop.run((a) => a.getProduct(id));
+
+/** The values of each variant, in the order of their codes. */
+const variantValues = ({ variants }: Product) =>
+  variants.map(({ optionValues }) =>
+    optionValues.map(({ code }) => code).sort(),
+  );
+
+const sharedIds = async () =>
+  (await shop.run((a) => a.listOptions())).map(({ id }) => id);
+
+const ownRing = { code: 'size', name: 'Size', values: valuesOf('16', '17') };
+
+describe('shared options', () => {
+  it('are listed in their order, with their values', async () => {
+    const first = await createOption('s', 'm');
+    const second = await createOption();
+
+    const listed = await shop.run((a) => a.listOptions());
+
+    expect(listed.slice(-2)).toMatchObject([
+      { id: first.id, values: [{ code: 's' }, { code: 'm' }] },
+      { id: second.id, values: [] },
+    ]);
+
+    const reversed = (await sharedIds()).reverse();
+
+    await shop.run((a) => a.reorderOptions(reversed));
+
+    expect(await sharedIds()).toEqual(reversed);
+  });
+
+  it("can't have the same code", async () => {
+    const { code } = await createOption();
+
+    await expect(
+      shop.run((a) => a.createOption({ code, name: 'Again' })),
+    ).rejects.toMatchObject({
+      code: 'ALREADY_EXISTS',
+      details: { entity: 'options' },
+    });
+  });
+
+  it('have their values added, changed, sorted and deleted', async () => {
+    const { id } = await createOption('s');
+    const values = async () =>
+      (await shop.run((a) => a.listOptions())).find(
+        (option) => option.id === id,
+      )!.values;
+
+    const added = await shop.run((a) =>
+      a.createOptionValue({ optionId: id, code: 'm', name: 'M' }),
+    );
+    const [s] = await values();
+
+    await shop.run(async (a) => {
+      await a.updateOptionValue({ id: added.id, name: 'Medium' });
+      await a.reorderOptionValues({ optionId: id, ids: [added.id, s!.id] });
+    });
+
+    expect((await values()).map(({ name }) => name)).toEqual(['Medium', 'S']);
+
+    await shop.run((a) => a.deleteOptionValue(s!.id));
+
+    expect(await values()).toHaveLength(1);
+  });
+
+  it("aren't deleted while products have them", async () => {
+    const { id, code } = await createOption('s', 'm');
+    const product = await createProduct([{ optionId: id }], { [code]: 's' });
+    const [s, m] = product.options[0]!.option.values;
+
+    await expect(shop.run((a) => a.deleteOption(id))).rejects.toMatchObject({
+      code: 'IN_USE',
+    });
+    await expect(
+      shop.run((a) => a.deleteOptionValue(s!.id)),
+    ).rejects.toMatchObject({ code: 'IN_USE' });
+
+    await shop.run((a) => a.deleteOptionValue(m!.id));
+    await shop.run((a) => a.deleteProduct(product.id));
+    await shop.run((a) => a.deleteOption(id));
+
+    expect(
+      await shop.db.query(OptionValues).where((v) => eq(v.optionId, id)),
+    ).toEqual([]);
+  });
+});
+
+describe("a product's own options", () => {
+  it('are created with it, next to shared ones', async () => {
+    const color = await createOption('gold', 'silver');
+    const ring = await createProduct(
+      [{ optionId: color.id }, ownRing],
+      { [color.code]: 'gold', size: '16' },
+      { [color.code]: 'gold', size: '17' },
+    );
+
+    expect(ring.options).toMatchObject([
+      { option: { id: color.id, productId: null } },
+      { option: { code: 'size', productId: ring.id } },
+    ]);
+    expect(variantValues(ring)).toEqual([
+      ['16', 'gold'],
+      ['17', 'gold'],
+    ]);
+  });
+
+  it('can have the same codes as those of other products', async () => {
+    const a = await createProduct([ownRing], { size: '16' });
+    const b = await createProduct([ownRing], { size: '16' });
+
+    expect(a.options[0]!.optionId).not.toBe(b.options[0]!.optionId);
+  });
+
+  it("aren't listed, sorted or found for other products", async () => {
+    const ring = await createProduct([ownRing], { size: '16' });
+    const own = ring.options[0]!.optionId;
+
+    expect(await sharedIds()).not.toContain(own);
+
+    await expect(
+      createProduct([{ optionId: own }], { size: '16' }),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      details: { entity: 'options', id: own },
+    });
+
+    // Its values neither
+    const { id: productId } = await createProduct([ownRing], { size: '16' });
+    const valueId = ring.options[0]!.option.values[1]!.id;
+
+    await expect(
+      shop.run((a) =>
+        a.createProductVariant({
+          productId,
+          sku: unique('sku'),
+          price: 1,
+          optionValueIds: [valueId],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'VARIANT_OPTIONS_INVALID' });
+  });
+
+  it('are deleted with it', async () => {
+    const ring = await createProduct([ownRing], { size: '16' });
+
+    await shop.run((a) => a.deleteProduct(ring.id));
+
+    expect(
+      await shop.db.query(Options).where((o) => eq(o.productId, ring.id)),
+    ).toEqual([]);
+  });
+
+  it("can't repeat a code, also not a shared one's", async () => {
+    const { id, code } = await createOption('s');
+    const repeated = { ...ownRing, code };
+
+    await expect(
+      createProduct([{ optionId: id }, repeated], { [code]: 's' }),
+    ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+
+    await expect(
+      createProduct([ownRing, ownRing], { size: '16' }),
+    ).rejects.toMatchObject({ code: 'ALREADY_EXISTS' });
+  });
+
+  it.each([
+    ['an unknown option', { color: 'red' }],
+    ['an unknown value', { size: '99' }],
+    ['a missing one', {}],
+  ])('refuse a variant with %s', async (_name, chosen) => {
+    await expect(createProduct([ownRing], chosen)).rejects.toMatchObject({
+      code: 'VARIANT_OPTIONS_INVALID',
+    });
+  });
+});
+
+describe('customizeProductOption', () => {
+  const customize = (productId: string, optionId: string) =>
+    shop.run((a) => a.customizeProductOption({ productId, optionId }));
+
+  it('gives the product a copy, and its variants the values of it', async () => {
+    const size = await createOption('s', 'm');
+    const color = await createOption('red');
+    const options = [{ optionId: size.id }, { optionId: color.id }];
+    const chosen = ['s', 'm'].map((value) => ({
+      [size.code]: value,
+      [color.code]: 'red',
+    }));
+
+    const before = await createProduct(options, ...chosen);
+    const other = await createProduct(options, ...chosen);
+
+    const { id } = await customize(before.id, size.id);
+    const after = await getProduct(before.id);
+
+    expect(after.options.map(({ optionId }) => optionId)).toEqual([
+      id,
+      color.id,
+    ]);
+    expect(after.options[0]!.option).toMatchObject({
+      code: size.code,
+      productId: before.id,
+      values: [{ code: 's' }, { code: 'm' }],
+    });
+    expect(variantValues(after)).toEqual(variantValues(before));
+
+    for (const { optionsKey, optionValues } of after.variants) {
+      const ids = optionValues.map((value) => value.id);
+
+      expect(optionsKey).toBe(ids.sort().join(','));
+      expect(optionValues.map(({ optionId }) => optionId).sort()).toEqual(
+        [id, color.id].sort(),
+      );
+    }
+
+    expect(await getProduct(other.id)).toEqual(other);
+  });
+
+  it('lets the copy change on its own', async () => {
+    const { id: optionId, code } = await createOption('s');
+    const product = await createProduct([{ optionId }], { [code]: 's' });
+    const { id } = await customize(product.id, optionId);
+
+    const xxl = await shop.run((a) =>
+      a.createOptionValue({ optionId: id, code: 'xxl', name: 'XXL Tall' }),
+    );
+
+    await shop.run((a) =>
+      a.createProductVariant({
+        productId: product.id,
+        sku: unique('sku'),
+        price: 1,
+        optionValueIds: [xxl.id],
+      }),
+    );
+
+    const shared = (await shop.run((a) => a.listOptions())).find(
+      (option) => option.id === optionId,
+    );
+
+    expect(shared!.values.map((value) => value.code)).toEqual(['s']);
+  });
+
+  it("leaves the product's own option, and finds only its options", async () => {
+    const ring = await createProduct([ownRing], { size: '16' });
+    const own = ring.options[0]!.optionId;
+    const { id: unused } = await createOption();
+
+    expect(await customize(ring.id, own)).toEqual({ id: own });
+
+    await expect(customize(ring.id, unused)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(customize(unknownId, own)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('never leaves a variant with the shared values, if one is added at the same time', async () => {
+    for (let i = 0; i < 10; i++) {
+      const { id: optionId, code } = await createOption('s', 'm');
+      const product = await createProduct([{ optionId }], { [code]: 's' });
+      const m = product.options[0]!.option.values[1]!.id;
+
+      const [customized, added] = await Promise.allSettled([
+        customize(product.id, optionId),
+        shop.run((a) =>
+          a.createProductVariant({
+            productId: product.id,
+            sku: unique('sku'),
+            price: 1,
+            optionValueIds: [m],
+          }),
+        ),
+      ]);
+
+      expect(customized.status).toBe('fulfilled');
+
+      // Too late if the copy was first
+      if (added.status === 'rejected') {
+        expect(added.reason).toMatchObject({ code: 'VARIANT_OPTIONS_INVALID' });
+      }
+
+      const { options, variants } = await getProduct(product.id);
+
+      for (const { optionValues } of variants) {
+        expect(optionValues.map((value) => value.optionId)).toEqual([
+          options[0]!.optionId,
+        ]);
+      }
+    }
+  });
+});
+
+it('a variant is found by its options key after a copy', async () => {
+  const { id: optionId, code } = await createOption('s');
+  const product = await createProduct([{ optionId }], { [code]: 's' });
+
+  await shop.run((a) =>
+    a.customizeProductOption({ productId: product.id, optionId }),
+  );
+
+  const { options } = await getProduct(product.id);
+  const valueId = options[0]!.option.values[0]!.id;
+
+  // The same options again
+  await expect(
+    shop.run((a) =>
+      a.createProductVariant({
+        productId: product.id,
+        sku: unique('sku'),
+        price: 1,
+        optionValueIds: [valueId],
+      }),
+    ),
+  ).rejects.toMatchObject({ code: 'VARIANT_OPTIONS_TAKEN' });
+
+  expect(
+    await shop.db
+      .query(ProductVariants)
+      .where((v) => eq(v.productId, product.id)),
+  ).toHaveLength(1);
+});

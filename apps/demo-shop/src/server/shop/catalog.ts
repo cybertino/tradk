@@ -13,9 +13,9 @@ export const catalogHandlers = defineHandlers(shopRoutes, {
 
     return {
       ...product,
-      options: product.options.map(({ facet }) => ({
-        facetId: facet.id,
-        name: facet.name,
+      options: product.options.map(({ option }) => ({
+        optionId: option.id,
+        name: option.name,
       })),
     };
   },
