@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import {
   type DraftOption,
+  moved,
   newDraft,
   newOption,
   newValue,
@@ -45,6 +46,12 @@ it('removes the variants of a value that is removed', () => {
 it('keeps one of the variants that only an option told apart', () => {
   expect(titles(withOptions(full, [color]))).toEqual(['Red', 'Blue']);
   expect(titles(withOptions(full, []))).toEqual(['']);
+});
+
+it('keeps the variants when the options are moved', () => {
+  const draft = withOptions(full, moved([color, size], 1, 0));
+
+  expect(titles(draft)).toEqual(['S / Red', 'M / Red', 'S / Blue', 'M / Blue']);
 });
 
 it('always has a variant', () => {

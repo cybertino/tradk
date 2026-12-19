@@ -64,7 +64,7 @@ const isDisabled = (name: string) =>
   (screen.getByRole('button', { name }) as HTMLButtonElement).disabled;
 
 function addSharedOptions(...names: string[]): void {
-  press('Add shared options');
+  press(/^Add shared option$/i);
   expect(isDisabled('Confirm')).toBe(true);
 
   for (const name of names) {
@@ -82,7 +82,7 @@ const typeInView = (view: string, label: string, value: string) =>
   );
 
 function addOwnOption(name: string, values: string): void {
-  press('Add custom option');
+  press(/^Add custom option$/i);
   typeInView('New custom option', 'Name', name);
   typeInView('New custom option', 'Value 1', values);
   press('Confirm');
@@ -165,7 +165,7 @@ it('changes the variants of one option in a list, until there is another option'
   await screen.findByLabelText('Name');
   type('Name', 'Cap');
   type('Price', '9');
-  press('Add custom option');
+  press(/^Add custom option$/i);
   press('Confirm');
 
   expect(screen.getByRole('alert').textContent).toMatch('It needs a name');
@@ -213,6 +213,14 @@ it('changes the variants of one option in a list, until there is another option'
   press('M / Slim');
 
   expect([valueOf('Price'), valueOf('SKU')]).toEqual(['10.00', 'CAP-M-SLIM']);
+
+  // The order of the options is the order in titles and suggested SKUs
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Move Fit, 2 of 2' }), {
+    key: 'ArrowUp',
+  });
+
+  expect(screen.getByRole('button', { name: 'Move Fit, 1 of 2' })).toBeTruthy();
+  expect(valueOf('SKU')).toBe('CAP-SLIM-M');
 });
 
 it('only has the rows that are used if there are many, and adds others', async () => {
@@ -256,6 +264,9 @@ it('creates a product with options of its own', async () => {
   press(/^Customize/);
   press('Add value');
   typeInView('Customize', 'Value 3', 'Gold');
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Move Gold, 3 of 3' }), {
+    key: 'ArrowUp',
+  });
   press('Confirm');
 
   addOwnOption('Size', '16, 17');
@@ -288,6 +299,11 @@ it('creates a product with options of its own', async () => {
   ).toEqual([
     ['color', true],
     ['size', true],
+  ]);
+  expect(options[0]!.option.values.map(({ code }) => code)).toEqual([
+    'red',
+    'gold',
+    'blue',
   ]);
 });
 

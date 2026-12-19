@@ -2,16 +2,20 @@ import {
   SidePanelActions,
   SidePanelGroup,
   SidePanelView,
+  Sortable,
+  SortableItem,
 } from '@tradk/admin-react';
-import { Button as IconButton } from '@tradk/admin-react/primitives';
-import { ListTreeIcon, PlusIcon, XIcon } from 'lucide-react';
+import { Badge, Button as IconButton } from '@tradk/admin-react/primitives';
+import { ListTreeIcon, XIcon } from 'lucide-react';
 
 import type { BaseProductOption } from '../product.types.js';
 import {
   type DraftOption,
+  moved,
   newOption,
   newValue,
 } from '../utils/productDraft.js';
+import { AddLabel } from './AddLabel.js';
 import { OptionEditor } from './OptionEditor.js';
 import { SharedOption, SharedOptionPicker } from './SharedOptions.js';
 
@@ -22,67 +26,55 @@ interface OptionsViewProps {
   onChange(options: DraftOption[]): void;
 }
 
-/** In the side panel: what a new product's variants differ by. Shared options are picked, its own are made here. */
+/**
+ * In the side panel: what a new product's variants differ by. Shared options are picked, custom ones are made here. The
+ * variants' titles and the matrix have them in this order.
+ */
 export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
-  const picked = options.filter(({ sharedId }) => sharedId !== undefined);
-  const own = options.filter(({ sharedId }) => sharedId === undefined);
+  const hasOptions = options.length > 0;
 
   const add = (added: DraftOption[]) => onChange([...options, ...added]);
   const replace = (option: DraftOption) =>
     onChange(options.map((other) => (other.id === option.id ? option : other)));
-  const removeButton = (option: DraftOption) => (
-    <RemoveButton
-      name={option.name}
-      onPress={() => onChange(options.filter(({ id }) => id !== option.id))}
-    />
-  );
+  const remove = (option: DraftOption) =>
+    onChange(options.filter(({ id }) => id !== option.id));
 
   return (
     <SidePanelView title="Options" icon={<ListTreeIcon />}>
-      {options.length === 0 && (
+      {!hasOptions && (
         <p className="px-1 text-xs text-muted-foreground">
           Without options, the product has one variant. Add options if it comes
           in several, e.g. in sizes.
         </p>
       )}
 
-      <SidePanelGroup title="Shared options">
-        {picked.map((option) => (
-          <SharedOption
-            key={option.id}
-            option={option}
+      <SidePanelGroup>
+        <Sortable
+          count={options.length}
+          onMove={(from, to) => onChange(moved(options, from, to))}
+        >
+          {options.map((option, i) => (
+            <SortableItem key={option.id} index={i} label={option.name}>
+              <OptionRow
+                option={option}
+                options={options}
+                onChange={replace}
+                onRemove={() => remove(option)}
+              />
+            </SortableItem>
+          ))}
+        </Sortable>
+
+        <SidePanelActions stacked={!hasOptions}>
+          <SharedOptionPicker
+            shared={shared}
             options={options}
-            aside={removeButton(option)}
-            onCustomize={replace}
+            button={<AddLabel type="Shared" short={hasOptions} />}
+            onPick={add}
           />
-        ))}
-
-        <SidePanelActions>
-          <SharedOptionPicker shared={shared} options={options} onPick={add} />
-        </SidePanelActions>
-      </SidePanelGroup>
-
-      <SidePanelGroup title="Custom options">
-        {own.map((option) => (
-          <OptionEditor
-            key={option.id}
-            title={option.name}
-            aside={removeButton(option)}
-            start={() => option}
-            options={options}
-            onConfirm={replace}
-          />
-        ))}
-
-        <SidePanelActions>
           <OptionEditor
             title="New custom option"
-            button={
-              <>
-                <PlusIcon />
-                Add custom option
-              </>
-            }
+            button={<AddLabel type="Custom" short={hasOptions} />}
             start={() => ({ ...newOption(), values: [newValue()] })}
             options={options}
             onConfirm={(option) => add([option])}
@@ -90,6 +82,58 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
         </SidePanelActions>
       </SidePanelGroup>
     </SidePanelView>
+  );
+}
+
+interface OptionRowProps {
+  option: DraftOption;
+  /** All that the product has. */
+  options: DraftOption[];
+  onChange(option: DraftOption): void;
+  onRemove(): void;
+}
+
+function OptionRow({ option, options, onChange, onRemove }: OptionRowProps) {
+  const isShared = option.sharedId !== undefined;
+  const aside = (
+    <div className="flex items-center gap-1">
+      <TypeBadge shared={isShared} />
+      <RemoveButton name={option.name} onPress={onRemove} />
+    </div>
+  );
+
+  if (isShared) {
+    return (
+      <SharedOption
+        option={option}
+        options={options}
+        aside={aside}
+        onCustomize={onChange}
+      />
+    );
+  }
+
+  return (
+    <OptionEditor
+      title={option.name}
+      aside={aside}
+      start={() => option}
+      options={options}
+      onConfirm={onChange}
+    />
+  );
+}
+
+function TypeBadge({ shared }: { shared: boolean }) {
+  return shared ? (
+    <Badge variant="outline">Shared</Badge>
+  ) : (
+    <Badge
+      variant="outline"
+      className="border-primary bg-primary/20 text-foreground"
+    >
+      Custom
+    </Badge>
   );
 }
 

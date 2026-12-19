@@ -64,6 +64,7 @@ export { DefaultSelect, Select, type SelectProps } from './Select.js';
 export {
   SidePanel,
   SidePanelActions,
+  type SidePanelActionsProps,
   SidePanelGroup,
   type SidePanelGroupProps,
   SidePanelTrigger,
@@ -78,6 +79,12 @@ export {
   SidePanelSubView,
   type SidePanelSubViewProps,
 } from './SidePanelSubView.js';
+export {
+  Sortable,
+  SortableItem,
+  type SortableItemProps,
+  type SortableProps,
+} from './Sortable.js';
 export { DefaultSwitch, Switch, type SwitchProps } from './Switch.js';
 export {
   DefaultTextInput,

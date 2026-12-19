@@ -148,6 +148,13 @@ export function codeOf({
   return code ?? slugOf(name);
 }
 
+/** Options or values, with one of them at the place of another. */
+export function moved<T>(items: T[], from: number, to: number): T[] {
+  const others = items.filter((_, i) => i !== from);
+
+  return [...others.slice(0, to), items[from]!, ...others.slice(to)];
+}
+
 /** Those the variants can differ by already. */
 export function optionsWithValues(options: DraftOption[]): DraftOption[] {
   return options.filter(({ values }) => values.length > 0);

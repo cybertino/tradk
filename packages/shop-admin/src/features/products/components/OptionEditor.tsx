@@ -5,9 +5,11 @@ import {
   SidePanelGroup,
   SidePanelSubView,
   type SidePanelSubViewProps,
+  Sortable,
+  SortableItem,
   TextInput,
 } from '@tradk/admin-react';
-import { Button as IconButton, Input } from '@tradk/admin-react/primitives';
+import { Button as IconButton, cn, Input } from '@tradk/admin-react/primitives';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
 
@@ -15,6 +17,7 @@ import { useFirstInputFocus } from '../../../hooks/useFirstInputFocus.js';
 import {
   type DraftOption,
   type DraftValue,
+  moved,
   newValue,
   problemOf,
   tidied,
@@ -112,25 +115,36 @@ function OptionFields({ option, onChange }: OptionFieldsProps) {
       </SidePanelGroup>
 
       <SidePanelGroup title="Option values">
-        {values.map((value, i) => (
-          <ValueRow
-            key={value.id}
-            label={`Value ${i + 1}`}
-            value={value}
-            added={value.id === addedId}
-            onChange={(to) =>
-              setValues(
-                values.map((other) =>
-                  other.id === value.id ? { ...other, name: to } : other,
-                ),
-              )
-            }
-            onEnter={addValue}
-            onRemove={() =>
-              setValues(values.filter(({ id }) => id !== value.id))
-            }
-          />
-        ))}
+        <Sortable
+          count={values.length}
+          onMove={(from, to) => setValues(moved(values, from, to))}
+        >
+          {values.map((value, i) => (
+            <SortableItem
+              key={value.id}
+              index={i}
+              label={value.name || `value ${i + 1}`}
+            >
+              <ValueRow
+                label={`Value ${i + 1}`}
+                value={value}
+                added={value.id === addedId}
+                indented={values.length === 1}
+                onChange={(to) =>
+                  setValues(
+                    values.map((other) =>
+                      other.id === value.id ? { ...other, name: to } : other,
+                    ),
+                  )
+                }
+                onEnter={addValue}
+                onRemove={() =>
+                  setValues(values.filter(({ id }) => id !== value.id))
+                }
+              />
+            </SortableItem>
+          ))}
+        </Sortable>
 
         <SidePanelActions>
           <Button onPress={addValue}>
@@ -148,6 +162,8 @@ interface ValueRowProps {
   value: DraftValue;
   /** Whether it was just added, to be typed in. */
   added: boolean;
+  /** Without a handle before it. */
+  indented: boolean;
   onChange(name: string): void;
   onEnter(): void;
   onRemove(): void;
@@ -157,6 +173,7 @@ function ValueRow({
   label,
   value,
   added,
+  indented,
   onChange,
   onEnter,
   onRemove,
@@ -169,7 +186,12 @@ function ValueRow({
   }
 
   return (
-    <div className="flex items-center gap-1 py-1! pr-1.5! focus-within:bg-foreground/4">
+    <div
+      className={cn(
+        'flex items-center gap-1 py-1 pr-1.5',
+        indented ? 'pl-4' : 'pl-1.5',
+      )}
+    >
       <Input
         aria-label={label}
         placeholder="e.g. S"

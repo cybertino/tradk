@@ -184,7 +184,7 @@ interface RowProps extends Pick<
 
 function Row({ ref, title, summary, aside, open, onOpen }: RowProps) {
   return (
-    <div className="flex items-center p-0!">
+    <div data-slot="row" className="flex items-center p-0!">
       <button
         ref={ref}
         type="button"

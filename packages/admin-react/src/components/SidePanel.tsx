@@ -257,15 +257,27 @@ function isText(children: ReactNode): boolean {
   );
 }
 
+export interface SidePanelActionsProps {
+  /** One under the other, for longer labels. */
+  stacked?: boolean;
+  children: ReactNode;
+}
+
+const SIDE_BY_SIDE =
+  '[&_[data-slot=button]]:flex-1 [&_[data-slot=button]]:border-y-0 [&_[data-slot=button]]:border-l-0 [&_[data-slot=button]:last-child]:border-r-0';
+const STACKED =
+  'flex-col [&_[data-slot=button]]:border-x-0 [&_[data-slot=button]]:border-t-0 [&_[data-slot=button]:last-child]:border-b-0';
+
 /** The last row of a `<SidePanelGroup>`: its buttons, side by side, without frames. */
-export function SidePanelActions({ children }: { children: ReactNode }) {
+export function SidePanelActions({ stacked, children }: SidePanelActionsProps) {
   return (
     <div
       className={cn(
-        'flex divide-x p-0!',
-        '[&_[data-slot=button]]:h-11 [&_[data-slot=button]]:min-w-0 [&_[data-slot=button]]:flex-1 [&_[data-slot=button]]:rounded-none [&_[data-slot=button]]:border-y-0 [&_[data-slot=button]]:border-l-0 [&_[data-slot=button]]:bg-transparent! [&_[data-slot=button]]:px-2 [&_[data-slot=button]]:focus-visible:ring-inset',
-        '[&_[data-slot=button]:hover]:bg-foreground/8! [&_[data-slot=button]:last-child]:border-r-0',
+        'flex p-0!',
+        '[&_[data-slot=button]]:h-11 [&_[data-slot=button]]:min-w-0 [&_[data-slot=button]]:rounded-none [&_[data-slot=button]]:bg-transparent! [&_[data-slot=button]]:px-2 [&_[data-slot=button]]:focus-visible:ring-inset',
+        '[&_[data-slot=button]:hover]:bg-foreground/8!',
         '[&_[data-variant=default]]:text-primary! dark:[&_[data-variant=default]]:text-[color-mix(in_oklab,var(--primary),white_35%)]!',
+        stacked ? STACKED : SIDE_BY_SIDE,
       )}
     >
       {children}

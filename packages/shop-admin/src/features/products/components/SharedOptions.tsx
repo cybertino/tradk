@@ -1,6 +1,5 @@
 import { Button, SidePanelGroup, SidePanelSubView } from '@tradk/admin-react';
 import { Badge, Checkbox, cn } from '@tradk/admin-react/primitives';
-import { PlusIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import type { BaseProductOption } from '../product.types.js';
@@ -52,6 +51,8 @@ export function SharedOption({
 interface SharedOptionPickerProps {
   shared: BaseProductOption[];
   options: DraftOption[];
+  /** On the button that opens it. */
+  button: ReactNode;
   onPick(options: DraftOption[]): void;
 }
 
@@ -59,6 +60,7 @@ interface SharedOptionPickerProps {
 export function SharedOptionPicker({
   shared,
   options,
+  button,
   onPick,
 }: SharedOptionPickerProps) {
   const [open, setOpen] = useState(false);
@@ -86,12 +88,7 @@ export function SharedOptionPicker({
   return (
     <SidePanelSubView
       title="Add shared options"
-      button={
-        <>
-          <PlusIcon />
-          Add shared options
-        </>
-      }
+      button={button}
       open={open}
       onOpenChange={handleOpenChange}
       footer={
