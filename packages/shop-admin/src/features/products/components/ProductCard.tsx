@@ -30,7 +30,7 @@ export function DefaultProductCard({ product }: { product: Product }) {
       </ItemContent>
 
       <ItemActions>
-        {!product.active && <Badge variant="outline">Hidden</Badge>}
+        {!product.active && <Badge variant="outline">Unpublished</Badge>}
         <span className="tabular-nums">{priceRange(product)}</span>
       </ItemActions>
     </Item>

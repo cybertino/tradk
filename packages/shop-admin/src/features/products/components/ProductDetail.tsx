@@ -134,7 +134,7 @@ function ProductVisibility({ product, routes }: ProductPanelProps) {
   return (
     <SidePanelGroup title="Visibility">
       <Switch
-        label="Shown in the shop"
+        label="Published"
         checked={active}
         disabled={running}
         onChange={save}
@@ -159,7 +159,7 @@ function DeleteProduct({ product, routes }: ProductPanelProps) {
       fail({
         ...error,
         message:
-          "It's in carts or orders, so it can't be deleted. Hide it instead.",
+          "It's in carts or orders, so it can't be deleted. Unpublish it instead.",
       });
     } else if (error) {
       fail(error);

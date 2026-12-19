@@ -33,11 +33,7 @@ export function NewProductDetails({
   return (
     <>
       <SidePanelGroup title="Visibility">
-        <Switch
-          label="Shown in the shop"
-          checked={active}
-          onChange={onActiveChange}
-        />
+        <Switch label="Published" checked={active} onChange={onActiveChange} />
 
         {variant && (
           <Switch

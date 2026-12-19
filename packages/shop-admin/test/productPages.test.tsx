@@ -157,7 +157,7 @@ it('creates a product without options', async () => {
   ).toBe('true');
 
   type('Price', '5');
-  fireEvent.click(screen.getByRole('switch', { name: 'Shown in the shop' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Published' }));
   fireEvent.click(screen.getByRole('switch', { name: 'Available to buy' }));
   type('Stock', '3');
   press('Create');
@@ -482,9 +482,7 @@ it('hides a product from the shop, and shows it again', async () => {
   fireEvent.click(await screen.findByRole('link', { name: 'T-shirt' }));
 
   const toggle = async () =>
-    fireEvent.click(
-      await screen.findByRole('switch', { name: 'Shown in the shop' }),
-    );
+    fireEvent.click(await screen.findByRole('switch', { name: 'Published' }));
   const isShown = (shown: boolean) =>
     waitFor(() =>
       expect(
