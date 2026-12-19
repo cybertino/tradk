@@ -113,13 +113,36 @@ it('creates a product without options', async () => {
   expect(screen.queryByRole('heading', { name: 'Variants' })).toBeNull();
 
   type('Name', 'Poster');
+
+  // Its price is in the side panel, which may show something else
+  press('Options');
+  press('Create');
+
+  expect(screen.getByRole('alert').textContent).toBe('Enter a price.');
+  expect(
+    screen
+      .getByRole('button', { name: 'Details' })
+      .getAttribute('aria-current'),
+  ).toBe('true');
+
   type('Price', '5');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Shown in the shop' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Available to buy' }));
   type('Stock (empty: not tracked)', '3');
   press('Create');
 
   expect(await screen.findByRole('heading', { name: 'Poster' })).toBeTruthy();
   expect(rows()).toEqual(['Poster']);
   expect(screen.getByText('POSTER · 3 in stock')).toBeTruthy();
+
+  const { products } = await admin.tradk.run(() =>
+    admin.tradk.actions.listProducts(),
+  );
+
+  expect(products.find(({ slug }) => slug === 'poster')).toMatchObject({
+    active: false,
+    variants: [{ unavailable: true }],
+  });
 });
 
 it('changes the variants of one option in a list, until there is another option', async () => {
@@ -141,6 +164,10 @@ it('changes the variants of one option in a list, until there is another option'
   type('Stock (empty: not tracked)', '4');
 
   expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['4', '4']);
+
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Available to buy' }));
+
+  expect(screen.getAllByText('unavailable')).toHaveLength(2);
 
   press('New option');
   type(screen.getAllByLabelText('Option name')[1]!, 'Fit');

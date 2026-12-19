@@ -37,6 +37,8 @@ export interface DraftVariant {
   price: number | null;
   /** `null`: not tracked. */
   stock: number | null;
+  /** Shown, but can't be bought. */
+  unavailable: boolean;
 }
 
 let lastId = 0;
@@ -46,7 +48,15 @@ const newId = () => `draft-${++lastId}`;
 export function newDraft(): ProductDraft {
   return {
     options: [],
-    variants: [{ id: newId(), valueIds: {}, price: null, stock: null }],
+    variants: [
+      {
+        id: newId(),
+        valueIds: {},
+        price: null,
+        stock: null,
+        unavailable: false,
+      },
+    ],
   };
 }
 
@@ -198,6 +208,7 @@ export function withVariantsAt(
     valueIds,
     price: mostAlike(draft.variants, valueIds).price,
     stock: null,
+    unavailable: false,
   }));
 
   return { ...draft, variants: [...draft.variants, ...added] };
@@ -280,6 +291,7 @@ export function newProductOf(
       sku: skuOf(variant, options, slug),
       price: variant.price!,
       stock: variant.stock,
+      unavailable: variant.unavailable,
       options: codesOf(options, variant.valueIds),
     })) as NewProduct['variants'],
   };

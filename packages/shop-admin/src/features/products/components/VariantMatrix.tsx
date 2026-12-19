@@ -3,6 +3,7 @@ import { cn } from '@tradk/admin-react/primitives';
 import { PlusIcon } from 'lucide-react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
 
+import { Section } from '../../../components/Section.js';
 import { useVariantRows } from '../hooks/useVariantRows.js';
 import {
   combinationsOf,
@@ -41,6 +42,7 @@ export function VariantMatrix({
   onCreate,
 }: VariantMatrixProps) {
   const [columnId, setColumnId] = useState<string>();
+  const [adding, setAdding] = useState(false);
 
   const columnOption =
     options.find(({ id }) => id === columnId) ?? options.at(-1)!;
@@ -59,8 +61,39 @@ export function VariantMatrix({
     );
   }
 
+  const actions = (
+    <>
+      <Select
+        label="Columns"
+        inline
+        value={columnOption.id}
+        options={options.map(({ id, name }) => ({ value: id, label: name }))}
+        onChange={setColumnId}
+      />
+
+      {hasMore && !adding && (
+        <Button onPress={() => setAdding(true)}>Add rows</Button>
+      )}
+
+      {missing.length > 0 && (
+        <Button onPress={() => onCreate(missing)}>
+          {`Create the other ${missing.length}`}
+        </Button>
+      )}
+    </>
+  );
+
   return (
-    <div className="space-y-3">
+    <Section title="Variants" actions={actions}>
+      {hasMore && adding && (
+        <AddRow
+          key={rowOptions.map(({ id }) => id).join()}
+          options={rowOptions}
+          onAdd={addRow}
+          onClose={() => setAdding(false)}
+        />
+      )}
+
       <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
         <table className="w-full border-collapse text-sm [&_td]:border-l [&_td]:p-0 [&_th]:p-0 [&_th]:font-normal [&_th+th]:border-l [&_tr+tr]:border-t">
           <thead>
@@ -118,35 +151,7 @@ export function VariantMatrix({
           </tbody>
         </table>
       </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        {missing.length > 0 && (
-          <Button onPress={() => onCreate(missing)}>
-            {`Create the other ${missing.length}`}
-          </Button>
-        )}
-
-        <div className="w-40">
-          <Select
-            label="Columns"
-            value={columnOption.id}
-            options={options.map(({ id, name }) => ({
-              value: id,
-              label: name,
-            }))}
-            onChange={setColumnId}
-          />
-        </div>
-      </div>
-
-      {hasMore && (
-        <AddRow
-          key={rowOptions.map(({ id }) => id).join()}
-          options={rowOptions}
-          onAdd={addRow}
-        />
-      )}
-    </div>
+    </Section>
   );
 }
 
@@ -222,10 +227,18 @@ function Cell({ title, variant, selected, onSelect, onCreate }: CellProps) {
     >
       <PriceOf variant={variant} />
       <span className="text-xs whitespace-nowrap text-muted-foreground">
-        {variant.stock === null ? 'not tracked' : `${variant.stock} in stock`}
+        {stateOf(variant)}
       </span>
     </button>
   );
+}
+
+function stateOf({ stock, unavailable }: DraftVariant): string {
+  if (unavailable) {
+    return 'unavailable';
+  }
+
+  return stock === null ? 'not tracked' : `${stock} in stock`;
 }
 
 function PriceOf({ variant: { price } }: { variant: DraftVariant }): ReactNode {

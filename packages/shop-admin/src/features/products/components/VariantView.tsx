@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   MoneyInput,
   SidePanelGroup,
   SidePanelView,
@@ -18,7 +19,9 @@ import { StockInput } from './StockInput.js';
 /** The view's title, to open it. */
 export const VARIANT_VIEW = 'Variant';
 
-type Changes = Partial<Pick<DraftVariant, 'sku' | 'price' | 'stock'>>;
+type Changes = Partial<
+  Pick<DraftVariant, 'sku' | 'price' | 'stock' | 'unavailable'>
+>;
 
 interface VariantViewProps {
   options: DraftOption[];
@@ -73,9 +76,13 @@ function SharedFields({
   selected,
   onChange,
 }: Pick<VariantViewProps, 'selected' | 'onChange'>) {
-  const [{ price, stock }] = selected as [DraftVariant];
+  const [{ price, stock, unavailable }] = selected as [DraftVariant];
   const samePrice = selected.every((variant) => variant.price === price);
   const sameStock = selected.every((variant) => variant.stock === stock);
+
+  const sameAvailable = selected.every(
+    (variant) => variant.unavailable === unavailable,
+  );
 
   return (
     <>
@@ -88,6 +95,11 @@ function SharedFields({
         label={sameStock ? 'Stock (empty: not tracked)' : 'Stock (they differ)'}
         value={sameStock ? stock : null}
         onChange={(value) => onChange({ stock: value })}
+      />
+      <Checkbox
+        label={sameAvailable ? 'Available to buy' : 'Available (they differ)'}
+        checked={sameAvailable && !unavailable}
+        onChange={(available) => onChange({ unavailable: !available })}
       />
     </>
   );

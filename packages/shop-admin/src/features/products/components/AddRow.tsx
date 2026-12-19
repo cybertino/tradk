@@ -7,9 +7,11 @@ import type { DraftOption, ValueIds } from '../utils/productDraft.js';
 export function AddRow({
   options,
   onAdd,
+  onClose,
 }: {
   options: DraftOption[];
   onAdd(row: ValueIds): void;
+  onClose(): void;
 }) {
   const [chosen, setChosen] = useState<ValueIds>({});
   const row = Object.fromEntries(
@@ -21,7 +23,7 @@ export function AddRow({
 
   return (
     <fieldset className="flex flex-wrap items-end gap-3">
-      <legend className="mb-2 text-sm font-medium">Another row</legend>
+      <legend className="sr-only">Another row</legend>
 
       {options.map(({ id, name, values }) => (
         <div key={id} className="w-32">
@@ -37,7 +39,8 @@ export function AddRow({
         </div>
       ))}
 
-      <Button onPress={() => onAdd(row)}>Add row</Button>
+      <Button onPress={() => onAdd(row)}>Add</Button>
+      <Button onPress={onClose}>Done</Button>
     </fieldset>
   );
 }

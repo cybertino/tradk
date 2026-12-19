@@ -132,12 +132,12 @@ export function useSidePanelView(title: string): SidePanelState {
   return sidePanel;
 }
 
-/** For a page: `open()` shows one of its views in the side panel, also when the panel was closed. */
-export function useSidePanel(): { open(view: string): void } {
+/** For a page: `open()` shows one of its views in the side panel, or the details, also when the panel was closed. */
+export function useSidePanel(): { open(view?: string): void } {
   const { setView, setFolded } = useLayout().sidePanel;
 
   const open = useCallback(
-    (view: string) => {
+    (view = DETAILS) => {
       setView(view);
       setFolded(false);
     },

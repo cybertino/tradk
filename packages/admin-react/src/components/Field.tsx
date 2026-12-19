@@ -12,17 +12,25 @@ interface InputAttributes {
 interface FieldProps {
   label: string;
   labelHidden?: boolean;
+  /** The label is before the input, not over it. */
+  inline?: boolean;
   error: string | undefined;
   children(attributes: InputAttributes): ReactNode;
 }
 
 /** A label, an input and its error, which isn't part of the label. */
-export function Field({ label, labelHidden, error, children }: FieldProps) {
+export function Field({
+  label,
+  labelHidden,
+  inline,
+  error,
+  children,
+}: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
 
   return (
-    <div className="grid gap-2">
+    <div className={inline ? 'flex items-center gap-2' : 'grid gap-2'}>
       <Label htmlFor={id} className={labelHidden ? 'sr-only' : undefined}>
         {label}
       </Label>

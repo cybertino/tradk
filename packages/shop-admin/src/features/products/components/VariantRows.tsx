@@ -1,8 +1,9 @@
 import { Button, MoneyInput, TextInput } from '@tradk/admin-react';
 import { Button as IconButton, cn } from '@tradk/admin-react/primitives';
 import { PlusIcon, XIcon } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import { type MouseEvent, useState } from 'react';
 
+import { Section } from '../../../components/Section.js';
 import { useVariantRows } from '../hooks/useVariantRows.js';
 import {
   type DraftOption,
@@ -44,11 +45,40 @@ export function VariantRows({
   onChange,
   onRemove,
 }: VariantRowsProps) {
+  const [adding, setAdding] = useState(false);
   const { rows, hasMore } = useVariantRows([option], variants);
   const missing = rows.filter((row) => !variantAt(variants, row));
 
+  function add(row: ValueIds): void {
+    if (!variantAt(variants, row)) {
+      onCreate([row]);
+    }
+  }
+
+  const actions = (
+    <>
+      {hasMore && !adding && (
+        <Button onPress={() => setAdding(true)}>Add rows</Button>
+      )}
+
+      {missing.length > 1 && (
+        <Button onPress={() => onCreate(missing)}>
+          {`Create the other ${missing.length}`}
+        </Button>
+      )}
+    </>
+  );
+
   return (
-    <div className="space-y-3">
+    <Section title="Variants" actions={actions}>
+      {hasMore && adding && (
+        <AddRow
+          options={[option]}
+          onAdd={add}
+          onClose={() => setAdding(false)}
+        />
+      )}
+
       <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
         <table className="w-full border-collapse text-sm [&_td]:p-1.5 [&_th]:p-0 [&_th]:font-normal [&_tr+tr]:border-t">
           <thead>
@@ -99,24 +129,7 @@ export function VariantRows({
           </tbody>
         </table>
       </div>
-
-      {missing.length > 1 && (
-        <Button onPress={() => onCreate(missing)}>
-          {`Create the other ${missing.length}`}
-        </Button>
-      )}
-
-      {hasMore && (
-        <AddRow
-          options={[option]}
-          onAdd={(row) => {
-            if (!variantAt(variants, row)) {
-              onCreate([row]);
-            }
-          }}
-        />
-      )}
-    </div>
+    </Section>
   );
 }
 
@@ -146,6 +159,7 @@ function VariantRow({
       <th scope="row">
         <HeadButton
           name={title}
+          note={variant.unavailable ? 'unavailable' : undefined}
           pressed={selected}
           className="h-12 items-start px-3"
           onPress={onSelect}

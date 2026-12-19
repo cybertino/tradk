@@ -8,11 +8,14 @@ export const CELL =
 /** Selects the variants of a row or column. */
 export function HeadButton({
   name,
+  note,
   pressed,
   className,
   onPress,
 }: {
   name: string;
+  /** Smaller, under the name. */
+  note?: string;
   /** If it's a single variant: whether it's selected. */
   pressed?: boolean;
   className?: string;
@@ -27,6 +30,11 @@ export function HeadButton({
       onClick={onPress}
     >
       {name}
+      {note && (
+        <span className="text-xs font-normal text-muted-foreground">
+          {note}
+        </span>
+      )}
     </button>
   );
 }

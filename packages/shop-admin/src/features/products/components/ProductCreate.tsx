@@ -1,5 +1,4 @@
 import {
-  MoneyInput,
   PageTitle,
   TextInput,
   useAction,
@@ -10,7 +9,6 @@ import {
 import { useState } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
-import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseProductOption } from '../product.types.js';
 import {
@@ -20,14 +18,13 @@ import {
   newDraft,
   newProductOf,
   optionsWithValues,
-  skuOf,
   type ValueIds,
   withOptions,
   withVariantsAt,
 } from '../utils/productDraft.js';
 import { slugOf } from '../utils/slugOf.js';
+import { NewProductDetails } from './NewProductDetails.js';
 import { OptionsView } from './OptionsView.js';
-import { StockInput } from './StockInput.js';
 import { VariantMatrix } from './VariantMatrix.js';
 import { VariantRows } from './VariantRows.js';
 import { VARIANT_VIEW, VariantView } from './VariantView.js';
@@ -35,6 +32,7 @@ import { VARIANT_VIEW, VariantView } from './VariantView.js';
 interface NewProductFields {
   name: string;
   slug: string;
+  active: boolean;
 }
 
 interface ProductCreateProps {
@@ -50,18 +48,35 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
     onSuccess: ({ id }) => navigate(`/products/${id}`),
   });
   const { changes, change, errors, fail } = useForm<NewProductFields>();
-  const { name = '' } = changes;
+  const { name = '', active = true } = changes;
   const slug = changes.slug ?? slugOf(name);
 
+  const { open } = useSidePanel();
   const { draft, selected, ...edit } = useDraft();
   const selectedIds = selected.map(({ id }) => id);
   const options = optionsWithValues(draft.options);
   const differ = options.length > 0;
+  const only = differ ? undefined : draft.variants[0]!;
   const complete = name !== '' && slug !== '' && isComplete(draft, slug);
+
+  // Its price can be out of sight, so it's asked for instead of only disabling the button
+  const [priceAsked, setPriceAsked] = useState(false);
+  const needsPrice = only?.price === null;
+  const priceError =
+    needsPrice && priceAsked ? 'Enter a price.' : errors.fields.price;
+
+  function submit(): void {
+    if (needsPrice) {
+      setPriceAsked(true);
+      open();
+    } else {
+      void create();
+    }
+  }
 
   async function create(): Promise<void> {
     const [, error] = await run({
-      body: { name, slug, ...newProductOf(draft, slug) },
+      body: { name, slug, active, ...newProductOf(draft, slug) },
     });
 
     if (error) {
@@ -69,6 +84,14 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         slug: 'Another product has this address.',
         sku: 'Another variant has this SKU.',
       });
+
+      if (
+        only &&
+        error.code === 'ALREADY_EXISTS' &&
+        error.details.fields.includes('sku')
+      ) {
+        open();
+      }
     }
   }
 
@@ -78,9 +101,11 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
 
       <PageForm
         submit="Create"
-        disabled={running || !complete}
+        disabled={
+          running || (needsPrice ? name === '' || slug === '' : !complete)
+        }
         error={errors.form ?? (differ ? errors.fields.sku : undefined)}
-        onSubmit={create}
+        onSubmit={submit}
       >
         <TextInput
           label="Name"
@@ -94,41 +119,39 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
           error={errors.fields.slug}
           onChange={(value) => change({ slug: value })}
         />
-
-        {!differ && (
-          <OnlyVariant
-            variant={draft.variants[0]!}
-            slug={slug}
-            errors={errors.fields}
-            onChange={(values) => edit.change([draft.variants[0]!.id], values)}
-          />
-        )}
       </PageForm>
 
-      {differ && (
-        <Section title="Variants">
-          {options.length === 1 ? (
-            <VariantRows
-              option={options[0]!}
-              variants={draft.variants}
-              slug={slug}
-              selected={selectedIds}
-              onSelect={edit.select}
-              onCreate={edit.create}
-              onChange={(id, values) => edit.change([id], values)}
-              onRemove={(id) => edit.remove([id])}
-            />
-          ) : (
-            <VariantMatrix
-              options={options}
-              variants={draft.variants}
-              selected={selectedIds}
-              onSelect={edit.select}
-              onCreate={(places) => edit.select(edit.create(places))}
-            />
-          )}
-        </Section>
+      {options.length === 1 && (
+        <VariantRows
+          option={options[0]!}
+          variants={draft.variants}
+          slug={slug}
+          selected={selectedIds}
+          onSelect={edit.select}
+          onCreate={edit.create}
+          onChange={(id, values) => edit.change([id], values)}
+          onRemove={(id) => edit.remove([id])}
+        />
       )}
+
+      {options.length > 1 && (
+        <VariantMatrix
+          options={options}
+          variants={draft.variants}
+          selected={selectedIds}
+          onSelect={edit.select}
+          onCreate={(places) => edit.select(edit.create(places))}
+        />
+      )}
+
+      <NewProductDetails
+        active={active}
+        onActiveChange={(value) => change({ active: value })}
+        variant={only}
+        slug={slug}
+        errors={{ ...errors.fields, price: priceError }}
+        onVariantChange={(values) => edit.change([only!.id], values)}
+      />
 
       <OptionsView
         shared={shared}
@@ -194,37 +217,4 @@ function useDraft() {
         variants: draft.variants.filter(({ id }) => !removed.includes(id)),
       }),
   };
-}
-
-interface OnlyVariantProps {
-  variant: DraftVariant;
-  slug: string;
-  errors: Record<string, string>;
-  onChange(values: Partial<DraftVariant>): void;
-}
-
-/** The fields of the one variant that a product without options has. */
-function OnlyVariant({ variant, slug, errors, onChange }: OnlyVariantProps) {
-  return (
-    <>
-      <TextInput
-        label="SKU"
-        value={skuOf(variant, [], slug)}
-        error={errors.sku}
-        onChange={(sku) => onChange({ sku })}
-      />
-      <MoneyInput
-        label="Price"
-        value={variant.price}
-        error={errors.price}
-        onChange={(price) => onChange({ price })}
-      />
-      <StockInput
-        label="Stock (empty: not tracked)"
-        value={variant.stock}
-        error={errors.stock}
-        onChange={(stock) => onChange({ stock })}
-      />
-    </>
-  );
 }

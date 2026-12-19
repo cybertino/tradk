@@ -66,7 +66,15 @@ export function VariantList({
   const close = () => setEditing(null);
 
   return (
-    <Section title="Variants">
+    <Section
+      title="Variants"
+      actions={
+        product.options.length > 0 &&
+        editing !== 'new' && (
+          <Button onPress={() => setEditing('new')}>Add variant</Button>
+        )
+      }
+    >
       {error && <ErrorMessage message={error} />}
 
       <ItemGroup>
@@ -93,12 +101,8 @@ export function VariantList({
         )}
       </ItemGroup>
 
-      {editing === 'new' ? (
+      {editing === 'new' && (
         <AddVariant product={product} routes={routes} onClose={close} />
-      ) : (
-        product.options.length > 0 && (
-          <Button onPress={() => setEditing('new')}>Add variant</Button>
-        )
       )}
 
       {product.options.length === 0 && (
