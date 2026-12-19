@@ -3,6 +3,7 @@ import {
   Select,
   SidePanelActions,
   SidePanelGroup,
+  SidePanelSubView,
   SidePanelView,
   TextInput,
 } from '@tradk/admin-react';
@@ -19,8 +20,9 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 
+import { useFirstInputFocus } from '../../../hooks/useFirstInputFocus.js';
 import type { BaseProductOption } from '../product.types.js';
 import {
   codeOf,
@@ -41,18 +43,26 @@ interface OptionsViewProps {
 
 /** In the side panel: what a new product's variants differ by. Its own options are made here, shared ones are picked. */
 export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
+  const [openId, setOpenId] = useState<string>();
   const add = (option: DraftOption) => onChange([...options, option]);
   const replace = (option: DraftOption) =>
     onChange(options.map((other) => (other.id === option.id ? option : other)));
   const remove = (option: DraftOption) =>
     onChange(options.filter(({ id }) => id !== option.id));
 
+  function create(): void {
+    const option = newOption();
+
+    add(option);
+    setOpenId(option.id);
+  }
+
   return (
     <SidePanelView
       title="Options"
       icon={<ListTreeIcon />}
       footer={
-        <Button intent="primary" onPress={() => add(newOption())}>
+        <Button intent="primary" onPress={create}>
           <PlusIcon />
           New option
         </Button>
@@ -65,20 +75,21 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
         </p>
       )}
 
-      {options.map((option) => {
-        const props = {
-          option,
-          problem: problemOf(option, options),
-          onChange: replace,
-          onRemove: () => remove(option),
-        };
-
-        return option.sharedId === undefined ? (
-          <OwnOption key={option.id} {...props} />
-        ) : (
-          <SharedOption key={option.id} {...props} />
-        );
-      })}
+      {options.length > 0 && (
+        <SidePanelGroup title="Variants differ by">
+          {options.map((option) => (
+            <OptionSubView
+              key={option.id}
+              option={option}
+              problem={problemOf(option, options)}
+              open={option.id === openId}
+              onOpenChange={(open) => setOpenId(open ? option.id : undefined)}
+              onChange={replace}
+              onRemove={() => remove(option)}
+            />
+          ))}
+        </SidePanelGroup>
+      )}
 
       <AddSharedOption shared={shared} options={options} onAdd={add} />
     </SidePanelView>
@@ -96,9 +107,32 @@ interface OptionProps {
   onRemove(): void;
 }
 
+interface OptionSubViewProps extends OptionProps {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+}
+
+/** A row with the option's values, which opens the option. */
+function OptionSubView({ open, onOpenChange, ...props }: OptionSubViewProps) {
+  const { option, problem } = props;
+  const isShared = option.sharedId !== undefined;
+  const values = option.values.map(({ name }) => name).join(', ');
+
+  return (
+    <SidePanelSubView
+      title={option.name || 'New option'}
+      summary={problem ?? (isShared ? `Shared: ${values}` : values)}
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      {isShared ? <SharedOption {...props} /> : <OwnOption {...props} />}
+    </SidePanelSubView>
+  );
+}
+
 function SharedOption({ option, problem, onChange, onRemove }: OptionProps) {
   return (
-    <SidePanelGroup title={option.name}>
+    <SidePanelGroup title="Values">
       <div className="flex items-start justify-between gap-3">
         <p className="wrap-anywhere">
           {option.values.map(({ name }) => name).join(', ')}
@@ -126,16 +160,9 @@ function OwnOption({ option, problem, onChange, onRemove }: OptionProps) {
   const { name, values } = option;
   const title = name || 'New option';
 
-  // The button that adds one is far from it, so go on where its name is typed
+  // A new one is opened to be named
   const isNew = name === '' && values.length === 0;
-  const element = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (isNew) {
-      element.current?.querySelector('input')?.focus();
-    }
-    // Only when the option is added
-  }, []);
+  const element = useFirstInputFocus(isNew);
 
   const rename = (id: string, to: string) =>
     onChange({
@@ -149,7 +176,7 @@ function OwnOption({ option, problem, onChange, onRemove }: OptionProps) {
 
   return (
     <div ref={element}>
-      <SidePanelGroup title={title}>
+      <SidePanelGroup title="Name and values">
         <TextInput
           label="Option name"
           placeholder="e.g. Size"

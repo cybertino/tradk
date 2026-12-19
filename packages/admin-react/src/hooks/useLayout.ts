@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 
+import { type SubViews, useSubViews } from './useSubViews.js';
+
 /** What the page has outside of it. Without an outlet in the layout, it stays where it is in the page. */
 interface LayoutContext {
   titleOutlet: HTMLElement | null;
@@ -23,6 +25,8 @@ interface SidePanelState {
   /** For the groups that aren't in a view of their own. */
   detailsOutlet: HTMLElement | null;
   setDetailsOutlet(outlet: HTMLElement | null): void;
+  /** The sub-views of those groups. */
+  detailsSubViews: SubViews;
   viewsOutlet: HTMLElement | null;
   setViewsOutlet(outlet: HTMLElement | null): void;
   /** For the views' buttons. */
@@ -69,6 +73,7 @@ export function useLayoutState(): LayoutContext {
 
 function useSidePanelState(): SidePanelState {
   const [detailsOutlet, setDetailsOutlet] = useState<HTMLElement | null>(null);
+  const detailsSubViews = useSubViews();
   const [viewsOutlet, setViewsOutlet] = useState<HTMLElement | null>(null);
   const [navOutlet, setNavOutlet] = useState<HTMLElement | null>(null);
   const [views, setViews] = useState<string[]>([]);
@@ -86,6 +91,7 @@ function useSidePanelState(): SidePanelState {
     () => ({
       detailsOutlet,
       setDetailsOutlet,
+      detailsSubViews,
       viewsOutlet,
       setViewsOutlet,
       navOutlet,
@@ -97,7 +103,16 @@ function useSidePanelState(): SidePanelState {
       folded,
       setFolded,
     }),
-    [detailsOutlet, viewsOutlet, navOutlet, views, addView, view, folded],
+    [
+      detailsOutlet,
+      detailsSubViews,
+      viewsOutlet,
+      navOutlet,
+      views,
+      addView,
+      view,
+      folded,
+    ],
   );
 }
 

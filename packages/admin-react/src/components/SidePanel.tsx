@@ -1,22 +1,12 @@
 import { InfoIcon, PanelRightIcon, XIcon } from 'lucide-react';
-import {
-  Children,
-  createContext,
-  type ReactNode,
-  useContext,
-  useId,
-} from 'react';
+import { Children, type ReactNode, useContext, useId } from 'react';
 import { createPortal } from 'react-dom';
 
 import { DETAILS, useLayout, useSidePanelView } from '../hooks/useLayout.js';
+import { SubViewsContext, useSubViews } from '../hooks/useSubViews.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
 import { cn } from '../utils/cn.js';
-
-/** Its groups, which scroll on their own on a wide screen. */
-const VIEW_CLASSES =
-  'grid flex-1 content-start gap-6 px-4 py-6 lg:px-8 xl:overflow-y-auto xl:px-4';
-
-const InView = createContext(false);
+import { ViewStack } from './SidePanelSubView.js';
 
 /**
  * For a layout: what the page has in `<SidePanelGroup>`s and `<SidePanelView>`s, one view at a time, with buttons at
@@ -24,8 +14,14 @@ const InView = createContext(false);
  * both. A page without any of them has no panel.
  */
 export function SidePanel() {
-  const { views, view, setDetailsOutlet, setViewsOutlet, folded } =
-    useLayout().sidePanel;
+  const {
+    views,
+    view,
+    setDetailsOutlet,
+    detailsSubViews,
+    setViewsOutlet,
+    folded,
+  } = useLayout().sidePanel;
 
   return (
     <aside
@@ -40,9 +36,10 @@ export function SidePanel() {
 
       <div className="flex min-h-0 flex-1">
         <div ref={setViewsOutlet} className="flex min-w-0 flex-1 flex-col">
-          <div
-            ref={setDetailsOutlet}
-            className={cn(VIEW_CLASSES, view !== DETAILS && 'hidden')}
+          <ViewStack
+            subViews={detailsSubViews}
+            className={view !== DETAILS ? 'hidden' : undefined}
+            bodyRef={setDetailsOutlet}
           />
         </div>
 
@@ -154,34 +151,27 @@ export function SidePanelView({
   children,
 }: SidePanelViewProps) {
   const { view, viewsOutlet, navOutlet } = useSidePanelView(title);
-  const content = <InView value={true}>{children}</InView>;
+  const subViews = useSubViews();
 
   if (!viewsOutlet) {
     return (
-      <>
-        {content}
+      <SubViewsContext value={subViews}>
+        {children}
         {footer}
-      </>
+      </SubViewsContext>
     );
   }
 
   return (
     <>
       {createPortal(
-        <div
-          className={cn(
-            'flex min-h-0 flex-1 flex-col',
-            view !== title && 'hidden',
-          )}
+        <ViewStack
+          subViews={subViews}
+          className={view !== title ? 'hidden' : undefined}
+          footer={footer}
         >
-          <div className={VIEW_CLASSES}>{content}</div>
-
-          {footer && (
-            <div className="flex shrink-0 gap-3 border-t bg-card px-4 py-4 *:flex-1 lg:px-8 xl:px-4">
-              {footer}
-            </div>
-          )}
-        </div>,
+          {children}
+        </ViewStack>,
         viewsOutlet,
       )}
       {navOutlet &&
@@ -208,14 +198,18 @@ export interface SidePanelGroupProps {
  *   </SidePanelGroup>
  */
 export function SidePanelGroup(props: SidePanelGroupProps) {
-  const inView = useContext(InView);
+  const inView = useContext(SubViewsContext) !== null;
 
   return inView ? <Group {...props} /> : <DetailsGroup {...props} />;
 }
 
 function DetailsGroup(props: SidePanelGroupProps) {
-  const { detailsOutlet } = useSidePanelView(DETAILS);
-  const group = <Group {...props} />;
+  const { detailsOutlet, detailsSubViews } = useSidePanelView(DETAILS);
+  const group = (
+    <SubViewsContext value={detailsSubViews}>
+      <Group {...props} />
+    </SubViewsContext>
+  );
 
   return detailsOutlet ? createPortal(group, detailsOutlet) : group;
 }

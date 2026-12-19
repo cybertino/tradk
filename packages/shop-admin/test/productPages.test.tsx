@@ -172,8 +172,9 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect(screen.getAllByText('unavailable')).toHaveLength(2);
 
+  press('Back');
   press('New option');
-  type(screen.getAllByLabelText('Option name')[1]!, 'Fit');
+  type('Option name', 'Fit');
   addValues('Fit', 'Slim, Regular');
 
   expect(screen.queryByLabelText('Price of M')).toBeNull();
@@ -194,12 +195,14 @@ it('creates a product with options of its own', async () => {
     'Shared option',
     (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
   );
+  fireEvent.click(screen.getByRole('button', { name: /^Color/ }));
   press('Customize');
   addValues('Color', 'Gold');
+  press('Back');
 
   press('New option');
   expect(isDisabled('Create')).toBe(true);
-  type(screen.getAllByLabelText('Option name')[1]!, 'Size');
+  type('Option name', 'Size');
   addValues('Size', '16, 17, 16');
   expect(isDisabled('Create')).toBe(false);
 
@@ -207,6 +210,9 @@ it('creates a product with options of its own', async () => {
   press('Create Gold / 16');
   press('Create Gold / 17');
   press('Select Gold');
+
+  expect(document.activeElement).toBe(screen.getByLabelText('Price'));
+
   type('Price', '120');
   press('Red / 16');
   press('Remove');

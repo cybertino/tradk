@@ -69,6 +69,14 @@ export {
   type SidePanelViewProps,
 } from './SidePanel.js';
 export {
+  SidePanelFlyout,
+  type SidePanelFlyoutProps,
+} from './SidePanelFlyout.js';
+export {
+  SidePanelSubView,
+  type SidePanelSubViewProps,
+} from './SidePanelSubView.js';
+export {
   DefaultTextInput,
   TextInput,
   type TextInputProps,

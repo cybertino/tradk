@@ -25,9 +25,9 @@ import {
 import { slugOf } from '../utils/slugOf.js';
 import { NewProductDetails } from './NewProductDetails.js';
 import { OptionsView } from './OptionsView.js';
+import { VariantFlyout } from './VariantFlyout.js';
 import { VariantMatrix } from './VariantMatrix.js';
 import { VariantRows } from './VariantRows.js';
-import { VARIANT_VIEW, VariantView } from './VariantView.js';
 
 interface NewProductFields {
   name: string;
@@ -52,7 +52,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
   const slug = changes.slug ?? slugOf(name);
 
   const { open } = useSidePanel();
-  const { draft, selected, ...edit } = useDraft();
+  const { draft, selected, editing, ...edit } = useDraft();
   const selectedIds = selected.map(({ id }) => id);
   const options = optionsWithValues(draft.options);
   const differ = options.length > 0;
@@ -159,33 +159,36 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         onChange={edit.setOptions}
       />
 
-      {differ && selected.length > 0 && (
-        <VariantView
+      {differ && (
+        <VariantFlyout
+          open={editing}
+          onClose={edit.close}
+          onClosed={edit.deselect}
           options={options}
           selected={selected}
           slug={slug}
           removable={selected.length < draft.variants.length}
           onChange={(values) => edit.change(selectedIds, values)}
-          onRemove={() => edit.remove(selectedIds)}
+          onRemove={() => {
+            edit.remove(selectedIds);
+            edit.close();
+          }}
         />
       )}
     </>
   );
 }
 
-/** The options and variants, and which variants are selected. Selecting some shows them in the side panel. */
+/** The options and variants, and which variants are selected. They're edited until that's closed. */
 function useDraft() {
-  const { open } = useSidePanel();
   const [draft, setDraft] = useState(newDraft);
   const [ids, setIds] = useState<string[]>([]);
+  const [editing, setEditing] = useState(false);
   const selected = draft.variants.filter(({ id }) => ids.includes(id));
 
   function select(next: string[]): void {
     setIds(next);
-
-    if (next.length > 0) {
-      open(VARIANT_VIEW);
-    }
+    setEditing(next.length > 0);
   }
 
   /** Returns the ids of the new variants. */
@@ -200,7 +203,10 @@ function useDraft() {
   return {
     draft,
     selected,
+    editing: editing && selected.length > 0,
     select,
+    close: () => setEditing(false),
+    deselect: () => setIds([]),
     create,
     setOptions: (options: DraftOption[]) =>
       setDraft(withOptions(draft, options)),

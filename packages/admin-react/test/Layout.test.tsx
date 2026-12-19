@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, expect, it } from 'vitest';
 
 import {
@@ -16,8 +17,11 @@ import {
   definePage,
   Link,
   PageTitle,
+  SidePanelFlyout,
   SidePanelGroup,
+  SidePanelSubView,
   SidePanelView,
+  TextInput,
 } from '../src/index.js';
 import { SidebarTrigger } from '../src/primitives.js';
 
@@ -195,4 +199,95 @@ it("switches to a page's own view in the panel, on every page that has it", () =
   fireEvent.click(screen.getByRole('link', { name: 'Its customer' }));
 
   expect(shownView()).toBe('Loyalty');
+});
+
+/** A page with both: the option's values are in a sub-view, and its price in the flyout. */
+function Product() {
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <>
+      <SidePanelGroup title="Options">
+        <SidePanelSubView title="Size" summary="S, M">
+          <SidePanelGroup title="Values">
+            <SidePanelSubView title="S">Small</SidePanelSubView>
+          </SidePanelGroup>
+        </SidePanelSubView>
+      </SidePanelGroup>
+
+      <button onClick={() => setEditing(true)}>Change the price</button>
+      <SidePanelFlyout
+        open={editing}
+        title="Red / M"
+        onClose={() => setEditing(false)}
+      >
+        <SidePanelGroup title="Price">
+          <TextInput label="Price" value="5" onChange={() => {}} />
+        </SidePanelGroup>
+      </SidePanelFlyout>
+    </>
+  );
+}
+
+function openProduct(): void {
+  window.history.replaceState(null, '', '/');
+  render(
+    <Admin
+      pages={{ product: definePage({ path: '/', component: Product }) }}
+      apiUrl="/api"
+    />,
+  );
+}
+
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+const isCovered = (text: string) =>
+  screen.getByText(text).closest('[inert]') !== null;
+
+it('opens sub-views in the panel, one in the other, and goes back', () => {
+  openProduct();
+  press(/^Size/);
+
+  const size = screen.getByRole('group', { name: 'Size' });
+
+  expect(isCovered('Options')).toBe(true);
+  expect(within(size).getByRole('region', { name: 'Values' })).toBeTruthy();
+  expect(document.activeElement).toBe(
+    within(size).getByRole('button', { name: 'Back' }),
+  );
+
+  press('S');
+
+  expect(isCovered('Values')).toBe(true);
+
+  const small = screen.getByRole('group', { name: 'S' });
+
+  fireEvent.click(within(small).getByRole('button', { name: 'Back' }));
+
+  expect(isCovered('Values')).toBe(false);
+  expect(isCovered('Options')).toBe(true);
+
+  press('Back');
+
+  expect(screen.queryByRole('group', { name: 'Size' })).toBeNull();
+  expect(isCovered('Options')).toBe(false);
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: /^Size/ }),
+  );
+});
+
+it('opens a flyout over the panel, and leaves the page as it is', async () => {
+  openProduct();
+  press('Change the price');
+
+  const flyout = await screen.findByRole('dialog', { name: 'Red / M' });
+
+  await waitFor(() =>
+    expect(document.activeElement).toBe(within(flyout).getByRole('textbox')),
+  );
+  expect(screen.getByRole('button', { name: /^Size/ })).toBeTruthy();
+
+  fireEvent.click(within(flyout).getByRole('button', { name: 'Close' }));
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
