@@ -69,7 +69,7 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
       }
     >
       {options.length === 0 && (
-        <p className="px-1 text-sm text-muted-foreground">
+        <p className="px-1 text-xs text-muted-foreground">
           Without options, the product has one variant. Add options if it comes
           in several, e.g. in sizes.
         </p>
