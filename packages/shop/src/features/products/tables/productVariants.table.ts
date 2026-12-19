@@ -39,7 +39,7 @@ export class ProductVariants extends Table('product_variants') {
   reserved = integer().notNull().default(0);
 
   active = boolean().notNull().default(true);
-  /** Shown, but can't be bought. */
+  /** Can't be bought, but its product's link still works. */
   unavailable = boolean().notNull().default(false);
 
   /**

@@ -157,8 +157,8 @@ it('creates a product without options', async () => {
   ).toBe('true');
 
   type('Price', '5');
-  fireEvent.click(screen.getByRole('switch', { name: 'Published' }));
-  fireEvent.click(screen.getByRole('switch', { name: 'Available to buy' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Enabled' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Available' }));
   type('Stock', '3');
   press('Create');
 
@@ -201,7 +201,7 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['4', '4']);
 
-  fireEvent.click(screen.getByRole('switch', { name: 'Available to buy' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Available' }));
 
   expect(screen.getAllByText('unavailable')).toHaveLength(2);
 
@@ -482,7 +482,7 @@ it('hides a product from the shop, and shows it again', async () => {
   fireEvent.click(await screen.findByRole('link', { name: 'T-shirt' }));
 
   const toggle = async () =>
-    fireEvent.click(await screen.findByRole('switch', { name: 'Published' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Enabled' }));
   const isShown = (shown: boolean) =>
     waitFor(() =>
       expect(

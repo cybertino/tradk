@@ -151,6 +151,26 @@ describe('products', () => {
     expect(hasMore).toBe(false);
   });
 
+  it('are only left out of the list if all variants are unavailable', async () => {
+    await shop.run((actions) =>
+      actions.createProduct({
+        name: 'Old mug',
+        slug: 'old-mug',
+        variants: [{ sku: 'OLD-MUG', price: 500, unavailable: true }],
+      }),
+    );
+
+    const { products } = await shop.run((actions) =>
+      actions.listCatalogProducts({ search: 'mug' }),
+    );
+    const product = await shop.run((actions) =>
+      actions.getCatalogProduct('old-mug'),
+    );
+
+    expect(products.map(({ slug }) => slug)).toEqual(['mug']);
+    expect(product.variants[0]!.available).toBe(false);
+  });
+
   it("aren't in the catalog if not shown", async () => {
     const product = await shop.run((actions) =>
       actions.getCatalogProduct('shirt'),

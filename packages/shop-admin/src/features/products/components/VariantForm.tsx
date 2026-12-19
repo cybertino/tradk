@@ -107,9 +107,9 @@ export function VariantForm({
         onChange={(active) => change({ active })}
       />
       <Checkbox
-        label="Can't be bought"
-        checked={values.unavailable ?? false}
-        onChange={(unavailable) => change({ unavailable })}
+        label="Available"
+        checked={!values.unavailable}
+        onChange={(available) => change({ unavailable: !available })}
       />
       {children}
 

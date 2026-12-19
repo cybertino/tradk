@@ -33,11 +33,11 @@ export function NewProductDetails({
   return (
     <>
       <SidePanelGroup title="Visibility">
-        <Switch label="Published" checked={active} onChange={onActiveChange} />
+        <Switch label="Enabled" checked={active} onChange={onActiveChange} />
 
         {variant && (
           <Switch
-            label="Available to buy"
+            label="Available"
             checked={!variant.unavailable}
             onChange={(available) =>
               onVariantChange({ unavailable: !available })

@@ -154,7 +154,7 @@ function SharedFields({
         onChange={(value) => onChange({ stock: value })}
       />
       <Switch
-        label={sameAvailable ? 'Available to buy' : 'Available (they differ)'}
+        label={sameAvailable ? 'Available' : 'Available (they differ)'}
         checked={sameAvailable && !unavailable}
         onChange={(available) => onChange({ unavailable: !available })}
       />
