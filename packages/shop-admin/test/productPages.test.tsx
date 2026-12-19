@@ -215,6 +215,35 @@ it('changes the variants of one option in a list, until there is another option'
   expect([valueOf('Price'), valueOf('SKU')]).toEqual(['10.00', 'CAP-M-SLIM']);
 });
 
+it('only has the rows that are used if there are many, and adds others', async () => {
+  open('/products/new');
+  await screen.findByLabelText('Name');
+  addOwnOption('Number', '1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13');
+
+  const addRows = (...names: string[]) => {
+    press('Add rows');
+    expect(isDisabled('Confirm')).toBe(true);
+
+    for (const name of names) {
+      fireEvent.click(screen.getByRole('checkbox', { name }));
+    }
+
+    press('Confirm');
+  };
+  const rowNames = () =>
+    screen.getAllByRole('rowheader').map(({ textContent }) => textContent);
+
+  // The variant there was can't be added again
+  addRows('1', '3', '2');
+  expect(rowNames()).toEqual(['1', '2', '3']);
+  expect(screen.getByLabelText('Price of 3')).toBeTruthy();
+
+  addOwnOption('Fit', 'Slim, Regular');
+  addRows('13');
+  expect(rowNames()).toEqual(['1', '2', '3', '13']);
+  expect(screen.getByRole('button', { name: 'Create 13 / Slim' })).toBeTruthy();
+});
+
 it('creates a product with options of its own', async () => {
   open('/products/new');
   await screen.findByLabelText('Name');

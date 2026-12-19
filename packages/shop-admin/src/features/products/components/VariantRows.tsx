@@ -1,4 +1,4 @@
-import { Button, MoneyInput, TextInput } from '@tradk/admin-react';
+import { MoneyInput, TextInput } from '@tradk/admin-react';
 import { Button as IconButton, cn } from '@tradk/admin-react/primitives';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { type MouseEvent, useState } from 'react';
@@ -14,8 +14,8 @@ import {
   variantAt,
 } from '../utils/productDraft.js';
 import { selectedAfter } from '../utils/selection.js';
-import { AddRow } from './AddRow.js';
 import { HeadButton } from './HeadButton.js';
+import { RowsPicker } from './RowsPicker.js';
 import { StockInput } from './StockInput.js';
 
 type Changes = Partial<Pick<DraftVariant, 'sku' | 'price' | 'stock'>>;
@@ -29,7 +29,7 @@ interface VariantRowsProps {
   /** The ids of the selected variants. */
   selected: string[];
   onSelect(ids: string[]): void;
-  onCreate(place: ValueIds): void;
+  onCreate(places: ValueIds[]): void;
   onChange(id: string, changes: Changes): void;
   onRemove(id: string): void;
 }
@@ -46,28 +46,25 @@ export function VariantRows({
   onRemove,
 }: VariantRowsProps) {
   const [adding, setAdding] = useState(false);
-  const { rows, hasMore } = useVariantRows([option], variants);
+  const { rows, missing } = useVariantRows([option], variants);
 
-  function add(row: ValueIds): void {
-    if (!variantAt(variants, row)) {
-      onCreate(row);
-    }
+  function select(ids: string[]): void {
+    setAdding(false);
+    onSelect(ids);
   }
 
-  const actions = hasMore && !adding && (
-    <Button onPress={() => setAdding(true)}>Add rows</Button>
+  const actions = (
+    <RowsPicker
+      options={[option]}
+      missing={missing}
+      onAdd={onCreate}
+      open={adding}
+      onOpenChange={setAdding}
+    />
   );
 
   return (
     <Section title="Variants" actions={actions}>
-      {hasMore && adding && (
-        <AddRow
-          options={[option]}
-          onAdd={add}
-          onClose={() => setAdding(false)}
-        />
-      )}
-
       <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
         <table className="w-full border-collapse text-sm [&_td]:p-1.5 [&_th]:p-0 [&_th]:font-normal [&_tr+tr]:border-t">
           <thead>
@@ -76,7 +73,7 @@ export function VariantRows({
                 <HeadButton
                   name={option.name}
                   className="items-start px-3 font-normal"
-                  onPress={() => onSelect(variants.map(({ id }) => id))}
+                  onPress={() => select(variants.map(({ id }) => id))}
                 />
               </th>
               <th scope="col">SKU</th>
@@ -102,7 +99,7 @@ export function VariantRows({
                   selected={selected.includes(variant.id)}
                   removable={variants.length > 1}
                   onSelect={(event) =>
-                    onSelect(selectedAfter(event, variant.id, selected))
+                    select(selectedAfter(event, variant.id, selected))
                   }
                   onChange={(changes) => onChange(variant.id, changes)}
                   onRemove={() => onRemove(variant.id)}
@@ -111,7 +108,7 @@ export function VariantRows({
                 <EmptyRow
                   key={title}
                   title={title}
-                  onCreate={() => onCreate(row)}
+                  onCreate={() => onCreate([row])}
                 />
               );
             })}

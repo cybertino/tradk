@@ -14,9 +14,9 @@ const MAX_EMPTY_ROWS = 12;
 
 interface VariantRows {
   rows: ValueIds[];
-  /** Whether there are rows to add. */
-  hasMore: boolean;
-  addRow(row: ValueIds): void;
+  /** Those that can be added. */
+  missing: ValueIds[];
+  addRows(rows: ValueIds[]): void;
 }
 
 /** A row for each combination of the options' values, unless they're too many. */
@@ -27,14 +27,18 @@ export function useVariantRows(
   const [added, setAdded] = useState<ValueIds[]>([]);
   const all = combinationsOf(options);
 
+  const addRows = (rows: ValueIds[]) => setAdded([...added, ...rows]);
   const isUsed = (row: ValueIds) =>
     variantAt(variants, row) || added.some((other) => isSame(row, other));
-  const rows = all.length <= MAX_EMPTY_ROWS ? all : all.filter(isUsed);
+
+  if (all.length <= MAX_EMPTY_ROWS) {
+    return { rows: all, missing: [], addRows };
+  }
 
   return {
-    rows,
-    hasMore: rows.length < all.length,
-    addRow: (row) => setAdded([...added, row]),
+    rows: all.filter(isUsed),
+    missing: all.filter((row) => !isUsed(row)),
+    addRows,
   };
 }
 

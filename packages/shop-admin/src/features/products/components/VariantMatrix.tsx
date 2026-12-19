@@ -1,4 +1,4 @@
-import { Button, formatMoney } from '@tradk/admin-react';
+import { formatMoney } from '@tradk/admin-react';
 import { cn } from '@tradk/admin-react/primitives';
 import { PlusIcon } from 'lucide-react';
 import { type MouseEvent, type ReactNode, useState } from 'react';
@@ -15,9 +15,9 @@ import {
   variantAt,
 } from '../utils/productDraft.js';
 import { selectedAfter } from '../utils/selection.js';
-import { AddRow } from './AddRow.js';
 import { ColumnsPicker } from './ColumnsPicker.js';
 import { CELL, HeadButton } from './HeadButton.js';
+import { RowsPicker } from './RowsPicker.js';
 
 export interface VariantMatrixProps {
   /** Each has values. At least two. */
@@ -43,23 +43,22 @@ export function VariantMatrix({
   onCreate,
 }: VariantMatrixProps) {
   const [columnId, setColumnId] = useState<string>();
-  const [choosingColumns, setChoosingColumns] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [flyout, setFlyout] = useState<'rows' | 'columns'>();
 
   const columnOption =
     options.find(({ id }) => id === columnId) ?? options.at(-1)!;
   const rowOptions = options.filter((option) => option !== columnOption);
-  const { rows, hasMore, addRow } = useVariantRows(rowOptions, variants);
+  const { rows, missing, addRows } = useVariantRows(rowOptions, variants);
   const columns = combinationsOf([columnOption]);
 
-  // Both open the variant's flyout, where the columns' one would be
+  // Both open the variant's flyout, where this one would be
   function select(ids: string[]): void {
-    setChoosingColumns(false);
+    setFlyout(undefined);
     onSelect(ids);
   }
 
   function create(place: ValueIds): void {
-    setChoosingColumns(false);
+    setFlyout(undefined);
     onCreate(place);
   }
 
@@ -73,31 +72,26 @@ export function VariantMatrix({
 
   const actions = (
     <>
-      {hasMore && !adding && (
-        <Button onPress={() => setAdding(true)}>Add rows</Button>
-      )}
+      <RowsPicker
+        options={rowOptions}
+        missing={missing}
+        onAdd={addRows}
+        open={flyout === 'rows'}
+        onOpenChange={(open) => setFlyout(open ? 'rows' : undefined)}
+      />
 
       <ColumnsPicker
         options={options}
         value={columnOption.id}
         onChange={setColumnId}
-        open={choosingColumns}
-        onOpenChange={setChoosingColumns}
+        open={flyout === 'columns'}
+        onOpenChange={(open) => setFlyout(open ? 'columns' : undefined)}
       />
     </>
   );
 
   return (
     <Section title="Variants" actions={actions}>
-      {hasMore && adding && (
-        <AddRow
-          key={rowOptions.map(({ id }) => id).join()}
-          options={rowOptions}
-          onAdd={addRow}
-          onClose={() => setAdding(false)}
-        />
-      )}
-
       <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
         <table className="w-full border-collapse text-sm [&_td]:border-l [&_td]:p-0 [&_th]:p-0 [&_th]:font-normal [&_th+th]:border-l [&_tr+tr]:border-t">
           <thead>
