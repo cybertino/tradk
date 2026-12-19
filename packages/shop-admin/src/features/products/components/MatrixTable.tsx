@@ -28,6 +28,10 @@ export interface MatrixBodyProps {
   onCreate(place: ValueIds): void;
 }
 
+/** A column's width at least, in rem. Where they don't fit, the table scrolls. */
+const MIN_COLUMN_WIDTH = 7;
+
+/** Its columns are all as wide, whatever is in them. */
 export function MatrixTable({
   options,
   rowOptions,
@@ -46,9 +50,14 @@ export function MatrixTable({
     );
   }
 
+  const columnCount = rowOptions.length + columns.length;
+
   return (
     <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
-      <table className="w-full border-collapse text-sm [&_td]:border-l [&_td]:p-0 [&_th]:p-0 [&_th]:font-normal [&_th+th]:border-l [&_tr+tr]:border-t">
+      <table
+        style={{ minWidth: `${columnCount * MIN_COLUMN_WIDTH}rem` }}
+        className="w-full table-fixed border-collapse text-sm wrap-break-word [&_td]:border-l [&_td]:p-0 [&_th]:p-0 [&_th]:font-normal [&_th+th]:border-l [&_tr+tr]:border-t"
+      >
         <thead>
           <tr className="border-b">
             {rowOptions.map((option) => (
@@ -62,9 +71,10 @@ export function MatrixTable({
             ))}
 
             {columns.map((column, i) => (
-              <th key={i} scope="col">
+              <th key={i} scope="col" className="h-px">
                 <HeadButton
                   name={titleOf(options, column)}
+                  className="h-full min-h-9 py-2"
                   onPress={() => selectAll(column)}
                 />
               </th>

@@ -29,7 +29,7 @@ export function HeadButton({
       className={cn(CELL, 'h-9 font-medium', className)}
       onClick={onPress}
     >
-      {name}
+      <span className="max-w-full">{name}</span>
       {note && (
         <span className="text-xs font-normal text-muted-foreground">
           {note}
