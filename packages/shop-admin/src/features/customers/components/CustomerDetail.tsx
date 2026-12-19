@@ -1,4 +1,10 @@
-import { PageTitle, TextInput, useAction, useForm } from '@tradk/admin-react';
+import {
+  PageTitle,
+  SidePanelGroup,
+  TextInput,
+  useAction,
+  useForm,
+} from '@tradk/admin-react';
 import type { ComponentType } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
@@ -74,6 +80,13 @@ export function CustomerDetail({
 
         <FormSection customer={customer} changes={changes} onChange={change} />
       </PageForm>
+
+      <SidePanelGroup title="Customer">
+        Since{' '}
+        {customer.createdAt.toLocaleDateString(undefined, {
+          dateStyle: 'medium',
+        })}
+      </SidePanelGroup>
     </>
   );
 }

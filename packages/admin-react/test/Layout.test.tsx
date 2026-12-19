@@ -17,6 +17,7 @@ import {
   Link,
   PageTitle,
   SidePanelGroup,
+  SidePanelView,
 } from '../src/index.js';
 import { SidebarTrigger } from '../src/primitives.js';
 
@@ -45,6 +46,21 @@ const pages = {
       <>
         <PageTitle>Order #1</PageTitle>
         <SidePanelGroup title="Status">Open</SidePanelGroup>
+        <Link to="/customers/1">Its customer</Link>
+      </>
+    ),
+  }),
+
+  customer: definePage({
+    path: '/customers/:id',
+    component: () => (
+      <>
+        <PageTitle>Ann</PageTitle>
+        <SidePanelView title="Loyalty" icon={null}>
+          <SidePanelGroup title="Points">7</SidePanelGroup>
+        </SidePanelView>
+        <SidePanelGroup title="Contact">ann@example.com</SidePanelGroup>
+        <Link to="/orders/1">Their order</Link>
       </>
     ),
   }),
@@ -140,4 +156,43 @@ it("shows a page's groups in the panel, which a page without any doesn't have", 
 
   expect(screen.queryByRole('region', { name: 'Status' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Show the details' })).toBeNull();
+});
+
+const viewButtons = () =>
+  within(screen.getByRole('navigation', { name: 'Views' })).getAllByRole(
+    'button',
+  );
+const shownView = () =>
+  viewButtons().find((button) => button.getAttribute('aria-current') === 'true')
+    ?.textContent;
+
+it("switches to a page's own view in the panel, on every page that has it", () => {
+  open('/customers/1');
+
+  const panel = screen.getByRole('complementary', { name: 'Details' });
+  const title = () =>
+    within(panel).getByRole('heading', { level: 2 }).textContent;
+  const isHidden = (text: string) =>
+    within(panel).getByText(text).closest('.hidden') !== null;
+
+  expect(viewButtons().map((button) => button.textContent)).toEqual([
+    'Details',
+    'Loyalty',
+  ]);
+  expect(shownView()).toBe('Details');
+  expect([isHidden('ann@example.com'), isHidden('7')]).toEqual([false, true]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Loyalty' }));
+
+  expect(title()).toBe('Loyalty');
+  expect([isHidden('ann@example.com'), isHidden('7')]).toEqual([true, false]);
+
+  fireEvent.click(screen.getByRole('link', { name: 'Their order' }));
+
+  expect(viewButtons()).toHaveLength(1);
+  expect(shownView()).toBe('Details');
+
+  fireEvent.click(screen.getByRole('link', { name: 'Its customer' }));
+
+  expect(shownView()).toBe('Loyalty');
 });

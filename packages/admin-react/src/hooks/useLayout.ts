@@ -20,16 +20,29 @@ interface LayoutContext {
 }
 
 interface SidePanelState {
-  outlet: HTMLElement | null;
-  setOutlet(outlet: HTMLElement | null): void;
-  /** Whether the page has something in it. */
-  used: boolean;
-  /** Counts a group until the returned function is called. */
-  addGroup(): () => void;
+  /** For the groups that aren't in a view of their own. */
+  detailsOutlet: HTMLElement | null;
+  setDetailsOutlet(outlet: HTMLElement | null): void;
+  viewsOutlet: HTMLElement | null;
+  setViewsOutlet(outlet: HTMLElement | null): void;
+  /** For the views' buttons. */
+  navOutlet: HTMLElement | null;
+  setNavOutlet(outlet: HTMLElement | null): void;
+  /** The titles of the views the page has. Without any there's no panel. */
+  views: string[];
+  /** Has the view until the returned function is called. */
+  addView(title: string): () => void;
+  /** The view that's shown. */
+  view: string | undefined;
+  /** Stays chosen on other pages that have a view with this title. */
+  setView(title: string): void;
   /** Whether it's folded away, on a wide screen. */
   folded: boolean;
   setFolded(folded: boolean): void;
 }
+
+/** The view of the groups that aren't in any other. */
+export const DETAILS = 'Details';
 
 export const LayoutContext = createContext<LayoutContext | null>(null);
 
@@ -55,21 +68,48 @@ export function useLayoutState(): LayoutContext {
 }
 
 function useSidePanelState(): SidePanelState {
-  const [outlet, setOutlet] = useState<HTMLElement | null>(null);
-  const [groups, setGroups] = useState(0);
+  const [detailsOutlet, setDetailsOutlet] = useState<HTMLElement | null>(null);
+  const [viewsOutlet, setViewsOutlet] = useState<HTMLElement | null>(null);
+  const [navOutlet, setNavOutlet] = useState<HTMLElement | null>(null);
+  const [views, setViews] = useState<string[]>([]);
+  const [chosen, setView] = useState(DETAILS);
   const [folded, setFolded] = useState(false);
-  const used = groups > 0;
+  const view = shownView(views, chosen);
 
-  const addGroup = useCallback(() => {
-    setGroups((count) => count + 1);
+  const addView = useCallback((title: string) => {
+    setViews((titles) => [...titles, title]);
 
-    return () => setGroups((count) => count - 1);
+    return () => setViews((titles) => withoutOne(titles, title));
   }, []);
 
   return useMemo(
-    () => ({ outlet, setOutlet, used, addGroup, folded, setFolded }),
-    [outlet, used, addGroup, folded],
+    () => ({
+      detailsOutlet,
+      setDetailsOutlet,
+      viewsOutlet,
+      setViewsOutlet,
+      navOutlet,
+      setNavOutlet,
+      views,
+      addView,
+      view,
+      setView,
+      folded,
+      setFolded,
+    }),
+    [detailsOutlet, viewsOutlet, navOutlet, views, addView, view, folded],
   );
+}
+
+function shownView(views: string[], chosen: string): string | undefined {
+  return [chosen, DETAILS].find((title) => views.includes(title)) ?? views[0];
+}
+
+/** Each group in the details adds their title, so there can be more of the same. */
+function withoutOne(titles: string[], title: string): string[] {
+  const index = titles.indexOf(title);
+
+  return titles.filter((_, i) => i !== index);
 }
 
 export function useLayout(): LayoutContext {
@@ -82,11 +122,12 @@ export function useLayout(): LayoutContext {
   return context;
 }
 
-/** For a group: shows the panel while the group is there. Returns where to render it. */
-export function useSidePanelOutlet(): HTMLElement | null {
-  const { outlet, addGroup } = useLayout().sidePanel;
+/** Shows the panel, with this view in it, for as long as the component is there. */
+export function useSidePanelView(title: string): SidePanelState {
+  const { sidePanel } = useLayout();
+  const { addView } = sidePanel;
 
-  useLayoutEffect(addGroup, [addGroup]);
+  useLayoutEffect(() => addView(title), [addView, title]);
 
-  return outlet;
+  return sidePanel;
 }

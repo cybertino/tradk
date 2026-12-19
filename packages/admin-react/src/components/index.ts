@@ -64,6 +64,8 @@ export {
   SidePanelGroup,
   type SidePanelGroupProps,
   SidePanelTrigger,
+  SidePanelView,
+  type SidePanelViewProps,
 } from './SidePanel.js';
 export {
   DefaultTextInput,
