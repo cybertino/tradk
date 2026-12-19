@@ -1,17 +1,15 @@
 import {
-  Button,
   ConfirmButton,
   ErrorMessage,
   PageTitle,
   SidePanelActions,
   SidePanelGroup,
+  Switch,
   TextInput,
   useAction,
   useAdmin,
   useForm,
 } from '@tradk/admin-react';
-import { Badge } from '@tradk/admin-react/primitives';
-import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
@@ -119,8 +117,8 @@ function ProductVisibility({ product, routes }: ProductPanelProps) {
   const { errors, fail, reset } = useForm();
   const { run, running } = useAction(routes.updateProduct);
 
-  async function toggle(): Promise<void> {
-    const [, error] = await run({ params: { id }, body: { active: !active } });
+  async function save(shown: boolean): Promise<void> {
+    const [, error] = await run({ params: { id }, body: { active: shown } });
 
     if (error) {
       fail(error);
@@ -131,20 +129,14 @@ function ProductVisibility({ product, routes }: ProductPanelProps) {
 
   return (
     <SidePanelGroup title="Visibility">
-      <div>
-        <Badge variant={active ? 'success' : 'outline'}>
-          {active ? 'Shown in the shop' : 'Hidden'}
-        </Badge>
-      </div>
+      <Switch
+        label="Shown in the shop"
+        checked={active}
+        disabled={running}
+        onChange={save}
+      />
 
       {errors.form && <ErrorMessage message={errors.form} />}
-
-      <SidePanelActions>
-        <Button intent="primary" disabled={running} onPress={toggle}>
-          {active ? <EyeOffIcon /> : <EyeIcon />}
-          {active ? 'Hide from the shop' : 'Show in the shop'}
-        </Button>
-      </SidePanelActions>
     </SidePanelGroup>
   );
 }

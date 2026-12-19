@@ -1,10 +1,10 @@
 import {
   Button,
-  Checkbox,
   MoneyInput,
   SidePanelActions,
   SidePanelFlyout,
   SidePanelGroup,
+  Switch,
   TextInput,
 } from '@tradk/admin-react';
 import { Trash2Icon } from 'lucide-react';
@@ -153,7 +153,7 @@ function SharedFields({
         value={sameStock ? stock : null}
         onChange={(value) => onChange({ stock: value })}
       />
-      <Checkbox
+      <Switch
         label={sameAvailable ? 'Available to buy' : 'Available (they differ)'}
         checked={sameAvailable && !unavailable}
         onChange={(available) => onChange({ unavailable: !available })}

@@ -60,5 +60,6 @@ export {
   useSidebar,
 } from './primitives/Sidebar.js';
 export { Skeleton } from './primitives/Skeleton.js';
+export { Switch } from './primitives/Switch.js';
 export { Textarea } from './primitives/Textarea.js';
 export { cn } from './utils/cn.js';

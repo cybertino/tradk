@@ -126,8 +126,8 @@ it('creates a product without options', async () => {
   ).toBe('true');
 
   type('Price', '5');
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Shown in the shop' }));
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Available to buy' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Shown in the shop' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Available to buy' }));
   type('Stock', '3');
   press('Create');
 
@@ -168,7 +168,7 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['4', '4']);
 
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Available to buy' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Available to buy' }));
 
   expect(screen.getAllByText('unavailable')).toHaveLength(2);
 
@@ -346,14 +346,20 @@ it('hides a product from the shop, and shows it again', async () => {
   open('/products');
   fireEvent.click(await screen.findByRole('link', { name: 'T-shirt' }));
 
-  const press = async (name: string) =>
-    fireEvent.click(await screen.findByRole('button', { name }));
+  const toggle = async () =>
+    fireEvent.click(
+      await screen.findByRole('switch', { name: 'Shown in the shop' }),
+    );
+  const isShown = (shown: boolean) =>
+    waitFor(() =>
+      expect(
+        screen.getByRole('switch', { checked: shown }).ariaDisabled,
+      ).not.toBe('true'),
+    );
 
-  await press('Hide from the shop');
+  await toggle();
+  await isShown(false);
 
-  expect(await screen.findByText('Hidden')).toBeTruthy();
-
-  await press('Show in the shop');
-
-  expect(await screen.findByText('Shown in the shop')).toBeTruthy();
+  await toggle();
+  await isShown(true);
 });

@@ -1,7 +1,7 @@
 import {
-  Checkbox,
   MoneyInput,
   SidePanelGroup,
+  Switch,
   TextInput,
 } from '@tradk/admin-react';
 
@@ -33,14 +33,14 @@ export function NewProductDetails({
   return (
     <>
       <SidePanelGroup title="Visibility">
-        <Checkbox
+        <Switch
           label="Shown in the shop"
           checked={active}
           onChange={onActiveChange}
         />
 
         {variant && (
-          <Checkbox
+          <Switch
             label="Available to buy"
             checked={!variant.unavailable}
             onChange={(available) =>

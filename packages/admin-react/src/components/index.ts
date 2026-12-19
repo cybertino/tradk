@@ -9,6 +9,7 @@ import { MoneyInput } from './MoneyInput.js';
 import { NavPanel } from './NavPanel.js';
 import { PageTitle } from './PageTitle.js';
 import { Select } from './Select.js';
+import { Switch } from './Switch.js';
 import { TextInput } from './TextInput.js';
 
 /** The components any admin has, for `defineComponents()`. */
@@ -24,6 +25,7 @@ export const baseSlots = {
   NavPanel,
   PageTitle,
   Select,
+  Switch,
   TextInput,
 };
 
@@ -76,6 +78,7 @@ export {
   SidePanelSubView,
   type SidePanelSubViewProps,
 } from './SidePanelSubView.js';
+export { DefaultSwitch, Switch, type SwitchProps } from './Switch.js';
 export {
   DefaultTextInput,
   TextInput,
