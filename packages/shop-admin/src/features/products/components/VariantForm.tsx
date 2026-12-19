@@ -14,6 +14,7 @@ import type {
   BaseVariant,
   BaseVariantChanges,
 } from '../product.types.js';
+import { StockInput } from './StockInput.js';
 
 interface VariantFormProps {
   product: BaseProduct;
@@ -90,14 +91,11 @@ export function VariantForm({
           onChange={(compareAtPrice) => change({ compareAtPrice })}
         />
 
-        <TextInput
-          label="Stock (empty: not tracked)"
-          type="number"
-          value={String(values.stock ?? '')}
+        <StockInput
+          label="Stock"
+          value={values.stock ?? null}
           error={errors.fields.stock}
-          onChange={(stock) =>
-            change({ stock: stock === '' ? null : Number(stock) })
-          }
+          onChange={(stock) => change({ stock })}
         />
       </div>
 

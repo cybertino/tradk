@@ -52,7 +52,7 @@ export function DefaultTextInput({
             {...attributes}
           />
         ) : (
-          <div className="relative">
+          <div className="relative has-[button+button]:[&>input]:pr-17">
             <Input
               placeholder={placeholder}
               type={type}
@@ -60,7 +60,9 @@ export function DefaultTextInput({
               value={value}
               onChange={change}
               className={cn(
-                actions && 'pr-19',
+                // A number's own arrows would be under them
+                actions &&
+                  '[appearance:textfield] pr-10 [&::-webkit-inner-spin-button]:appearance-none',
                 readOnly && 'text-muted-foreground',
               )}
               {...attributes}

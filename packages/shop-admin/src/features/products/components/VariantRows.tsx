@@ -217,7 +217,7 @@ function VariantRow({
           onChange={(price) => onChange({ price })}
         />
       </td>
-      <td className="w-24 min-w-24">
+      <td className="w-28 min-w-28">
         <StockInput
           label={`Stock of ${title}`}
           placeholder="–"

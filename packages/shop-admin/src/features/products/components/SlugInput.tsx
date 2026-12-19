@@ -1,7 +1,8 @@
 import { TextInput } from '@tradk/admin-react';
-import { Button } from '@tradk/admin-react/primitives';
 import { LockIcon, LockOpenIcon, RefreshCwIcon } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
+
+import { InlineButton } from './InlineButton.js';
 
 interface SlugInputProps {
   value: string;
@@ -48,27 +49,5 @@ export function SlugInput({
         </>
       }
     />
-  );
-}
-
-interface InlineButtonProps {
-  label: string;
-  onPress(): void;
-  children: ReactNode;
-}
-
-function InlineButton({ label, onPress, children }: InlineButtonProps) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label={label}
-      title={label}
-      className="size-7 text-muted-foreground"
-      onClick={onPress}
-    >
-      {children}
-    </Button>
   );
 }

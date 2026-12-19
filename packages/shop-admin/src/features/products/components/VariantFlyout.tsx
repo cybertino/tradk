@@ -149,8 +149,8 @@ function SharedFields({
       />
       <StockInput
         label="Stock"
-        placeholder={sameStock ? 'Not tracked' : 'They differ'}
         value={sameStock ? stock : null}
+        differs={!sameStock}
         onChange={(value) => onChange({ stock: value })}
       />
       <Switch

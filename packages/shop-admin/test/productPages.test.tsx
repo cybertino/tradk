@@ -201,6 +201,12 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['4', '4']);
 
+  // Theirs differ, so there's no number to remove
+  type('Stock of M', '5');
+  press("Don't track: Stock");
+  expect([valueOf('Stock of M'), valueOf('Stock of L')]).toEqual(['', '']);
+  expect(screen.queryByRole('button', { name: /^Don't track/ })).toBeNull();
+
   fireEvent.click(screen.getByRole('switch', { name: 'Available' }));
 
   expect(screen.getAllByText('unavailable')).toHaveLength(2);
