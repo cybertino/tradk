@@ -1,4 +1,5 @@
 import {
+  MarkdownInput,
   PageTitle,
   TextInput,
   useAction,
@@ -8,13 +9,16 @@ import {
 } from '@tradk/admin-react';
 import { useState } from 'react';
 
+import { PageColumns } from '../../../components/PageColumns.js';
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseProductOption } from '../product.types.js';
+import type { PanelImage } from '../utils/images.js';
 import {
   type DraftOption,
   type DraftVariant,
   isComplete,
+  moved,
   newDraft,
   newProductOf,
   optionsWithValues,
@@ -23,6 +27,7 @@ import {
   withVariantsAt,
 } from '../utils/productDraft.js';
 import { slugOf } from '../utils/slugOf.js';
+import { ImagesPanel } from './ImagesPanel.js';
 import { NewProductDetails } from './NewProductDetails.js';
 import { OptionsView } from './OptionsView.js';
 import { VariantFlyout } from './VariantFlyout.js';
@@ -32,6 +37,7 @@ import { VariantRows } from './VariantRows.js';
 interface NewProductFields {
   name: string;
   slug: string;
+  description: string;
   active: boolean;
 }
 
@@ -48,9 +54,10 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
     onSuccess: ({ id }) => navigate(`/products/${id}`),
   });
   const { changes, change, errors, fail } = useForm<NewProductFields>();
-  const { name = '', active = true } = changes;
+  const { name = '', description = '', active = true } = changes;
   const slug = changes.slug ?? slugOf(name);
 
+  const { images, ...editImages } = useDraftImages();
   const { open } = useSidePanel();
   const { draft, selected, editing, ...edit } = useDraft();
   const selectedIds = selected.map(({ id }) => id);
@@ -76,7 +83,14 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
 
   async function create(): Promise<void> {
     const [, error] = await run({
-      body: { name, slug, active, ...newProductOf(draft, slug) },
+      body: {
+        name,
+        slug,
+        description: description || null,
+        active,
+        images: images.map(({ url, alt }) => ({ url, alt })),
+        ...newProductOf(draft, slug),
+      },
     });
 
     if (error) {
@@ -99,27 +113,45 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
     <>
       <PageTitle>New product</PageTitle>
 
-      <PageForm
-        submit="Create"
-        disabled={
-          running || (needsPrice ? name === '' || slug === '' : !complete)
+      <PageColumns
+        aside={
+          <ImagesPanel
+            images={images}
+            onAdd={editImages.add}
+            onMove={editImages.move}
+            onAltChange={editImages.changeAlt}
+            onRemove={editImages.remove}
+          />
         }
-        error={errors.form ?? (differ ? errors.fields.sku : undefined)}
-        onSubmit={submit}
       >
-        <TextInput
-          label="Name"
-          value={name}
-          error={errors.fields.name}
-          onChange={(value) => change({ name: value })}
-        />
-        <TextInput
-          label="Slug"
-          value={slug}
-          error={errors.fields.slug}
-          onChange={(value) => change({ slug: value })}
-        />
-      </PageForm>
+        <PageForm
+          submit="Create"
+          disabled={
+            running || (needsPrice ? name === '' || slug === '' : !complete)
+          }
+          error={errors.form ?? (differ ? errors.fields.sku : undefined)}
+          onSubmit={submit}
+        >
+          <TextInput
+            label="Name"
+            value={name}
+            error={errors.fields.name}
+            onChange={(value) => change({ name: value })}
+          />
+          <TextInput
+            label="Slug"
+            value={slug}
+            error={errors.fields.slug}
+            onChange={(value) => change({ slug: value })}
+          />
+          <MarkdownInput
+            label="Description"
+            value={description}
+            error={errors.fields.description}
+            onChange={(value) => change({ description: value })}
+          />
+        </PageForm>
+      </PageColumns>
 
       {options.length === 1 && (
         <VariantRows
@@ -177,6 +209,28 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
       )}
     </>
   );
+}
+
+/** The images that the product will have. Their files are stored already. */
+function useDraftImages() {
+  const [images, setImages] = useState<PanelImage[]>([]);
+
+  return {
+    images,
+    // Others may have been added while the files were stored
+    add: (urls: string[]) =>
+      setImages((current) => [
+        ...current,
+        ...urls.map((url) => ({ id: url, url, alt: null })),
+      ]),
+    move: (from: number, to: number) => setImages(moved(images, from, to)),
+    changeAlt: (id: string, alt: string | null) =>
+      setImages(
+        images.map((image) => (image.id === id ? { ...image, alt } : image)),
+      ),
+    remove: (id: string) =>
+      setImages(images.filter((image) => image.id !== id)),
+  };
 }
 
 /** The options and variants, and which variants are selected. They're edited until that's closed. */

@@ -41,3 +41,21 @@
   display: grid;
   gap: 4px;
 }
+
+.shop-thumbnail {
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.shop-images {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.shop-images img {
+  height: 280px;
+  border-radius: 6px;
+}

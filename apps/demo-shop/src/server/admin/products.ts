@@ -2,6 +2,7 @@ import { defineHandlers } from '@tradk/api/server';
 
 import { adminRoutes } from '../../contract/admin';
 import { tradk } from '../tradk';
+import { deleteUpload } from '../uploads';
 
 const { actions } = tradk;
 
@@ -15,7 +16,27 @@ export const productHandlers = defineHandlers(adminRoutes, {
   },
 
   deleteProduct: async ({ params: { id } }) => {
+    const { images } = await actions.getProduct(id);
+
     await actions.deleteProduct(id);
+    await Promise.all(images.map(({ url }) => deleteUpload(url)));
+  },
+
+  createImage: ({ params: { id }, body }) =>
+    actions.createProductImage({ ...body, productId: id }),
+
+  updateImage: async ({ params: { id }, body }) => {
+    await actions.updateProductImage({ ...body, id });
+  },
+
+  deleteImage: async ({ params: { id } }) => {
+    const { url } = await actions.deleteProductImage(id);
+
+    await deleteUpload(url);
+  },
+
+  reorderImages: async ({ params: { id }, body: { ids } }) => {
+    await actions.reorderProductImages({ productId: id, ids });
   },
 
   createVariant: ({ params: { id }, body }) =>

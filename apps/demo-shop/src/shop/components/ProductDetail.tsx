@@ -3,6 +3,7 @@
 import type { ResponseOf } from '@tradk/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import Markdown from 'react-markdown';
 
 import type { shopRoutes } from '../../contract/shop';
 import { addToCart } from '../data/cart';
@@ -38,7 +39,16 @@ export function ProductDetail({ slug }: { slug: string }) {
   return (
     <>
       <h1>{product.name}</h1>
-      {product.description && <p>{product.description}</p>}
+
+      {product.images.length > 0 && (
+        <div className="shop-images">
+          {product.images.map(({ id, url, alt }) => (
+            <img key={id} src={url} alt={alt ?? ''} />
+          ))}
+        </div>
+      )}
+
+      {product.description && <Markdown>{product.description}</Markdown>}
 
       <ul className="shop-products">
         {product.variants.map((variant) => (

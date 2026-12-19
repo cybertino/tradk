@@ -6,14 +6,16 @@ import { Products } from '../tables/index.js';
 import { shownVariants } from '../utils/shownVariants.js';
 
 /**
- * A product that's shown in the shop, by its slug: with the variants that are
- * shown, whether they can be bought, and its options in the order to show them.
+ * A product that's shown in the shop, by its slug: with its images, the
+ * variants that are shown, whether they can be bought, and its options in the
+ * order to show them.
  */
 export const getCatalogProduct = defineAction(async ({ db }, slug: string) => {
   const product = await db
     .query(Products)
     .where((t) => and(eq(t.slug, slug), eq(t.active, true)))
     .with({
+      images: true,
       variants: { with: { optionValues: true } },
       options: { with: { option: true } },
     })

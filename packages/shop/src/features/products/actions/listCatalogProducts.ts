@@ -11,8 +11,8 @@ import { Products } from '../tables/index.js';
 import { shownVariants } from '../utils/shownVariants.js';
 
 /**
- * The products that are shown in the shop, by name, with the variants that
- * are shown and whether they can be bought. Finds them by name.
+ * The products that are shown in the shop, by name, with their images, the
+ * variants that are shown and whether they can be bought. Finds them by name.
  */
 export const listCatalogProducts = defineAction(
   async ({ db }, { search, page }: ListQuery = {}) => {
@@ -31,7 +31,10 @@ export const listCatalogProducts = defineAction(
     }
 
     const { rows, hasMore } = pageOf(
-      await query.with({ variants: { with: { optionValues: true } } }),
+      await query.with({
+        images: true,
+        variants: { with: { optionValues: true } },
+      }),
     );
 
     return {

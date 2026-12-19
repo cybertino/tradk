@@ -8,6 +8,10 @@ import {
 } from '../internal/addProductOptions.js';
 import { Products } from '../tables/index.js';
 import {
+  createProductImage,
+  type NewProductImage,
+} from './createProductImage.js';
+import {
   createProductVariant,
   type NewProductVariant,
 } from './createProductVariant.js';
@@ -23,16 +27,18 @@ export interface NewProduct {
   slug: string;
   description?: string | null;
   active?: boolean;
+  /** In the order to show: the first one stands for the product. */
+  images?: Pick<NewProductImage, 'url' | 'alt'>[];
   /** What its variants differ by, in the order to show: shared options, and new ones that only it has. */
   options?: ProductOptionChoice[];
   /** At least one: variants are what's sold. Without options, exactly one. */
   variants: [Variant, ...Variant[]];
 }
 
-/** Creates a product with its own options and its variants, which are sorted as given. */
+/** Creates a product with its images, its own options and its variants, which are sorted as given. */
 export const createProduct = defineAction(
   async ({ db }, params: NewProduct) => {
-    const { options = [], variants, ...columns } = params;
+    const { images = [], options = [], variants, ...columns } = params;
 
     if (variants.length === 0) {
       throw new Error(`Product "${params.slug}" needs at least one variant.`);
@@ -44,6 +50,10 @@ export const createProduct = defineAction(
       .returning((t) => ({ id: t.id }));
 
     const { id } = product!;
+    for (const [sortOrder, image] of images.entries()) {
+      await createProductImage({ ...image, productId: id, sortOrder });
+    }
+
     const productOptions = await addProductOptions({ productId: id, options });
 
     // One by one, as each is placed after the one before

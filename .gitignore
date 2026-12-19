@@ -6,3 +6,4 @@ dist/
 *.tsbuildinfo
 .next/
 next-env.d.ts
+apps/demo-shop/uploads/

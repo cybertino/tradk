@@ -52,6 +52,21 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
       await actions.deleteProduct(id);
     },
 
+    createImage: ({ params: { id }, body }) =>
+      actions.createProductImage({ ...body, productId: id }),
+
+    updateImage: async ({ params: { id }, body }) => {
+      await actions.updateProductImage({ ...body, id });
+    },
+
+    deleteImage: async ({ params: { id } }) => {
+      await actions.deleteProductImage(id);
+    },
+
+    reorderImages: async ({ params: { id }, body: { ids } }) => {
+      await actions.reorderProductImages({ productId: id, ids });
+    },
+
     createVariant: ({ params: { id }, body }) =>
       actions.createProductVariant({ ...body, productId: id }),
 

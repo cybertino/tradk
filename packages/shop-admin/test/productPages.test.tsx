@@ -47,9 +47,25 @@ beforeAll(async () => {
 afterEach(cleanup);
 afterAll(() => admin.drop());
 
+/** Stands for the app's own place for files. */
+const uploadFile = async (file: File) => {
+  if (file.type === 'image/svg+xml') {
+    throw new Error('No SVG.');
+  }
+
+  return `/uploads/${file.name}`;
+};
+
 function open(path: string): void {
   window.history.replaceState(null, '', `/admin${path}`);
-  render(<Admin pages={shop.pages} apiUrl={admin.apiUrl} basePath="/admin" />);
+  render(
+    <Admin
+      pages={shop.pages}
+      apiUrl={admin.apiUrl}
+      basePath="/admin"
+      uploadFile={uploadFile}
+    />,
+  );
 }
 
 const type = (label: string | HTMLElement, value: string) =>
@@ -481,4 +497,91 @@ it('hides a product from the shop, and shows it again', async () => {
 
   await toggle();
   await isShown(true);
+});
+
+const addImages = (...names: string[]) =>
+  fireEvent.change(screen.getByLabelText('Image files'), {
+    target: {
+      files: names.map(
+        (name) =>
+          new File([''], name, {
+            type: name.endsWith('.svg') ? 'image/svg+xml' : 'image/png',
+          }),
+      ),
+    },
+  });
+
+const imageButtons = () =>
+  screen
+    .getAllByRole('button', { name: /^Edit / })
+    .map((element) => element.getAttribute('aria-label'));
+
+const storedImages = async (slug: string) => {
+  const product = await admin.db
+    .query(admin.tradk.tables.Products)
+    .where((t) => eq(t.slug, slug))
+    .with({ images: true })
+    .first();
+
+  return product!.images.map(({ url, alt }) => ({ url, alt }));
+};
+
+it('creates a product with images and a formatted description', async () => {
+  open('/products/new');
+  await screen.findByRole('textbox', { name: 'Description' });
+  type('Name', 'Vase');
+  type('Price', '30');
+
+  addImages('a.png', 'b.svg', 'c.png');
+  expect((await screen.findByRole('alert')).textContent).toBe('No SVG.');
+  expect(imageButtons()).toEqual(['Edit image 1', 'Edit image 2']);
+
+  press('Edit image 2');
+  const flyout = within(await screen.findByRole('dialog', { name: 'Image' }));
+
+  type(flyout.getByLabelText('Description'), 'Side');
+  fireEvent.click(flyout.getByRole('button', { name: 'Confirm' }));
+
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Move Side/ }), {
+    key: 'ArrowUp',
+  });
+  press('Create');
+  await screen.findByRole('heading', { name: 'Vase' });
+
+  expect(await storedImages('vase')).toEqual([
+    { url: '/uploads/c.png', alt: 'Side' },
+    { url: '/uploads/a.png', alt: null },
+  ]);
+});
+
+it("changes a product's images at once", async () => {
+  open(`/products/${shirtId}`);
+  await screen.findByRole('region', { name: 'Images' });
+
+  addImages('1.png', '2.png');
+  await screen.findByRole('button', { name: 'Edit image 2' });
+
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Move image 2/ }), {
+    key: 'ArrowUp',
+  });
+  await waitFor(async () =>
+    expect((await storedImages('shirt')).map(({ url }) => url)).toEqual([
+      '/uploads/2.png',
+      '/uploads/1.png',
+    ]),
+  );
+
+  press('Edit image 1');
+  press('Remove');
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', {
+      name: 'Remove',
+    }),
+  );
+
+  await waitFor(async () =>
+    expect(await storedImages('shirt')).toEqual([
+      { url: '/uploads/1.png', alt: null },
+    ]),
+  );
 });

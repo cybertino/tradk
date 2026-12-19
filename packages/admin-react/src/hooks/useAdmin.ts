@@ -4,9 +4,14 @@ import type { Location } from '../features/pages/hooks/useRouter.js';
 import type { NavSection } from '../features/pages/page.types.js';
 import type { AdminComponents } from '../features/slots/slot.types.js';
 
+/** Stores a file, e.g. a product's image, and returns its URL. What it throws is shown. */
+export type UploadFile = (file: File) => Promise<string>;
+
 export interface AdminContext {
   /** Where the contract's routes are served, e.g. `/api/admin`. */
   apiUrl: string;
+  /** Stores a file and says where it is, if the app has a place for files. */
+  uploadFile?: UploadFile;
   components: AdminComponents;
   location: Location;
   navigation: NavSection[];

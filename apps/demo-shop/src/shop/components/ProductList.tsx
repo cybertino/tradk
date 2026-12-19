@@ -28,8 +28,11 @@ export function ProductList() {
       <h1>Products</h1>
 
       <ul className="shop-products">
-        {data.products.map(({ id, slug, name, variants }) => (
+        {data.products.map(({ id, slug, name, images, variants }) => (
           <li key={id}>
+            {images[0] && (
+              <img className="shop-thumbnail" src={images[0].url} alt="" />
+            )}
             <Link href={`/products/${slug}`}>{name}</Link>
             <PriceFrom prices={variants.map(({ price }) => price)} />
             {variants.some(({ available }) => available) ? null : (

@@ -148,7 +148,7 @@ export function codeOf({
   return code ?? slugOf(name);
 }
 
-/** Options or values, with one of them at the place of another. */
+/** Options, values or images, with one of them at the place of another. */
 export function moved<T>(items: T[], from: number, to: number): T[] {
   const others = items.filter((_, i) => i !== from);
 

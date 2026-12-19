@@ -16,7 +16,12 @@ const productFields = {
   id: z.uuid(),
   name: z.string(),
   slug: z.string(),
+  /** Markdown. */
   description: z.string().nullable(),
+  /** The first one stands for the product. */
+  images: z.array(
+    z.object({ id: z.uuid(), url: z.string(), alt: z.string().nullable() }),
+  ),
 };
 
 const Variant = z.object({

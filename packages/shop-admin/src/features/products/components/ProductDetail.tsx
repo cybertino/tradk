@@ -1,6 +1,7 @@
 import {
   ConfirmButton,
   ErrorMessage,
+  MarkdownInput,
   PageTitle,
   SidePanelActions,
   SidePanelGroup,
@@ -12,6 +13,7 @@ import {
 } from '@tradk/admin-react';
 import type { ComponentType } from 'react';
 
+import { PageColumns } from '../../../components/PageColumns.js';
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
@@ -19,6 +21,7 @@ import type {
   BaseProductChanges,
   ProductFormSectionProps,
 } from '../product.types.js';
+import { ProductImages } from './ProductImages.js';
 import { VariantList, type VariantListProps } from './VariantList.js';
 
 interface ProductFormProps {
@@ -43,11 +46,13 @@ export function ProductDetail({
   return (
     <>
       <PageTitle>{product.name}</PageTitle>
-      <ProductForm
-        product={product}
-        routes={routes}
-        FormSection={FormSection}
-      />
+      <PageColumns aside={<ProductImages product={product} routes={routes} />}>
+        <ProductForm
+          product={product}
+          routes={routes}
+          FormSection={FormSection}
+        />
+      </PageColumns>
       <VariantList
         product={product}
         routes={routes}
@@ -97,9 +102,8 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
         onChange={(slug) => change({ slug })}
       />
 
-      <TextInput
+      <MarkdownInput
         label="Description"
-        multiline
         value={values.description ?? ''}
         error={errors.fields.description}
         onChange={(description) => change({ description: description || null })}

@@ -10,7 +10,11 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { ErrorMessage } from '../../../components/ErrorMessage.js';
 import { Layout } from '../../../components/Layout.js';
 import { Skeleton } from '../../../primitives/Skeleton.js';
-import { AdminContext, useAdmin } from '../../../hooks/useAdmin.js';
+import {
+  AdminContext,
+  type UploadFile,
+  useAdmin,
+} from '../../../hooks/useAdmin.js';
 import { LayoutContext, useLayoutState } from '../../../hooks/useLayout.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
@@ -25,6 +29,8 @@ export interface AdminProps {
   apiUrl: string;
   /** Where the admin itself is, e.g. `/admin`. */
   basePath?: string;
+  /** Stores a file where the app has them, and returns its URL. Without it, images can't be added. */
+  uploadFile?: UploadFile;
   /** What the app puts in the slots: `defineComponents()`. */
   components?: AdminComponents;
 }
@@ -36,6 +42,7 @@ export function Admin({
   title = 'Admin',
   apiUrl,
   basePath = '',
+  uploadFile,
   components = NO_COMPONENTS,
 }: AdminProps) {
   // Refused requests would be refused again
@@ -49,13 +56,14 @@ export function Admin({
     () =>
       location && {
         apiUrl,
+        uploadFile,
         components,
         location,
         navigation: navigationOf(pages, location.path),
         href,
         navigate,
       },
-    [apiUrl, components, location, pages, href, navigate],
+    [apiUrl, uploadFile, components, location, pages, href, navigate],
   );
 
   if (!context) {

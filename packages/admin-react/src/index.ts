@@ -1,5 +1,5 @@
 export * from './components/index.js';
-export { useAdmin } from './hooks/useAdmin.js';
+export { useAdmin, type UploadFile } from './hooks/useAdmin.js';
 export { formatMoney } from './utils/money.js';
 
 export { useAction, type UseActionOptions } from './hooks/useAction.js';

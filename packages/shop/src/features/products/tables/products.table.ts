@@ -24,6 +24,7 @@ export class Products extends Table('products') {
   id = uuid().primaryKey().default(randomUuid());
   name = string().notNull();
   slug = string().notNull().unique();
+  /** Markdown. */
   description = text();
   active = boolean().notNull().default(true);
   createdAt = createdAt();

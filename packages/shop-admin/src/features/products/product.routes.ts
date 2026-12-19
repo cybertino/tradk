@@ -19,6 +19,18 @@ const Option = z.object({
   values: z.array(OptionValue),
 });
 
+const Image = z.object({
+  id: z.uuid(),
+  url: z.string(),
+  /** What it shows, for those who can't see it. */
+  alt: z.string().nullable(),
+});
+
+const NewImage = z.object({
+  url: z.string().min(1),
+  alt: z.string().nullish(),
+});
+
 /** Without its variants. */
 const productFields = {
   id: z.uuid(),
@@ -80,6 +92,8 @@ const VariantOfNewProduct = NewVariant.omit({ optionValueIds: true }).extend({
 });
 
 const NewProduct = ProductInput.extend({
+  /** In the order to show: the first one stands for the product. */
+  images: z.array(NewImage).optional(),
   /** What its variants differ by: shared options, and new ones that only it has. */
   options: z.array(ProductOptionChoice).optional(),
   variants: z.tuple([VariantOfNewProduct], VariantOfNewProduct),
@@ -114,6 +128,8 @@ export function productRoutes<F extends ProductFields>(fields: F) {
 
   const FullProduct = z.object({
     ...productFields,
+    /** The first one stands for the product. */
+    images: z.array(Image),
     variants: z.array(Variant),
     /** What its variants differ by, with all values there are. */
     options: z.array(z.object({ option: Option })),
@@ -174,6 +190,41 @@ export function productRoutes<F extends ProductFields>(fields: F) {
       params: ById,
       response: { 204: null },
       errors: { NOT_FOUND: 404, IN_USE: 409 },
+    }),
+
+    createImage: defineRoute({
+      method: 'post',
+      path: '/products/:id/images',
+      params: ById,
+      body: NewImage,
+      response: { 201: ById },
+      errors: { NOT_FOUND: 404 },
+    }),
+
+    updateImage: defineRoute({
+      method: 'patch',
+      path: '/product-images/:id',
+      params: ById,
+      body: NewImage.pick({ alt: true }),
+      response: { 204: null },
+      errors: { NOT_FOUND: 404 },
+    }),
+
+    deleteImage: defineRoute({
+      method: 'delete',
+      path: '/product-images/:id',
+      params: ById,
+      response: { 204: null },
+      errors: { NOT_FOUND: 404 },
+    }),
+
+    reorderImages: defineRoute({
+      method: 'put',
+      path: '/products/:id/images/order',
+      params: ById,
+      body: z.object({ ids: z.array(z.uuid()) }),
+      response: { 204: null },
+      errors: { LIST_CHANGED: 409 },
     }),
 
     createVariant: defineRoute({
