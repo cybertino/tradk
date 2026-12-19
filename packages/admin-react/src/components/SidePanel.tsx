@@ -12,7 +12,9 @@ import { DETAILS, useLayout, useSidePanelView } from '../hooks/useLayout.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
 import { cn } from '../utils/cn.js';
 
-const VIEW_CLASSES = 'grid gap-6 px-4 py-6 lg:px-8 xl:px-4';
+/** Its groups, which scroll on their own on a wide screen. */
+const VIEW_CLASSES =
+  'grid flex-1 content-start gap-6 px-4 py-6 lg:px-8 xl:overflow-y-auto xl:px-4';
 
 const InView = createContext(false);
 
@@ -37,7 +39,7 @@ export function SidePanel() {
       <SidePanelHeader />
 
       <div className="flex min-h-0 flex-1">
-        <div ref={setViewsOutlet} className="min-w-0 flex-1 xl:overflow-y-auto">
+        <div ref={setViewsOutlet} className="flex min-w-0 flex-1 flex-col">
           <div
             ref={setDetailsOutlet}
             className={cn(VIEW_CLASSES, view !== DETAILS && 'hidden')}
@@ -86,7 +88,10 @@ function SidePanelNav() {
   );
 }
 
-function ViewButton({ title, icon }: Omit<SidePanelViewProps, 'children'>) {
+function ViewButton({
+  title,
+  icon,
+}: Pick<SidePanelViewProps, 'title' | 'icon'>) {
   const { view, setView } = useLayout().sidePanel;
   const shown = view === title;
 
@@ -129,6 +134,8 @@ export interface SidePanelViewProps {
   /** Short, as it's on the view's button too. No other view of the page can have the same. */
   title: string;
   icon: ReactNode;
+  /** Buttons for the whole view. They stay at the bottom of the panel while the groups scroll. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -140,19 +147,40 @@ export interface SidePanelViewProps {
  *     <SidePanelGroup title="Points">{points}</SidePanelGroup>
  *   </SidePanelView>
  */
-export function SidePanelView({ title, icon, children }: SidePanelViewProps) {
+export function SidePanelView({
+  title,
+  icon,
+  footer,
+  children,
+}: SidePanelViewProps) {
   const { view, viewsOutlet, navOutlet } = useSidePanelView(title);
   const content = <InView value={true}>{children}</InView>;
 
   if (!viewsOutlet) {
-    return content;
+    return (
+      <>
+        {content}
+        {footer}
+      </>
+    );
   }
 
   return (
     <>
       {createPortal(
-        <div className={cn(VIEW_CLASSES, view !== title && 'hidden')}>
-          {content}
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 flex-col',
+            view !== title && 'hidden',
+          )}
+        >
+          <div className={VIEW_CLASSES}>{content}</div>
+
+          {footer && (
+            <div className="flex shrink-0 gap-3 border-t bg-card px-4 py-4 *:flex-1 lg:px-8 xl:px-4">
+              {footer}
+            </div>
+          )}
         </div>,
         viewsOutlet,
       )}

@@ -81,7 +81,7 @@ it('creates a product with a shared option, and goes to it', async () => {
   type('Name', 'Café Mug');
   type('Price', '12,5');
   type(
-    'Or a shared one',
+    'Shared option',
     (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
   );
 
@@ -151,6 +151,9 @@ it('changes the variants of one option in a list, until there is another option'
   type('Name', 'Cap');
   type('Price', '9');
   press('New option');
+
+  expect(document.activeElement).toBe(screen.getByLabelText('Option name'));
+
   type('Option name', 'Size');
   addValues('Size', 'S, M, L');
 
@@ -188,7 +191,7 @@ it('creates a product with options of its own', async () => {
 
   // A copy of the shared one, with another value
   type(
-    'Or a shared one',
+    'Shared option',
     (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
   );
   press('Customize');

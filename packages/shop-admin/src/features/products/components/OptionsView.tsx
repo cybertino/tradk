@@ -19,7 +19,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import type { BaseProductOption } from '../product.types.js';
 import {
@@ -41,13 +41,30 @@ interface OptionsViewProps {
 
 /** In the side panel: what a new product's variants differ by. Its own options are made here, shared ones are picked. */
 export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
+  const add = (option: DraftOption) => onChange([...options, option]);
   const replace = (option: DraftOption) =>
     onChange(options.map((other) => (other.id === option.id ? option : other)));
   const remove = (option: DraftOption) =>
     onChange(options.filter(({ id }) => id !== option.id));
 
   return (
-    <SidePanelView title="Options" icon={<ListTreeIcon />}>
+    <SidePanelView
+      title="Options"
+      icon={<ListTreeIcon />}
+      footer={
+        <Button intent="primary" onPress={() => add(newOption())}>
+          <PlusIcon />
+          New option
+        </Button>
+      }
+    >
+      {options.length === 0 && (
+        <p className="px-1 text-sm text-muted-foreground">
+          Without options, the product has one variant. Add options if it comes
+          in several, e.g. in sizes.
+        </p>
+      )}
+
       {options.map((option) => {
         const props = {
           option,
@@ -63,11 +80,7 @@ export function OptionsView({ shared, options, onChange }: OptionsViewProps) {
         );
       })}
 
-      <AddOption
-        shared={shared}
-        options={options}
-        onAdd={(option) => onChange([...options, option])}
-      />
+      <AddSharedOption shared={shared} options={options} onAdd={add} />
     </SidePanelView>
   );
 }
@@ -113,6 +126,17 @@ function OwnOption({ option, problem, onChange, onRemove }: OptionProps) {
   const { name, values } = option;
   const title = name || 'New option';
 
+  // The button that adds one is far from it, so go on where its name is typed
+  const isNew = name === '' && values.length === 0;
+  const element = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isNew) {
+      element.current?.querySelector('input')?.focus();
+    }
+    // Only when the option is added
+  }, []);
+
   const rename = (id: string, to: string) =>
     onChange({
       ...option,
@@ -124,50 +148,53 @@ function OwnOption({ option, problem, onChange, onRemove }: OptionProps) {
     onChange({ ...option, values: values.filter((value) => value.id !== id) });
 
   return (
-    <SidePanelGroup title={title}>
-      <TextInput
-        label="Option name"
-        value={name}
-        onChange={(to) => onChange({ ...option, name: to })}
-      />
+    <div ref={element}>
+      <SidePanelGroup title={title}>
+        <TextInput
+          label="Option name"
+          placeholder="e.g. Size"
+          value={name}
+          onChange={(to) => onChange({ ...option, name: to })}
+        />
 
-      <ul
-        aria-label={`Values of ${title}`}
-        className="divide-y p-0! empty:hidden"
-      >
-        {values.map((value, i) => (
-          <li key={value.id} className={VALUE_ROW}>
-            <Input
-              aria-label={`${title}, value ${i + 1}`}
-              value={value.name}
-              onChange={(event) => rename(value.id, event.target.value)}
-            />
-            <IconButton
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove ${value.name}`}
-              onClick={() => removeValue(value.id)}
-            >
-              <XIcon />
-            </IconButton>
-          </li>
-        ))}
-      </ul>
+        <ul
+          aria-label={`Values of ${title}`}
+          className="divide-y p-0! empty:hidden"
+        >
+          {values.map((value, i) => (
+            <li key={value.id} className={VALUE_ROW}>
+              <Input
+                aria-label={`${title}, value ${i + 1}`}
+                value={value.name}
+                onChange={(event) => rename(value.id, event.target.value)}
+              />
+              <IconButton
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove ${value.name}`}
+                onClick={() => removeValue(value.id)}
+              >
+                <XIcon />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
 
-      <NewValue
-        label={`Add a value to ${title}`}
-        onAdd={(text) => onChange(withValues(option, text))}
-      />
-      <Problem message={problem} />
+        <NewValue
+          label={`Add a value to ${title}`}
+          onAdd={(text) => onChange(withValues(option, text))}
+        />
+        <Problem message={problem} />
 
-      <SidePanelActions>
-        <Button onPress={onRemove}>
-          <Trash2Icon />
-          Remove option
-        </Button>
-      </SidePanelActions>
-    </SidePanelGroup>
+        <SidePanelActions>
+          <Button onPress={onRemove}>
+            <Trash2Icon />
+            Remove option
+          </Button>
+        </SidePanelActions>
+      </SidePanelGroup>
+    </div>
   );
 }
 
@@ -219,37 +246,33 @@ function Problem({ message }: { message: string | undefined }) {
   return message && <p className="text-sm text-muted-foreground">{message}</p>;
 }
 
-interface AddOptionProps {
+interface AddSharedOptionProps {
   shared: BaseProductOption[];
   options: DraftOption[];
   onAdd(option: DraftOption): void;
 }
 
-function AddOption({ shared, options, onAdd }: AddOptionProps) {
+/** Nothing if there's none left that the product doesn't have. */
+function AddSharedOption({ shared, options, onAdd }: AddSharedOptionProps) {
   const codes = options.map(codeOf);
   const free = shared.filter(
     ({ code, values }) => values.length > 0 && !codes.includes(code),
   );
 
+  if (free.length === 0) {
+    return null;
+  }
+
   return (
     <SidePanelGroup title="Add">
-      <SidePanelActions>
-        <Button intent="primary" onPress={() => onAdd(newOption())}>
-          <PlusIcon />
-          New option
-        </Button>
-      </SidePanelActions>
-
-      {free.length > 0 && (
-        <Select
-          label="Or a shared one"
-          value=""
-          options={free.map(({ id, name }) => ({ value: id, label: name }))}
-          onChange={(id) =>
-            onAdd(sharedOption(free.find((option) => option.id === id)!))
-          }
-        />
-      )}
+      <Select
+        label="Shared option"
+        value=""
+        options={free.map(({ id, name }) => ({ value: id, label: name }))}
+        onChange={(id) =>
+          onAdd(sharedOption(free.find((option) => option.id === id)!))
+        }
+      />
     </SidePanelGroup>
   );
 }
