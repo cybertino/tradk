@@ -4,6 +4,7 @@ import { PlusIcon, XIcon } from 'lucide-react';
 import { type MouseEvent, useState } from 'react';
 
 import { Section } from '../../../components/Section.js';
+import { useIsNarrow } from '../../../hooks/useIsNarrow.js';
 import { useVariantRows } from '../hooks/useVariantRows.js';
 import {
   type DraftOption,
@@ -17,6 +18,7 @@ import { selectedAfter } from '../utils/selection.js';
 import { HeadButton } from './HeadButton.js';
 import { RowsPicker } from './RowsPicker.js';
 import { StockInput } from './StockInput.js';
+import { VariantLines } from './VariantLines.js';
 
 type Changes = Partial<Pick<DraftVariant, 'sku' | 'price' | 'stock'>>;
 
@@ -29,12 +31,13 @@ interface VariantRowsProps {
   /** The ids of the selected variants. */
   selected: string[];
   onSelect(ids: string[]): void;
-  onCreate(places: ValueIds[]): void;
+  /** Returns the ids of the new variants. */
+  onCreate(places: ValueIds[]): string[];
   onChange(id: string, changes: Changes): void;
   onRemove(id: string): void;
 }
 
-/** The variants of a new product with one option: a row for each value, with its fields. */
+/** The variants of a new product with one option: a row for each value, with its fields if there's room for them. */
 export function VariantRows({
   option,
   variants,
@@ -46,6 +49,7 @@ export function VariantRows({
   onRemove,
 }: VariantRowsProps) {
   const [adding, setAdding] = useState(false);
+  const [element, narrow] = useIsNarrow();
   const { rows, missing } = useVariantRows([option], variants);
 
   function select(ids: string[]): void {
@@ -65,57 +69,103 @@ export function VariantRows({
 
   return (
     <Section title="Variants" actions={actions}>
-      <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
-        <table className="w-full border-collapse text-sm [&_td]:p-1.5 [&_th]:p-0 [&_th]:font-normal [&_tr+tr]:border-t">
-          <thead>
-            <tr className="border-b text-left text-xs text-muted-foreground [&>th+th]:px-1.5">
-              <th scope="col">
-                <HeadButton
-                  name={option.name}
-                  className="items-start px-3 font-normal"
-                  onPress={() => select(variants.map(({ id }) => id))}
-                />
-              </th>
-              <th scope="col">SKU</th>
-              <th scope="col">Price</th>
-              <th scope="col">Stock</th>
-              <th scope="col">
-                <span className="sr-only">Remove</span>
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {rows.map((row) => {
-              const variant = variantAt(variants, row);
-              const title = titleOf([option], row);
-
-              return variant ? (
-                <VariantRow
-                  key={variant.id}
-                  title={title}
-                  variant={variant}
-                  sku={skuOf(variant, [option], slug)}
-                  selected={selected.includes(variant.id)}
-                  removable={variants.length > 1}
-                  onSelect={(event) =>
-                    select(selectedAfter(event, variant.id, selected))
-                  }
-                  onChange={(changes) => onChange(variant.id, changes)}
-                  onRemove={() => onRemove(variant.id)}
-                />
-              ) : (
-                <EmptyRow
-                  key={title}
-                  title={title}
-                  onCreate={() => onCreate([row])}
-                />
-              );
-            })}
-          </tbody>
-        </table>
+      <div ref={element}>
+        {narrow ? (
+          <div className="overflow-hidden rounded-lg border bg-card shadow-panel">
+            <VariantLines
+              options={[option]}
+              option={option}
+              places={rows}
+              variants={variants}
+              selected={selected}
+              onSelect={select}
+              onCreate={(place) => select(onCreate([place]))}
+            />
+          </div>
+        ) : (
+          <RowsTable
+            option={option}
+            rows={rows}
+            variants={variants}
+            slug={slug}
+            selected={selected}
+            onSelect={select}
+            onCreate={onCreate}
+            onChange={onChange}
+            onRemove={onRemove}
+          />
+        )}
       </div>
     </Section>
+  );
+}
+
+interface RowsTableProps extends VariantRowsProps {
+  rows: ValueIds[];
+}
+
+function RowsTable({
+  option,
+  rows,
+  variants,
+  slug,
+  selected,
+  onSelect,
+  onCreate,
+  onChange,
+  onRemove,
+}: RowsTableProps) {
+  return (
+    <div className="overflow-x-auto rounded-md border bg-card shadow-panel">
+      <table className="w-full border-collapse text-sm [&_td]:p-1.5 [&_th]:p-0 [&_th]:font-normal [&_tr+tr]:border-t">
+        <thead>
+          <tr className="border-b text-left text-xs text-muted-foreground [&>th+th]:px-1.5">
+            <th scope="col">
+              <HeadButton
+                name={option.name}
+                className="items-start px-3 font-normal"
+                onPress={() => onSelect(variants.map(({ id }) => id))}
+              />
+            </th>
+            <th scope="col">SKU</th>
+            <th scope="col">Price</th>
+            <th scope="col">Stock</th>
+            <th scope="col">
+              <span className="sr-only">Remove</span>
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {rows.map((row) => {
+            const variant = variantAt(variants, row);
+            const title = titleOf([option], row);
+
+            return variant ? (
+              <VariantRow
+                key={variant.id}
+                title={title}
+                variant={variant}
+                sku={skuOf(variant, [option], slug)}
+                selected={selected.includes(variant.id)}
+                removable={variants.length > 1}
+                onSelect={(event) =>
+                  onSelect(selectedAfter(event, variant.id, selected))
+                }
+                onChange={(changes) => onChange(variant.id, changes)}
+                onRemove={() => onRemove(variant.id)}
+              />
+            ) : (
+              <EmptyRow
+                key={title}
+                title={title}
+                onCreate={() => onCreate([row])}
+              />
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

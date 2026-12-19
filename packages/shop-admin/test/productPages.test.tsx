@@ -9,7 +9,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 
 import { createTestAdmin, routes } from './helpers/testAdmin.js';
 import { createShopAdmin } from '../src/react.js';
@@ -250,6 +250,55 @@ it('only has the rows that are used if there are many, and adds others', async (
   addRows('13');
   expect(rowNames()).toEqual(['1', '2', '3', '13']);
   expect(screen.getByRole('button', { name: 'Create 13 / Slim' })).toBeTruthy();
+});
+
+it('has groups of rows that open instead of the tables where there is little room', async () => {
+  const width = vi
+    .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    .mockReturnValue(360);
+
+  try {
+    open('/products/new');
+    await screen.findByLabelText('Name');
+    type('Price', '9');
+
+    addOwnOption('Size', 'S, M');
+    press('Create M');
+    type('Stock', '0');
+    press('Done');
+
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: /^M.*9\.00.*sold out/ }),
+    ).toBeTruthy();
+
+    addOwnOption('Fit', 'Slim, Regular');
+    addOwnOption('Color', 'Red, Blue');
+
+    expect(screen.queryByRole('table')).toBeNull();
+
+    const regular = () =>
+      within(screen.getByRole('region', { name: 'S' })).getByRole('button', {
+        name: /^Regular/,
+      });
+
+    expect(screen.getByRole('region', { name: 'M' })).toBeTruthy();
+    expect(regular().textContent).toBe('Regular0 of 2');
+    expect(regular().getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(regular());
+    press('Create S / Regular / Blue');
+    press('Done');
+    press('Create S / Regular / Red');
+    press('Done');
+    press('Edit all 2');
+    type('Price', '12');
+
+    expect(regular().textContent).toBe('Regular2 of 2');
+    expect(screen.getAllByText('12.00')).toHaveLength(2);
+  } finally {
+    width.mockRestore();
+  }
 });
 
 it('creates a product with options of its own', async () => {
