@@ -57,21 +57,30 @@ const type = (label: string | HTMLElement, value: string) =>
     typeof label === 'string' ? screen.getByLabelText(label) : label,
     { target: { value } },
   );
-const press = (name: string) =>
+const press = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
-function addValues(option: string, values: string): void {
-  const input = screen.getByLabelText(`Add a value to ${option}`);
+function addSharedOption(name: string): void {
+  press('Add shared option');
+  press(name);
+}
 
-  type(input, values);
-  fireEvent.keyDown(input, { key: 'Enter' });
+/** In the side panel's view that's open. */
+const typeInView = (view: string, label: string, value: string) =>
+  type(
+    within(screen.getByRole('group', { name: view })).getByLabelText(label),
+    value,
+  );
+
+function addOwnOption(name: string, values: string): void {
+  press('Add product option');
+  typeInView('New product option', 'Name', name);
+  typeInView('New product option', 'Value 1', values);
+  press('Save');
 }
 
 const valueOf = (label: string) =>
   (screen.getByLabelText(label) as HTMLInputElement).value;
-
-const isDisabled = (name: string) =>
-  (screen.getByRole('button', { name }) as HTMLButtonElement).disabled;
 
 it('creates a product with a shared option, and goes to it', async () => {
   open('/products');
@@ -80,10 +89,7 @@ it('creates a product with a shared option, and goes to it', async () => {
   await screen.findByLabelText('Name');
   type('Name', 'Café Mug');
   type('Price', '12,5');
-  type(
-    'Shared option',
-    (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
-  );
+  addSharedOption('Color');
 
   // The variant there was is the first one
   expect(valueOf('Price of Red')).toBe('12.50');
@@ -150,12 +156,13 @@ it('changes the variants of one option in a list, until there is another option'
   await screen.findByLabelText('Name');
   type('Name', 'Cap');
   type('Price', '9');
-  press('New option');
+  press('Add product option');
+  press('Save');
 
-  expect(document.activeElement).toBe(screen.getByLabelText('Option name'));
+  expect(screen.getByRole('alert').textContent).toMatch('It needs a name');
 
-  type('Option name', 'Size');
-  addValues('Size', 'S, M, L');
+  press('Back');
+  addOwnOption('Size', 'S, M, L');
 
   press('Create the other 2');
   type('Price of M', '10');
@@ -172,10 +179,7 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect(screen.getAllByText('unavailable')).toHaveLength(2);
 
-  press('Back');
-  press('New option');
-  type('Option name', 'Fit');
-  addValues('Fit', 'Slim, Regular');
+  addOwnOption('Fit', 'Slim, Regular');
 
   expect(screen.queryByLabelText('Price of M')).toBeNull();
 
@@ -191,20 +195,14 @@ it('creates a product with options of its own', async () => {
   type('Price', '99');
 
   // A copy of the shared one, with another value
-  type(
-    'Shared option',
-    (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
-  );
-  fireEvent.click(screen.getByRole('button', { name: /^Color/ }));
-  press('Customize');
-  addValues('Color', 'Gold');
-  press('Back');
+  addSharedOption('Color');
+  press('Color');
+  press(/^Customize/);
+  press('Add value');
+  typeInView('Customize', 'Value 3', 'Gold');
+  press('Save');
 
-  press('New option');
-  expect(isDisabled('Create')).toBe(true);
-  type('Option name', 'Size');
-  addValues('Size', '16, 17, 16');
-  expect(isDisabled('Create')).toBe(false);
+  addOwnOption('Size', '16, 17');
 
   // Red / 16 is there: a row of the others, and one of them away
   press('Create Gold / 16');

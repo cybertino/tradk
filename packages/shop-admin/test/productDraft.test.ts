@@ -4,17 +4,18 @@ import {
   type DraftOption,
   newDraft,
   newOption,
+  newValue,
   problemOf,
   type ProductDraft,
+  tidied,
   titleOf,
   withOptions,
-  withValues,
   withVariantsAt,
   combinationsOf,
 } from '../src/features/products/utils/productDraft.js';
 
 const option = (name: string, values: string): DraftOption =>
-  withValues({ ...newOption(), name }, values);
+  tidied({ ...newOption(), name, values: [newValue(values)] });
 
 const color = option('Color', 'Red, Blue');
 const size = option('Size', 'S, M');
@@ -51,6 +52,23 @@ it('always has a variant', () => {
   const onlyBlue = { ...color, values: color.values.slice(1) };
 
   expect(titles(withOptions(draft, [onlyBlue]))).toEqual(['Blue']);
+});
+
+it('has a value for each name that was typed, and none that is empty', () => {
+  const typed = {
+    ...newOption(),
+    name: ' Size ',
+    values: [newValue('S, M,'), newValue(' '), newValue('L')],
+  };
+  const { name, values } = tidied(typed);
+
+  expect([name, ...values.map((value) => value.name)]).toEqual([
+    'Size',
+    'S',
+    'M',
+    'L',
+  ]);
+  expect(values[0]!.id).toBe(typed.values[0]!.id);
 });
 
 it('tells what is wrong with an option', () => {

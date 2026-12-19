@@ -181,7 +181,8 @@ export function SidePanelView({
 }
 
 export interface SidePanelGroupProps {
-  title: string;
+  /** Not needed if its inputs say enough. */
+  title?: string;
   children: ReactNode;
 }
 
@@ -227,13 +228,15 @@ function Group({ title, children }: SidePanelGroupProps) {
   const titleId = useId();
 
   return (
-    <section aria-labelledby={titleId} className="min-w-0 space-y-2">
-      <h3
-        id={titleId}
-        className="px-1 text-[0.625rem] font-medium tracking-wider text-muted-foreground uppercase"
-      >
-        {title}
-      </h3>
+    <section aria-labelledby={title && titleId} className="min-w-0 space-y-2">
+      {title && (
+        <h3
+          id={titleId}
+          className="px-1 text-[0.625rem] font-medium tracking-wider text-muted-foreground uppercase"
+        >
+          {title}
+        </h3>
+      )}
 
       <div
         className={cn(

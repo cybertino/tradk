@@ -92,20 +92,28 @@ export function ownCopy({ sharedId: _, ...option }: DraftOption): DraftOption {
   return option;
 }
 
-/** Adds the values in `text`, e.g. "S, M, L", without those it has. */
-export function withValues(option: DraftOption, text: string): DraftOption {
-  const values = [...option.values];
+export function newValue(name = ''): DraftValue {
+  return { id: newId(), name };
+}
 
-  for (const name of text.split(',').map((part) => part.trim())) {
-    if (
-      name !== '' &&
-      !values.some((value) => codeOf(value) === slugOf(name))
-    ) {
-      values.push({ id: newId(), name });
-    }
-  }
+/** As it's kept after typing: without empty values, and with "S, M, L" as three. */
+export function tidied(option: DraftOption): DraftOption {
+  return {
+    ...option,
+    name: option.name.trim(),
+    values: option.values.flatMap(separated),
+  };
+}
 
-  return { ...option, values };
+function separated(value: DraftValue): DraftValue[] {
+  const names = value.name
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+
+  return names.map((name, i) =>
+    i === 0 ? { ...value, name } : newValue(name),
+  );
 }
 
 /** Why a product can't have the option as it is. */

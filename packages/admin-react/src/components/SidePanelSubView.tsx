@@ -84,6 +84,10 @@ export interface SidePanelSubViewProps {
   title: string;
   /** On the row, under the title: what there is, e.g. the value that's changed in the sub-view. */
   summary?: ReactNode;
+  /** At the right of the row, instead of the arrow, e.g. a button that removes what it's about. */
+  aside?: ReactNode;
+  /** In `<SidePanelActions>`: a button with this opens it, instead of a row. */
+  button?: ReactNode;
   /** Buttons that stay at the bottom, as a `<SidePanelView>`'s. */
   footer?: ReactNode;
   /** With `onOpenChange`, for a page that opens it on its own. */
@@ -106,6 +110,8 @@ export interface SidePanelSubViewProps {
 export function SidePanelSubView({
   title,
   summary,
+  aside,
+  button,
   footer,
   open: openFromOutside,
   onOpenChange,
@@ -128,23 +134,26 @@ export function SidePanelSubView({
 
   return (
     <>
-      <button
-        ref={row}
-        type="button"
-        aria-expanded={open}
-        className="flex w-full cursor-pointer items-center gap-3 text-left outline-none hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
-        onClick={() => change(true)}
-      >
-        <span className="grid min-w-0 flex-1 gap-1">
-          <span className="truncate font-medium">{title}</span>
-          {summary && (
-            <span className="truncate text-xs text-muted-foreground">
-              {summary}
-            </span>
-          )}
-        </span>
-        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-      </button>
+      {button === undefined ? (
+        <Row
+          ref={row}
+          title={title}
+          summary={summary}
+          aside={aside}
+          open={open}
+          onOpen={() => change(true)}
+        />
+      ) : (
+        <Button
+          ref={row}
+          type="button"
+          variant="outline"
+          aria-expanded={open}
+          onClick={() => change(true)}
+        >
+          {button}
+        </Button>
+      )}
 
       {present &&
         parent?.outlet &&
@@ -161,6 +170,44 @@ export function SidePanelSubView({
           parent.outlet,
         )}
     </>
+  );
+}
+
+interface RowProps extends Pick<
+  SidePanelSubViewProps,
+  'title' | 'summary' | 'aside'
+> {
+  ref: Ref<HTMLButtonElement>;
+  open: boolean;
+  onOpen(): void;
+}
+
+function Row({ ref, title, summary, aside, open, onOpen }: RowProps) {
+  return (
+    <div className="flex items-center p-0!">
+      <button
+        ref={ref}
+        type="button"
+        aria-expanded={open}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 text-left outline-none hover:bg-foreground/4 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+        onClick={onOpen}
+      >
+        <span className="grid min-w-0 flex-1 gap-1">
+          <span className="truncate font-medium">{title}</span>
+          {summary && (
+            <span className="truncate text-xs text-muted-foreground">
+              {summary}
+            </span>
+          )}
+        </span>
+
+        {!aside && (
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+        )}
+      </button>
+
+      {aside && <div className="shrink-0 px-1.5">{aside}</div>}
+    </div>
   );
 }
 
