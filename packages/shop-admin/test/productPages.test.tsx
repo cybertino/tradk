@@ -372,9 +372,30 @@ it('creates a product with options of its own', async () => {
   ]);
 });
 
+it("makes a new product's slug from its name, until another is typed", async () => {
+  open('/products/new');
+  await screen.findByLabelText('Name');
+  type('Name', 'Tea cup');
+  expect(valueOf('Slug')).toBe('tea-cup');
+
+  press('Unlock slug');
+  type('Slug', 'cup');
+  press('Lock slug');
+  type('Name', 'Big tea cup');
+  expect(valueOf('Slug')).toBe('cup');
+
+  press('Unlock slug');
+  press('Regenerate slug from the name');
+  expect(valueOf('Slug')).toBe('big-tea-cup');
+});
+
 it('changes a product', async () => {
   open(`/products/${shirtId}`);
   await screen.findByRole('heading', { name: 'Shirt' });
+  expect((screen.getByLabelText('Slug') as HTMLInputElement).readOnly).toBe(
+    true,
+  );
+  press('Unlock slug');
   type('Slug', 'cafe-mug');
   press('Save');
 

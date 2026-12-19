@@ -30,6 +30,7 @@ import { slugOf } from '../utils/slugOf.js';
 import { ImagesPanel } from './ImagesPanel.js';
 import { NewProductDetails } from './NewProductDetails.js';
 import { OptionsView } from './OptionsView.js';
+import { SlugInput } from './SlugInput.js';
 import { VariantFlyout } from './VariantFlyout.js';
 import { VariantMatrix } from './VariantMatrix.js';
 import { VariantRows } from './VariantRows.js';
@@ -138,11 +139,11 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
             error={errors.fields.name}
             onChange={(value) => change({ name: value })}
           />
-          <TextInput
-            label="Slug"
+          <SlugInput
             value={slug}
             error={errors.fields.slug}
             onChange={(value) => change({ slug: value })}
+            onRegenerate={() => change({ slug: undefined })}
           />
           <MarkdownInput
             label="Description"

@@ -1,8 +1,9 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 
 import { defineSlot } from '../features/slots/utils/slots.js';
 import { Input } from '../primitives/Input.js';
 import { Textarea } from '../primitives/Textarea.js';
+import { cn } from '../utils/cn.js';
 import { Field } from './Field.js';
 
 export interface TextInputProps {
@@ -16,6 +17,10 @@ export interface TextInputProps {
   multiline?: boolean;
   /** What it means that it's empty, e.g. "Not tracked". */
   placeholder?: string;
+  /** It can be read and copied, but not changed. */
+  readOnly?: boolean;
+  /** Small buttons within it, at its end. Not for a multiline one. */
+  actions?: ReactNode;
   error?: string;
 }
 
@@ -27,6 +32,8 @@ export function DefaultTextInput({
   type = 'text',
   multiline,
   placeholder,
+  readOnly,
+  actions,
   error,
 }: TextInputProps) {
   const change = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -38,19 +45,33 @@ export function DefaultTextInput({
         multiline ? (
           <Textarea
             placeholder={placeholder}
+            readOnly={readOnly}
             rows={4}
             value={value}
             onChange={change}
             {...attributes}
           />
         ) : (
-          <Input
-            placeholder={placeholder}
-            type={type}
-            value={value}
-            onChange={change}
-            {...attributes}
-          />
+          <div className="relative">
+            <Input
+              placeholder={placeholder}
+              type={type}
+              readOnly={readOnly}
+              value={value}
+              onChange={change}
+              className={cn(
+                actions && 'pr-19',
+                readOnly && 'text-muted-foreground',
+              )}
+              {...attributes}
+            />
+
+            {actions && (
+              <div className="absolute inset-y-0 right-1 flex items-center">
+                {actions}
+              </div>
+            )}
+          </div>
         )
       }
     </Field>

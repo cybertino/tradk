@@ -21,7 +21,9 @@ import type {
   BaseProductChanges,
   ProductFormSectionProps,
 } from '../product.types.js';
+import { slugOf } from '../utils/slugOf.js';
 import { ProductImages } from './ProductImages.js';
+import { SlugInput } from './SlugInput.js';
 import { VariantList, type VariantListProps } from './VariantList.js';
 
 interface ProductFormProps {
@@ -95,11 +97,13 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
         error={errors.fields.name}
         onChange={(name) => change({ name })}
       />
-      <TextInput
-        label="Slug"
+      <SlugInput
+        // Locked again once it's saved
+        key={product.slug}
         value={values.slug}
         error={errors.fields.slug}
         onChange={(slug) => change({ slug })}
+        onRegenerate={() => change({ slug: slugOf(values.name) })}
       />
 
       <MarkdownInput
