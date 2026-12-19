@@ -1,65 +1,65 @@
 import {
-  Checkbox,
+  Button,
   MoneyInput,
   PageTitle,
-  Select,
   TextInput,
   useAction,
   useAdmin,
   useForm,
+  useSidePanel,
 } from '@tradk/admin-react';
 import { useState } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
+import { Section } from '../../../components/Section.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseProductOption } from '../product.types.js';
+import {
+  type DraftOption,
+  type DraftVariant,
+  isComplete,
+  newDraft,
+  newProductOf,
+  optionsWithValues,
+  skuOf,
+  type ValueIds,
+  withOptions,
+  withVariantsAt,
+} from '../utils/productDraft.js';
 import { slugOf } from '../utils/slugOf.js';
+import { OPTIONS_VIEW, OptionsView } from './OptionsView.js';
+import { VariantMatrix } from './VariantMatrix.js';
+import { VARIANT_VIEW, VariantView } from './VariantView.js';
 
 interface NewProductFields {
   name: string;
   slug: string;
-  sku: string;
-  price: number | null;
 }
 
 interface ProductCreateProps {
+  /** The shared ones. */
   options: BaseProductOption[];
   route: ShopAdminRoutes['createProduct'];
 }
 
-/** Asks for what a product can't be without: its name, options and first variant. */
-export function ProductCreate({ options, route }: ProductCreateProps) {
+/** Asks for a product's name, what its variants differ by, and the variants. Nothing is stored before all of it is. */
+export function ProductCreate({ options: shared, route }: ProductCreateProps) {
   const { navigate } = useAdmin();
   const { run, running } = useAction(route, {
     onSuccess: ({ id }) => navigate(`/products/${id}`),
   });
   const { changes, change, errors, fail } = useForm<NewProductFields>();
-  const [optionValues, setOptionValues] = useState<OptionValues>({});
-
-  const { name = '', sku = '', price = null } = changes;
+  const { name = '' } = changes;
   const slug = changes.slug ?? slugOf(name);
-  const complete =
-    name !== '' &&
-    slug !== '' &&
-    sku !== '' &&
-    price !== null &&
-    !Object.values(optionValues).includes('');
+
+  const { draft, selected, ...edit } = useDraft();
+  const options = optionsWithValues(draft.options);
+  const differ = options.length > 0;
+  const complete = name !== '' && slug !== '' && isComplete(draft, slug);
 
   async function create(): Promise<void> {
-    const variant = {
-      sku,
-      price: price!,
-      options: optionValues,
-    };
-    const chosen = options.filter(({ code }) => code in optionValues);
-
     const [, error] = await run({
-      body: {
-        name,
-        slug,
-        options: chosen.map(({ id }) => ({ optionId: id })),
-        variants: [variant],
-      },
+      body: { name, slug, ...newProductOf(draft, slug) },
     });
 
     if (error) {
@@ -77,7 +77,7 @@ export function ProductCreate({ options, route }: ProductCreateProps) {
       <PageForm
         submit="Create"
         disabled={running || !complete}
-        error={errors.form}
+        error={errors.form ?? (differ ? errors.fields.sku : undefined)}
         onSubmit={create}
       >
         <TextInput
@@ -92,79 +92,137 @@ export function ProductCreate({ options, route }: ProductCreateProps) {
           error={errors.fields.slug}
           onChange={(value) => change({ slug: value })}
         />
-        <OptionFields
-          options={options}
-          value={optionValues}
-          onChange={setOptionValues}
-        />
-        <TextInput
-          label="SKU"
-          value={sku}
-          error={errors.fields.sku}
-          onChange={(value) => change({ sku: value })}
-        />
-        <MoneyInput
-          label="Price"
-          value={price}
-          error={errors.fields.price}
-          onChange={(value) => change({ price: value })}
-        />
+
+        {!differ && (
+          <OnlyVariant
+            variant={draft.variants[0]!}
+            slug={slug}
+            errors={errors.fields}
+            onChange={(values) => edit.change([draft.variants[0]!.id], values)}
+          />
+        )}
       </PageForm>
+
+      <Section title="Variants">
+        {differ ? (
+          <VariantMatrix
+            options={options}
+            variants={draft.variants}
+            selected={selected.map(({ id }) => id)}
+            onSelect={edit.select}
+            onCreate={edit.create}
+          />
+        ) : (
+          <NoOptions />
+        )}
+      </Section>
+
+      <OptionsView
+        shared={shared}
+        options={draft.options}
+        onChange={edit.setOptions}
+      />
+
+      {differ && selected.length > 0 && (
+        <VariantView
+          options={options}
+          selected={selected}
+          slug={slug}
+          removable={selected.length < draft.variants.length}
+          onChange={(values) =>
+            edit.change(
+              selected.map(({ id }) => id),
+              values,
+            )
+          }
+          onRemove={edit.removeSelected}
+        />
+      )}
     </>
   );
 }
 
-/** The first variant's value for each option, by their codes; empty until it's chosen. */
-type OptionValues = Record<string, string>;
+/** The options and variants, and which variants are selected. Selecting some shows them in the side panel. */
+function useDraft() {
+  const { open } = useSidePanel();
+  const [draft, setDraft] = useState(newDraft);
+  const [ids, setIds] = useState<string[]>([]);
+  const selected = draft.variants.filter(({ id }) => ids.includes(id));
 
-interface OptionFieldsProps {
-  options: BaseProductOption[];
-  value: OptionValues;
-  onChange(value: OptionValues): void;
+  function select(next: string[]): void {
+    setIds(next);
+
+    if (next.length > 0) {
+      open(VARIANT_VIEW);
+    }
+  }
+
+  function create(places: ValueIds[]): void {
+    const next = withVariantsAt(draft, places);
+
+    setDraft(next);
+    select(next.variants.slice(draft.variants.length).map(({ id }) => id));
+  }
+
+  return {
+    draft,
+    selected,
+    select,
+    create,
+    setOptions: (options: DraftOption[]) =>
+      setDraft(withOptions(draft, options)),
+    change: (changed: string[], values: Partial<DraftVariant>) =>
+      setDraft({
+        ...draft,
+        variants: draft.variants.map((variant) =>
+          changed.includes(variant.id) ? { ...variant, ...values } : variant,
+        ),
+      }),
+    removeSelected: () =>
+      setDraft({
+        ...draft,
+        variants: draft.variants.filter(({ id }) => !ids.includes(id)),
+      }),
+  };
 }
 
-function OptionFields({ options, value, onChange }: OptionFieldsProps) {
-  if (options.length === 0) {
-    return null;
-  }
+interface OnlyVariantProps {
+  variant: DraftVariant;
+  slug: string;
+  errors: Record<string, string>;
+  onChange(values: Partial<DraftVariant>): void;
+}
 
-  function toggle(code: string, chosen: boolean): void {
-    const { [code]: _, ...others } = value;
+/** The fields of the one variant that a product without options has. */
+function OnlyVariant({ variant, slug, errors, onChange }: OnlyVariantProps) {
+  return (
+    <>
+      <TextInput
+        label="SKU"
+        value={skuOf(variant, [], slug)}
+        error={errors.sku}
+        onChange={(sku) => onChange({ sku })}
+      />
+      <MoneyInput
+        label="Price"
+        value={variant.price}
+        error={errors.price}
+        onChange={(price) => onChange({ price })}
+      />
+    </>
+  );
+}
 
-    onChange(chosen ? { ...others, [code]: '' } : others);
-  }
+function NoOptions() {
+  const { open } = useSidePanel();
 
   return (
-    <fieldset className="grid gap-4 rounded-md border p-4">
-      <legend className="px-1 text-sm font-medium">Variants differ by</legend>
-
-      {options.map((option) => (
-        <Checkbox
-          key={option.id}
-          label={option.name}
-          checked={option.code in value}
-          onChange={(chosen) => toggle(option.code, chosen)}
-        />
-      ))}
-
-      {options
-        .filter((option) => option.code in value)
-        .map((option) => (
-          <Select
-            key={option.id}
-            label={`${option.name} of the first variant`}
-            value={value[option.code]!}
-            options={option.values.map(({ code, name }) => ({
-              value: code,
-              label: name,
-            }))}
-            onChange={(code) => onChange({ ...value, [option.code]: code })}
-          />
-        ))}
-
-      <small className="text-sm text-muted-foreground">
-        This can't be changed later.
-      </small>
-    </fieldset>
+    <div className="space-y-3 text-sm text-muted-foreground">
+      <p>
+        Without options, the product has one variant. Add options if it comes in
+        several, e.g. in sizes.
+      </p>
+      <Button onPress={() => open(OPTIONS_VIEW)}>Choose options</Button>
+    </div>
   );
 }

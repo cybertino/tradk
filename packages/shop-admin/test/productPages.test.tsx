@@ -52,30 +52,39 @@ function open(path: string): void {
   render(<Admin pages={shop.pages} apiUrl={admin.apiUrl} basePath="/admin" />);
 }
 
-const type = (label: string, value: string) =>
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const type = (label: string | HTMLElement, value: string) =>
+  fireEvent.change(
+    typeof label === 'string' ? screen.getByLabelText(label) : label,
+    { target: { value } },
+  );
 const press = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }));
 
-it('creates a product with an option, and goes to it', async () => {
+function addValues(option: string, values: string): void {
+  const input = screen.getByLabelText(`Add a value to ${option}`);
+
+  type(input, values);
+  fireEvent.keyDown(input, { key: 'Enter' });
+}
+
+const isDisabled = (name: string) =>
+  (screen.getByRole('button', { name }) as HTMLButtonElement).disabled;
+
+it('creates a product with a shared option, and goes to it', async () => {
   open('/products');
   fireEvent.click(await screen.findByRole('button', { name: 'Add product' }));
 
   await screen.findByLabelText('Name');
   type('Name', 'Café Mug');
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Color' }));
-  type('SKU', 'SH-RED');
   type('Price', '12,5');
+  type(
+    'Or a shared one',
+    (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
+  );
 
-  const blue = screen.getByRole('option', {
-    name: 'Blue',
-  }) as HTMLOptionElement;
-
-  expect(
-    (screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
-  type('Color of the first variant', blue.value);
+  // The variant there was is the first one
+  press('Create Blue');
+  type('SKU', 'SH-RED');
   press('Create');
 
   expect((await screen.findByRole('alert')).textContent).toBe(
@@ -89,6 +98,56 @@ it('creates a product with an option, and goes to it', async () => {
   expect((screen.getByLabelText('Address') as HTMLInputElement).value).toBe(
     'cafe-mug',
   );
+  expect(rows()).toEqual(['Red', 'Blue']);
+  expect(screen.getByText(/^CAFE-MUG-RED/)).toBeTruthy();
+});
+
+it('creates a product with options of its own', async () => {
+  open('/products/new');
+  await screen.findByLabelText('Name');
+  type('Name', 'Ring');
+  type('Price', '99');
+
+  // A copy of the shared one, with another value
+  type(
+    'Or a shared one',
+    (screen.getByRole('option', { name: 'Color' }) as HTMLOptionElement).value,
+  );
+  press('Customize');
+  addValues('Color', 'Gold');
+
+  press('New option');
+  expect(isDisabled('Create')).toBe(true);
+  type(screen.getAllByLabelText('Option name')[1]!, 'Size');
+  addValues('Size', '16, 17, 16');
+  expect(isDisabled('Create')).toBe(false);
+
+  // Red / 16 is there: a row of the others, and one of them away
+  press('Create Gold / 16');
+  press('Create Gold / 17');
+  press('Select Gold');
+  type('Price', '120');
+  press('Red / 16');
+  press('Remove');
+  press('Create');
+
+  expect(await screen.findByRole('heading', { name: 'Ring' })).toBeTruthy();
+  expect(rows()).toEqual(['Gold / 16', 'Gold / 17']);
+  expect(screen.getAllByText('120.00')).toHaveLength(2);
+
+  const { options } = await admin.tradk.run(async () => {
+    const { products } = await admin.tradk.actions.listProducts();
+    const ring = products.find(({ slug }) => slug === 'ring')!;
+
+    return admin.tradk.actions.getProduct(ring.id);
+  });
+
+  expect(
+    options.map(({ option }) => [option.code, option.productId !== null]),
+  ).toEqual([
+    ['color', true],
+    ['size', true],
+  ]);
 });
 
 it('changes a product', async () => {

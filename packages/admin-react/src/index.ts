@@ -4,6 +4,7 @@ export { formatMoney } from './utils/money.js';
 
 export { useAction, type UseActionOptions } from './hooks/useAction.js';
 export { useForm } from './hooks/useForm.js';
+export { useSidePanel } from './hooks/useLayout.js';
 
 export { Admin, type AdminProps } from './features/pages/components/Admin.js';
 export { Link, type LinkProps } from './features/pages/components/Link.js';
