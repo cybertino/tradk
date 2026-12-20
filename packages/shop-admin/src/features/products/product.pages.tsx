@@ -66,7 +66,7 @@ export function productPages<R extends AnyAdminRoutes>(
     }),
 
     component: ({ products, ...list }) => (
-      <ProductList path={PATH} {...list}>
+      <ProductList path={PATH} facetsRoute={routes.listFacets} {...list}>
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}

@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ALREADY_EXISTS, ById, Flag, ListQuery } from '../../listing.routes.js';
 import { fieldsOf } from '../../utils/routes.js';
+import { facetValuesOf } from './utils/facetKeys.js';
 
 const OptionValue = z.object({
   id: z.uuid(),
@@ -197,6 +198,8 @@ export function productRoutes<F extends ProductFields>(fields: F) {
         active: Flag.optional(),
         /** Only those without a variant that can be bought. */
         soldOut: Flag.optional(),
+        /** Only those with any of a facet's values, for each facet: `material.cotton,material.wool,brand.acme`. */
+        facetValues: z.string().transform(facetValuesOf).optional(),
       }),
       response: {
         200: z.object({

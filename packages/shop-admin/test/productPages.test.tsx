@@ -846,3 +846,59 @@ it('filters the list in the side panel', async () => {
   await isGone('Filter draft');
   expect(window.location.search).toBe('?search=lamp');
 });
+
+it('filters the list by facets', async () => {
+  await admin.tradk.run(async () => {
+    const { createFacet, createProduct } = admin.tradk.actions;
+
+    for (const name of ['Season', 'Origin']) {
+      const code = name.toLowerCase();
+      const values = [`${name} A`, `${name} B`].map((value) => ({
+        code: value.slice(-1).toLowerCase(),
+        name: value,
+      }));
+      const { id: facetId } = await createFacet({ code, name, values });
+
+      for (const value of values) {
+        await createProduct({
+          name: `Tea ${value.name}`,
+          slug: `tea-${code}-${value.code}`,
+          facetValues: [{ facetId, ...value }],
+          variants: [{ sku: `TEA-${code}-${value.code}`, price: 100 }],
+        });
+      }
+    }
+  });
+
+  const names = () =>
+    screen
+      .queryAllByRole('link', { name: /^Tea/ })
+      .map(({ textContent }) => textContent);
+  const check = (name: string) =>
+    fireEvent.click(screen.getByRole('checkbox', { name }));
+
+  open('/products?search=tea');
+  fireEvent.click(await screen.findByRole('button', { name: 'Season' }));
+  check('Season A');
+  await waitFor(() => expect(names()).toEqual(['Tea Season A']));
+  check('Season B');
+  await waitFor(() =>
+    expect(names()).toEqual(['Tea Season B', 'Tea Season A']),
+  );
+  expect(new URLSearchParams(window.location.search).get('facets')).toBe(
+    'season.a,season.b',
+  );
+
+  press('Back');
+  press('Origin');
+  check('Origin A');
+  expect(await screen.findByText('No product matches.')).toBeTruthy();
+
+  // Only this facet's
+  press('Clear');
+  await waitFor(() => expect(names()).toHaveLength(2));
+  expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+
+  press('Clear filters');
+  await waitFor(() => expect(names()).toHaveLength(4));
+});

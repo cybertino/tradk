@@ -5,7 +5,6 @@ import {
   SidePanelView,
   useSource,
 } from '@tradk/admin-react';
-import { Checkbox } from '@tradk/admin-react/primitives';
 import { TagsIcon } from 'lucide-react';
 
 import type { ShopAdminRoutes } from '../../../routes.js';
@@ -18,6 +17,7 @@ import {
   withoutChoice,
 } from '../utils/facetChoices.js';
 import { NewFacetValue } from './NewFacetValue.js';
+import { ValueChoice } from './ValueChoice.js';
 
 interface FacetsViewProps {
   route: ShopAdminRoutes['listFacets'];
@@ -94,24 +94,5 @@ function FacetRow({ facet, choices, onChange }: FacetRowProps) {
         />
       </SidePanelGroup>
     </SidePanelSubView>
-  );
-}
-
-interface ValueChoiceProps {
-  name: string;
-  checked: boolean;
-  onChange(checked: boolean): void;
-}
-
-function ValueChoice({ name, checked, onChange }: ValueChoiceProps) {
-  return (
-    <label className="flex cursor-pointer items-center gap-3 hover:bg-foreground/4">
-      <Checkbox
-        aria-label={name}
-        checked={checked}
-        onCheckedChange={onChange}
-      />
-      <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
-    </label>
   );
 }

@@ -11,11 +11,14 @@ import type { ReactNode } from 'react';
 import { AddButton } from '../../../components/AddButton.js';
 import { ListResults } from '../../../components/ListResults.js';
 import { SearchInput } from '../../../components/SearchInput.js';
+import type { ShopAdminRoutes } from '../../../routes.js';
 import { filterCount, pathWith } from '../../../utils/listFilter.js';
 import { NO_FILTER, type ProductFilter } from '../utils/productFilter.js';
+import { FacetValueFilters } from './FacetValueFilters.js';
 
 interface ProductListProps {
   path: string;
+  facetsRoute: ShopAdminRoutes['listFacets'];
   filter: ProductFilter;
   page: number;
   hasMore: boolean;
@@ -26,6 +29,7 @@ interface ProductListProps {
 /** The products, with the filters next to them. */
 export function ProductList({
   path,
+  facetsRoute,
   filter,
   page,
   hasMore,
@@ -39,6 +43,7 @@ export function ProductList({
 
       <ProductFilters
         filter={filter}
+        facetsRoute={facetsRoute}
         onChange={(next) => navigate(pathWith(path, next), { replace: true })}
       />
 
@@ -62,10 +67,15 @@ export function ProductList({
 
 interface ProductFiltersProps {
   filter: ProductFilter;
+  facetsRoute: ShopAdminRoutes['listFacets'];
   onChange(filter: ProductFilter): void;
 }
 
-function ProductFilters({ filter, onChange }: ProductFiltersProps) {
+function ProductFilters({
+  filter,
+  facetsRoute,
+  onChange,
+}: ProductFiltersProps) {
   return (
     <SidePanelFilters
       count={filterCount(filter)}
@@ -88,6 +98,12 @@ function ProductFilters({ filter, onChange }: ProductFiltersProps) {
           onChange={(soldOut) => onChange({ ...filter, soldOut })}
         />
       </SidePanelGroup>
+
+      <FacetValueFilters
+        route={facetsRoute}
+        value={filter.facets}
+        onChange={(facets) => onChange({ ...filter, facets })}
+      />
     </SidePanelFilters>
   );
 }
