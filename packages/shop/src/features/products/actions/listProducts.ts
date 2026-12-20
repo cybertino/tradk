@@ -16,6 +16,7 @@ import {
   pageRange,
   type ListQuery,
 } from '../../../shared/utils/paging.js';
+import { productIdsWith } from '../internal/productIdsWith.js';
 import { Products, ProductVariants } from '../tables/index.js';
 
 /** How many products a search finds by the SKUs of their variants, at most. */
@@ -26,6 +27,8 @@ export interface ProductListQuery extends ListQuery {
   active?: boolean;
   /** Only those without a variant that can be bought. */
   soldOut?: boolean;
+  /** Only those with one of the values of each facet, by their codes: `{ material: ['cotton', 'wool'] }`. */
+  facetValues?: Record<string, string[]>;
 }
 
 /**
@@ -49,7 +52,7 @@ export const listProducts = defineAction(
 
 async function findProductIds(
   db: DbContext,
-  { search, active, soldOut, page }: ProductListQuery,
+  { search, active, soldOut, facetValues = {}, page }: ProductListQuery,
 ): Promise<{ ids: string[]; hasMore: boolean }> {
   const { limit, offset } = pageRange(page);
 
@@ -88,6 +91,12 @@ async function findProductIds(
 
   if (soldOut) {
     query.where((_, available) => isNull(available.id));
+  }
+
+  for (const [facet, values] of Object.entries(facetValues)) {
+    query.where((product) =>
+      inArray(product.id, productIdsWith(db, facet, values)),
+    );
   }
 
   const { rows, hasMore } = pageOf(

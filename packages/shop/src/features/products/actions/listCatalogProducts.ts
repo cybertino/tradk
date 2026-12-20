@@ -1,25 +1,31 @@
-import { and, eq, ilike, inArray, type DbContext } from '@tradk/db';
+import { inArray, type DbContext } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import {
-  containing,
   pageOf,
   pageRange,
   type ListQuery,
 } from '../../../shared/utils/paging.js';
-import { Products, ProductVariants } from '../tables/index.js';
+import {
+  catalogProductIds,
+  type CatalogFilter,
+} from '../internal/catalogProductIds.js';
+import { Products } from '../tables/index.js';
 import { shownVariants } from '../utils/shownVariants.js';
+
+/** A page of the catalog. */
+export interface CatalogQuery extends ListQuery, CatalogFilter {}
 
 /**
  * The products that the shop sells, by name, with their images, the variants
- * that are shown and whether they can be bought. Finds them by name.
+ * that are shown and whether they can be bought. Finds them by name, and by facets.
  *
  * A product whose variants are all `unavailable` isn't listed, but
  * `getCatalogProduct()` still has it, so links to it work. One that's only sold
  * out is listed.
  */
 export const listCatalogProducts = defineAction(
-  async ({ db }, listQuery: ListQuery = {}) => {
+  async ({ db }, listQuery: CatalogQuery = {}) => {
     const { ids, hasMore } = await findProductIds(db, listQuery);
 
     const rows = await db
@@ -39,35 +45,18 @@ export const listCatalogProducts = defineAction(
   },
 );
 
-/** Those with a variant that's for sale, each once. */
 async function findProductIds(
   db: DbContext,
-  { search, page }: ListQuery,
+  { page, ...filter }: CatalogQuery,
 ): Promise<{ ids: string[]; hasMore: boolean }> {
   const { limit, offset } = pageRange(page);
 
-  const query = db
-    .query(Products)
-    .join(ProductVariants, (product, variant) =>
-      and(
-        eq(variant.productId, product.id),
-        eq(variant.active, true),
-        eq(variant.unavailable, false),
-      ),
-    )
-    .where((product) => eq(product.active, true))
-    .groupBy((product) => product.id)
-    .orderBy((product) => product.name)
-    .orderBy((product) => product.id)
-    .limit(limit)
-    .offset(offset);
-
-  if (search) {
-    query.where((product) => ilike(product.name, containing(search)));
-  }
-
   const { rows, hasMore } = pageOf(
-    await query.select((product) => ({ id: product.id })),
+    await catalogProductIds(db, filter)
+      .orderBy((product) => product.name)
+      .orderBy((product) => product.id)
+      .limit(limit)
+      .offset(offset),
   );
 
   return { ids: rows.map(({ id }) => id), hasMore };

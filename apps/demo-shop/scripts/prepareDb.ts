@@ -91,6 +91,26 @@ async function createProducts(): Promise<void> {
 async function createFacets(): Promise<void> {
   await createFacet('Material', ['Cotton', 'Ceramic', 'Silver']);
   await createFacet('Brand', ['Acme', 'Northwind']);
+
+  await describeProduct('mug', ['ceramic', 'northwind']);
+  await describeProduct('ring', ['silver', 'acme']);
+  await describeProduct('t-shirt', ['cotton', 'acme']);
+}
+
+/** Gives a product the facets' values with these codes. */
+async function describeProduct(slug: string, codes: string[]): Promise<void> {
+  const { getCatalogProduct, listFacets, setProductFacetValues } =
+    tradk.actions;
+  const { id: productId } = await getCatalogProduct(slug);
+  const facets = await listFacets();
+
+  await setProductFacetValues({
+    productId,
+    facetValues: facets
+      .flatMap(({ values }) => values)
+      .filter(({ code }) => codes.includes(code))
+      .map(({ id }) => ({ id })),
+  });
 }
 
 /** The codes are the names in lower case. */

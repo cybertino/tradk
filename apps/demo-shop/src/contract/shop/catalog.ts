@@ -1,8 +1,15 @@
 import { defineRoute } from '@tradk/api';
 import { z } from 'zod';
 
-const ListQuery = z.object({
+const CatalogFilter = z.object({
   search: z.string().optional(),
+  /** Facets' values: `?facet=material.cotton&facet=brand.acme`. One alone comes as text. */
+  facet: z
+    .union([z.array(z.string()), z.string().transform((key) => [key])])
+    .default([]),
+});
+
+const ListQuery = CatalogFilter.extend({
   page: z.coerce.number<number>().int().positive().default(1),
 });
 
@@ -44,9 +51,24 @@ const ProductWithOptions = Product.extend({
   options: z.array(z.object({ optionId: z.uuid(), name: z.string() })),
 });
 
+const Facet = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  values: z.array(
+    z.object({
+      id: z.uuid(),
+      code: z.string(),
+      name: z.string(),
+      /** How many products it would show. */
+      productCount: z.int(),
+    }),
+  ),
+});
+
 /** Only products and variants that are shown in the shop. */
 export const catalogRoutes = {
-  /** In the order of their names. Finds them by name. */
+  /** In the order of their names. Finds them by name, and by facets: any of a facet's values, for each facet. */
   listProducts: defineRoute({
     method: 'get',
     path: '/products',
@@ -54,6 +76,14 @@ export const catalogRoutes = {
     response: {
       200: z.object({ products: z.array(Product), hasMore: z.boolean() }),
     },
+  }),
+
+  /** Those that the products have. With a filter, the counts are of what else would be shown. */
+  listFacets: defineRoute({
+    method: 'get',
+    path: '/facets',
+    query: CatalogFilter,
+    response: { 200: z.object({ facets: z.array(Facet) }) },
   }),
 
   getProduct: defineRoute({

@@ -56,7 +56,9 @@ export type {
 } from './features/productOptions/internal/insertProductOption.js';
 export type { OwnOptionInput } from './features/productOptions/internal/saveOwnOption.js';
 export type { ProductOptionChoice } from './features/products/internal/addProductOptions.js';
+export type { CatalogFilter } from './features/products/internal/catalogProductIds.js';
 export type {
+  CatalogQuery,
   FacetValueChoice,
   NewProduct,
   NewProductImage,

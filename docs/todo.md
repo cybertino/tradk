@@ -350,7 +350,7 @@ get what's for the staff, like stock. Its handlers call the core's actions, e.g.
 - [ ] **Rendering on the server**: `apps/demo-shop` loads its data in the browser.
       Server components need a client that calls the API without HTTP.
 - [ ] **Signed-in customers**: their carts (`claimCart()`), orders and details.
-- [ ] **The rest of the catalog**: images, categories, filters and the currency.
+- [ ] **The rest of the catalog**: a search, categories and the currency.
 - [ ] **Charges** such as delivery aren't in the checkout.
 
 ## Cleanup

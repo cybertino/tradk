@@ -7,6 +7,7 @@ export * from './deleteProductImage.js';
 export * from './deleteProductVariant.js';
 export * from './getCatalogProduct.js';
 export * from './getProduct.js';
+export * from './listCatalogFacets.js';
 export * from './listCatalogProducts.js';
 export * from './listProducts.js';
 export * from './reorderProductImages.js';

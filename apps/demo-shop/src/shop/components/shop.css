@@ -59,3 +59,61 @@
   height: 280px;
   border-radius: 6px;
 }
+
+.shop-catalog {
+  display: grid;
+  gap: 24px;
+}
+
+.shop-catalog > * {
+  min-width: 0;
+}
+
+.shop-catalog .shop-products {
+  margin-top: 0;
+}
+
+.shop-facets {
+  display: none;
+  gap: 20px;
+  justify-items: start;
+}
+
+.shop-facets.open {
+  display: grid;
+  margin-top: 16px;
+}
+
+.shop-facets fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shop-facets legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.shop-facets label:has(:disabled) {
+  opacity: 0.5;
+}
+
+@media (min-width: 640px) {
+  .shop-catalog:has(.shop-filters) {
+    grid-template-columns: 170px 1fr;
+  }
+
+  .shop-filters-button {
+    display: none;
+  }
+
+  .shop-facets,
+  .shop-facets.open {
+    display: grid;
+    margin-top: 12px;
+  }
+}
