@@ -1,6 +1,6 @@
-import { Link } from '@tradk/admin-react';
 import { useEffect, useRef } from 'react';
 
+import { RowLink } from '../../../components/RowLink.js';
 import type { FacetCardProps } from '../facet.types.js';
 
 /** A row that's a link as a whole. */
@@ -23,13 +23,9 @@ export function DefaultFacetCard({
       ref={row}
       className="relative flex min-h-12 items-center py-2 pr-4 pl-1.5 text-sm"
     >
-      <Link
-        to={path}
-        current={opened}
-        className="wrap-anywhere after:absolute after:inset-0 hover:no-underline"
-      >
+      <RowLink to={path} current={opened}>
         {name}
-      </Link>
+      </RowLink>
     </div>
   );
 }

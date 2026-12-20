@@ -1,4 +1,4 @@
-import { formatMoney, Link } from '@tradk/admin-react';
+import { formatMoney } from '@tradk/admin-react';
 import {
   Badge,
   Item,
@@ -8,19 +8,21 @@ import {
   ItemTitle,
 } from '@tradk/admin-react/primitives';
 
+import { RowLink } from '../../../components/RowLink.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { ListedProductOf } from '../product.types.js';
 
 type Product = ListedProductOf<ShopAdminRoutes>;
 
+/** A row that's a link as a whole. */
 export function DefaultProductCard({ product }: { product: Product }) {
   const { variants } = product;
 
   return (
-    <Item>
+    <Item className="relative">
       <ItemContent>
         <ItemTitle>
-          <Link to={`/products/${product.id}`}>{product.name}</Link>
+          <RowLink to={`/products/${product.id}`}>{product.name}</RowLink>
         </ItemTitle>
         <ItemDescription>
           {variants.length === 1
