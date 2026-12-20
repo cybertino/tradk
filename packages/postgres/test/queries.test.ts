@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq, gt, sql, type DbContext, type NewRowOf } from '@tradk/db';
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  sql,
+  type DbContext,
+  type NewRowOf,
+} from '@tradk/db';
 
 import { createTestDb, type TestDb } from './helpers/testDb.js';
 import { Products, Reviews, shop } from './fixtures/shop.js';
@@ -137,6 +145,44 @@ describe('query', () => {
       }));
 
     expect(rows).toEqual([{ productId: product.id, count: 2, highest: 5 }]);
+  });
+
+  it('filters by what another query finds', async () => {
+    const good = await insertProduct({ name: 'Good' });
+    const bad = await insertProduct({ name: 'Bad' });
+
+    await db.insert(Reviews).values([
+      { productId: good.id, rating: 5 },
+      { productId: bad.id, rating: 1 },
+    ]);
+
+    const reviewed = db
+      .query(Reviews)
+      .join(Products, (r, p) => eq(r.productId, p.id))
+      .where((r, p) => and(gt(r.rating, 4), inArray(p.id, [good.id, bad.id])));
+
+    expect(
+      await db
+        .query(Products)
+        .where((p) =>
+          inArray(
+            p.id,
+            reviewed.select((r) => ({ id: r.productId })),
+          ),
+        )
+        .select((p) => ({ name: p.name })),
+    ).toEqual([{ name: 'Good' }]);
+
+    const twoFields = db
+      .query(Products)
+      .select((p) => ({ id: p.id, other: p.id }));
+
+    expect(() =>
+      db
+        .query(Products)
+        .where((p) => inArray(p.id, twoFields))
+        .toSQL(),
+    ).toThrow(/exactly one field/);
   });
 });
 

@@ -71,11 +71,31 @@ export const like = compare('like');
 /** `column ILIKE pattern` (case-insensitive; not supported by every database). */
 export const ilike = compare('ilike');
 
-/** `column IN (...)`. An empty list matches nothing. */
+/** A query with `select()`, which can be a part of another query's condition: `T` is what its only field has. */
+export interface Subquery<T> extends PromiseLike<Record<string, T>[]> {
+  /** @internal Builds it for the engine. */
+  toSubquery(): any;
+}
+
+function isSubquery(value: object): value is Subquery<unknown> {
+  return 'toSubquery' in value;
+}
+
+/**
+ * `column IN (...)`: a list of values, where an empty one matches nothing, or a query for them:
+ *
+ *   inArray(product.id, db.query(Images).select((image) => ({ id: image.productId })))
+ */
 export function inArray<C extends AnyColumn>(
   column: C,
-  values: readonly InferColumnValue<C>[],
+  values: readonly InferColumnValue<C>[] | Subquery<InferColumnValue<C>>,
 ): SqlExpression<boolean> {
+  if (isSubquery(values)) {
+    return new SqlExpression((eb) =>
+      eb(eb.ref(columnRef(column)), 'in', values.toSubquery()),
+    );
+  }
+
   return new SqlExpression((eb, ctx) =>
     values.length === 0
       ? eb.lit(false)

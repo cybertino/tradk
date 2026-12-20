@@ -365,6 +365,19 @@ export class Query<
     return (await this.execute())[0];
   }
 
+  /** @internal For `inArray()`. */
+  toSubquery(): any {
+    const { fields = {}, expressions = [] } = this.config;
+
+    if (Object.keys(fields).length + expressions.length !== 1) {
+      throw new Error(
+        'A query in a condition has to select exactly one field.',
+      );
+    }
+
+    return this.build().query;
+  }
+
   toSQL(): CompiledQuery {
     const { sql, parameters } = this.build().query.compile();
     return { sql, params: [...parameters] };
