@@ -125,7 +125,8 @@ export async function createTestAdmin() {
   await tradk.start();
 
   const api = createApi(routes, handlersOf(tradk), { authorize: () => true });
-  const fastify = Fastify();
+  // A request may still be under way when a test is done
+  const fastify = Fastify({ forceCloseConnections: true });
 
   await fastify.register(fastifyTradk, { tradk });
   await fastify.register(fastifyApi, { api, prefix: '/api/admin' });

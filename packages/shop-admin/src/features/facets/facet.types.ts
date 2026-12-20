@@ -16,8 +16,17 @@ export type BaseListedFacet = ListedFacetOf<ShopAdminRoutes>;
 
 export type BaseFacet = FacetOf<ShopAdminRoutes>;
 
+export interface FacetCardProps<F = BaseListedFacet> {
+  facet: F;
+  /** Where its link goes: it opens in the side panel, and the list stays filtered. */
+  path: string;
+  /** Whether it's the one in the side panel. */
+  opened: boolean;
+}
+
 /** The pages about facets, and the components in them that an app can replace. */
 export interface FacetPages<R extends AnyAdminRoutes> {
-  pages: { facetList: Page; facetCreate: Page; facetDetail: Page };
-  slots: { FacetCard: Slot<{ facet: ListedFacetOf<R> }> };
+  /** The list, with a facet in the side panel. */
+  pages: { facetList: Page };
+  slots: { FacetCard: Slot<FacetCardProps<ListedFacetOf<R>>> };
 }

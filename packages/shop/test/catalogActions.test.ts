@@ -202,6 +202,9 @@ describe('facets', () => {
       productCount: 1,
       values: [{ productCount: 1 }, { productCount: 1 }],
     });
+    expect(await run((actions) => actions.listFacets())).toContainEqual(
+      expect.objectContaining({ id, productCount: 1 }),
+    );
 
     await run((actions) =>
       actions.updateFacet({

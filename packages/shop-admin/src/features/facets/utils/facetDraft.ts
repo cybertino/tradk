@@ -104,6 +104,10 @@ export function removedValues(
   return facet.values.filter(({ id }) => !left.has(id));
 }
 
+export function productsText(count: number): string {
+  return count === 1 ? '1 product' : `${count} products`;
+}
+
 /** As `createFacet` takes it. */
 export function newFacetOf(
   draft: FacetDraft,

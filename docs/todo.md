@@ -321,7 +321,8 @@ with `defineSlot()` can be replaced with `defineComponents()`.
       updates.
 - [ ] **Currency**: `MoneyInput` and `formatMoney()` always have 2 decimals and no
       symbol, as the shop doesn't know its currency.
-- [ ] **Unsaved changes** are lost without a warning when leaving a page.
+- [ ] **Unsaved changes**: only a facet's panel asks before they're lost
+      (`useUnsavedChanges()`). The pages with a form don't yet.
 - [ ] **Sign-in and permissions** (left for later on purpose): `authorize` gets the request and the
       route's name. Actions and handlers don't know who the user is yet.
 - [ ] **A plugin's fields** are described by each app in its contract. Components

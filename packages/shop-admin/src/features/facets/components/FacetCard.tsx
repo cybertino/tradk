@@ -1,26 +1,35 @@
 import { Link } from '@tradk/admin-react';
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from '@tradk/admin-react/primitives';
+import { useEffect, useRef } from 'react';
 
-import type { BaseListedFacet } from '../facet.types.js';
+import type { FacetCardProps } from '../facet.types.js';
 
-export function DefaultFacetCard({ facet }: { facet: BaseListedFacet }) {
-  const { id, name, values } = facet;
+/** A row that's a link as a whole. */
+export function DefaultFacetCard({
+  facet: { name },
+  path,
+  opened,
+}: FacetCardProps) {
+  const row = useRef<HTMLDivElement>(null);
+
+  // A long list may have it further down when its URL is opened
+  useEffect(() => {
+    if (opened) {
+      row.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [opened]);
 
   return (
-    <Item>
-      <ItemContent>
-        <ItemTitle>
-          <Link to={`/facets/${id}`}>{name}</Link>
-        </ItemTitle>
-        <ItemDescription>
-          {values.map((value) => value.name).join(', ') || 'No values'}
-        </ItemDescription>
-      </ItemContent>
-    </Item>
+    <div
+      ref={row}
+      className="relative flex min-h-12 items-center py-2 pr-4 pl-1.5 text-sm"
+    >
+      <Link
+        to={path}
+        current={opened}
+        className="wrap-anywhere after:absolute after:inset-0 hover:no-underline"
+      >
+        {name}
+      </Link>
+    </div>
   );
 }

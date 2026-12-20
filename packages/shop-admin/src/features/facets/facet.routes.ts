@@ -40,7 +40,12 @@ export function facetRoutes() {
       response: {
         200: z.object({
           facets: z.array(
-            z.object({ ...facetFields, values: z.array(FacetValue) }),
+            z.object({
+              ...facetFields,
+              /** How many products have any of its values. */
+              productCount: z.int(),
+              values: z.array(FacetValue),
+            }),
           ),
         }),
       },

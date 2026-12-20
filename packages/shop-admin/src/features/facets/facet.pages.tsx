@@ -4,10 +4,9 @@ import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 import { CATALOG } from '../../utils/navigation.js';
 import { DefaultFacetCard } from './components/FacetCard.js';
-import { FacetCreate } from './components/FacetCreate.js';
-import { FacetDetail } from './components/FacetDetail.js';
 import { FacetList } from './components/FacetList.js';
 import type { FacetPages } from './facet.types.js';
+import { filterOf } from './utils/facetFilter.js';
 
 const PATH = '/facets';
 
@@ -22,36 +21,28 @@ export function facetPages<R extends AnyAdminRoutes>(
 
   const facetList = definePage({
     path: PATH,
+    itemPath: `${PATH}/:id`,
     nav: { section: CATALOG, title: 'Facets' },
     source: routes.listFacets,
-    transform: ({ data }) => data,
-    component: ({ facets }) => (
+    transform: ({ data: { facets } }, { params, query }) => ({
+      facets,
+      openedId: params.id,
+      filter: filterOf(query),
+    }),
+    component: ({ facets, openedId, filter }) => (
       <FacetList
         facets={facets}
-        route={routes.reorderFacets}
+        openedId={openedId}
+        filter={filter}
+        routes={routes}
         path={PATH}
         Card={FacetCard}
       />
     ),
   });
 
-  const facetCreate = definePage({
-    path: `${PATH}/new`,
-    component: () => <FacetCreate route={routes.createFacet} path={PATH} />,
-  });
-
-  const facetDetail = definePage({
-    path: `${PATH}/:id`,
-    source: routes.getFacet,
-    input: ({ params }) => ({ params: { id: params.id! } }),
-    transform: ({ data }) => ({ facet: data }),
-    component: ({ facet }) => (
-      <FacetDetail facet={facet} routes={routes} path={PATH} />
-    ),
-  });
-
   return {
-    pages: { facetList, facetCreate, facetDetail },
+    pages: { facetList },
     slots: { FacetCard: FacetCard as Slot },
   };
 }
