@@ -13,6 +13,11 @@ export type NavIcon = ComponentType<{ className?: string }>;
 
 interface PageBase {
   path: string;
+  /**
+   * Another path it's for, e.g. `/facets/:id` for the list at `/facets`, which then has the `id` in `transform` and
+   * shows it in a `<SidePanelItem>`. The page stays as it is when going from one to the other.
+   */
+  itemPath?: string;
   /** Its place in the navigation. Without it the page is only linked to. */
   nav?: {
     /** Pages with the same section title are together. One of them gives the icon. */

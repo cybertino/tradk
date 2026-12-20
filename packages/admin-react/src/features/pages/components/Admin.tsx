@@ -1,10 +1,5 @@
-import { callRoute, comparePatterns, matchPath, type Route } from '@tradk/api';
-import {
-  keepPreviousData,
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query';
+import { comparePatterns, matchPath, type Route } from '@tradk/api';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import { ErrorMessage } from '../../../components/ErrorMessage.js';
@@ -16,10 +11,12 @@ import {
   useAdmin,
 } from '../../../hooks/useAdmin.js';
 import { LayoutContext, useLayoutState } from '../../../hooks/useLayout.js';
+import { useSource } from '../../../hooks/useSource.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
 import type { Page, PageLocation, Pages } from '../page.types.js';
 import { navigationOf } from '../utils/navigation.js';
+import { LeaveDialog } from './LeaveDialog.js';
 
 export interface AdminProps {
   pages: Pages;
@@ -49,7 +46,8 @@ export function Admin({
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
-  const { location, href, navigate } = useRouter(basePath);
+  const { location, href, navigate, leaving } = useRouter(basePath);
+  const { keepUnsaved } = leaving;
   const layout = useLayoutState();
 
   const context = useMemo(
@@ -62,8 +60,18 @@ export function Admin({
         navigation: navigationOf(pages, location.path),
         href,
         navigate,
+        keepUnsaved,
       },
-    [apiUrl, uploadFile, components, location, pages, href, navigate],
+    [
+      apiUrl,
+      uploadFile,
+      components,
+      location,
+      pages,
+      href,
+      navigate,
+      keepUnsaved,
+    ],
   );
 
   if (!context) {
@@ -77,6 +85,11 @@ export function Admin({
           <Layout title={title} navigation={context.navigation}>
             <CurrentPage pages={pages} />
           </Layout>
+          <LeaveDialog
+            open={leaving.asking}
+            onStay={leaving.stay}
+            onDiscard={leaving.discard}
+          />
           <div ref={layout.setDialogOutlet} className="font-sans" />
         </LayoutContext>
       </AdminContext>
@@ -86,21 +99,15 @@ export function Admin({
 
 function CurrentPage({ pages }: { pages: Pages }) {
   const { location } = useAdmin();
-  const sorted = useMemo(
-    () =>
-      Object.entries(pages).sort(([, a], [, b]) =>
-        comparePatterns(a.path, b.path),
-      ),
-    [pages],
-  );
+  const places = useMemo(() => placesOf(pages), [pages]);
 
-  for (const [name, page] of sorted) {
-    const params = matchPath(page.path, location.path);
+  for (const { name, page, path } of places) {
+    const params = matchPath(path, location.path);
 
     if (params) {
       return (
         <PageContent
-          key={name + JSON.stringify(params)}
+          key={name + JSON.stringify(matchPath(page.path, location.path))}
           page={page}
           location={{ params, query: location.query }}
         />
@@ -109,6 +116,17 @@ function CurrentPage({ pages }: { pages: Pages }) {
   }
 
   return <ErrorMessage message="Page not found" />;
+}
+
+/** Each path a page is for, the closest match first. */
+function placesOf(pages: Pages) {
+  return Object.entries(pages)
+    .flatMap(([name, page]) =>
+      [page.path, page.itemPath]
+        .filter((path) => path !== undefined)
+        .map((path) => ({ name, page, path })),
+    )
+    .sort((a, b) => comparePatterns(a.path, b.path));
 }
 
 interface PageContentProps {
@@ -131,32 +149,18 @@ function SourceContent({
   source,
   location,
 }: PageContentProps & { source: Route }) {
-  const { apiUrl } = useAdmin();
   const { component: Component, transform } = page;
-  const request = page.input?.(location) ?? {};
-
-  const { data, error } = useQuery({
-    queryKey: ['route', source.method, source.path, request],
-    // While the next page or search loads, the current one stays
-    placeholderData: keepPreviousData,
-
-    queryFn: async () => {
-      const [body, refused] = await callRoute(apiUrl, source, request);
-
-      if (refused) {
-        throw refused;
-      }
-
-      return { body };
-    },
-  });
+  const { data, loaded, error } = useSource(
+    source,
+    page.input?.(location) ?? {},
+  );
 
   if (error) {
     return <ErrorMessage message={error.message} />;
   }
 
-  return data ? (
-    <Component {...transform!({ data: data.body }, location)} />
+  return loaded ? (
+    <Component {...transform!({ data }, location)} />
   ) : (
     <Skeleton className="h-14" aria-busy="true" />
   );

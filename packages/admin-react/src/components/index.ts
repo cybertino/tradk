@@ -83,6 +83,12 @@ export {
   type SidePanelFlyoutProps,
 } from './SidePanelFlyout.js';
 export {
+  SidePanelFilters,
+  type SidePanelFiltersProps,
+} from './SidePanelFilters.js';
+export { SidePanelItem, type SidePanelItemProps } from './SidePanelItem.js';
+export {
+  SidePanelFooter,
   SidePanelSubView,
   type SidePanelSubViewProps,
 } from './SidePanelSubView.js';

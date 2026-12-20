@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, ChevronRightIcon } from 'lucide-react';
 import {
+  createContext,
   type ReactNode,
   type Ref,
   type RefObject,
@@ -26,6 +27,9 @@ const SCREEN =
 const SHOWN = 'transition-[translate]';
 const HIDDEN = 'invisible transition-[translate,visibility]';
 
+/** Where the buttons at the bottom of a view are. */
+const FooterContext = createContext<HTMLElement | null>(null);
+
 interface ViewStackProps {
   subViews: SubViews;
   className?: string;
@@ -46,6 +50,7 @@ export function ViewStack({
   children,
 }: ViewStackProps) {
   const { covered, setOutlet } = subViews;
+  const [footerOutlet, setFooterOutlet] = useState<HTMLElement | null>(null);
 
   return (
     <div
@@ -64,19 +69,35 @@ export function ViewStack({
           ref={bodyRef}
           className="grid flex-1 content-start gap-6 px-4 py-6 lg:px-8 xl:overflow-y-auto xl:px-4"
         >
-          <SubViewsContext value={subViews}>{children}</SubViewsContext>
+          <SubViewsContext value={subViews}>
+            <FooterContext value={footerOutlet}>{children}</FooterContext>
+          </SubViewsContext>
         </div>
 
-        {footer && (
-          <div className="flex shrink-0 gap-3 border-t bg-card px-4 py-4 *:flex-1 lg:px-8 xl:px-4">
-            {footer}
-          </div>
-        )}
+        <div
+          ref={setFooterOutlet}
+          className="empty:hidden flex shrink-0 flex-col gap-3 border-t bg-card px-4 py-4 lg:px-8 xl:px-4"
+        >
+          {footer}
+        </div>
       </div>
 
       <div ref={setOutlet} className="contents" />
     </div>
   );
+}
+
+/**
+ * The view's `footer`, from within its content, e.g. by a form that's only there once its data has loaded:
+ *
+ *   <SidePanelFooter>
+ *     <Button intent="primary" submit form={id}>Save</Button>
+ *   </SidePanelFooter>
+ */
+export function SidePanelFooter({ children }: { children: ReactNode }) {
+  const outlet = useContext(FooterContext);
+
+  return outlet && createPortal(children, outlet);
 }
 
 export interface SidePanelSubViewProps {

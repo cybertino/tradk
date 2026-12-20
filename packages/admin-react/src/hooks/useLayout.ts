@@ -19,6 +19,10 @@ interface LayoutContext {
   dialogOutlet: HTMLElement | null;
   setDialogOutlet(outlet: HTMLElement | null): void;
   sidePanel: SidePanelState;
+  /** Whether the page leaves room at the right for a `<SidePanelItem>` or `<SidePanelFilters>`. */
+  hasRoom: boolean;
+  /** Leaves it until the returned function is called. */
+  makeRoom(): () => void;
 }
 
 interface SidePanelState {
@@ -56,6 +60,14 @@ export function useLayoutState(): LayoutContext {
   const [actionsOutlet, setActionsOutlet] = useState<HTMLElement | null>(null);
   const [dialogOutlet, setDialogOutlet] = useState<HTMLElement | null>(null);
   const sidePanel = useSidePanelState();
+  const [panels, setPanels] = useState(0);
+  const hasRoom = panels > 0;
+
+  const makeRoom = useCallback(() => {
+    setPanels((count) => count + 1);
+
+    return () => setPanels((count) => count - 1);
+  }, []);
 
   return useMemo(
     () => ({
@@ -66,8 +78,10 @@ export function useLayoutState(): LayoutContext {
       dialogOutlet,
       setDialogOutlet,
       sidePanel,
+      hasRoom,
+      makeRoom,
     }),
-    [titleOutlet, actionsOutlet, dialogOutlet, sidePanel],
+    [titleOutlet, actionsOutlet, dialogOutlet, sidePanel, hasRoom, makeRoom],
   );
 }
 

@@ -1,4 +1,13 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
+
+import type { NavigateOptions } from '../../../hooks/useAdmin.js';
+import { useLeaving } from './useLeaving.js';
 
 /** Where the admin is, without its base path. */
 export interface Location {
@@ -6,25 +15,35 @@ export interface Location {
   query: Record<string, string>;
 }
 
-const NAVIGATED = 'tradk:navigated';
+const browserUrl = () => window.location.pathname + window.location.search;
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener('popstate', onChange);
-  window.addEventListener(NAVIGATED, onChange);
-
-  return () => {
-    window.removeEventListener('popstate', onChange);
-    window.removeEventListener(NAVIGATED, onChange);
-  };
-}
-
-/** The browser's URL as the admin's location. `undefined` on a server, which doesn't render pages. */
+/**
+ * The browser's URL as the admin's location. `undefined` on a server, which doesn't render pages. It's kept here, as the
+ * browser's has changed already when going back, also if there are unsaved changes.
+ */
 export function useRouter(basePath: string) {
-  const url = useSyncExternalStore(
-    subscribe,
-    () => window.location.pathname + window.location.search,
-    () => undefined,
-  );
+  const [url, setUrl] = useState<string>();
+  const leaving = useLeaving();
+  const { ask, hasUnsaved } = leaving;
+
+  useLayoutEffect(() => setUrl(browserUrl()), []);
+
+  useEffect(() => {
+    function handleBack(): void {
+      if (!hasUnsaved()) {
+        setUrl(browserUrl());
+        return;
+      }
+
+      // It's put after the one the browser went to, so that is the one before
+      window.history.pushState(null, '', url);
+      ask(() => window.history.back());
+    }
+
+    window.addEventListener('popstate', handleBack);
+
+    return () => window.removeEventListener('popstate', handleBack);
+  }, [url, ask, hasUnsaved]);
 
   const location = useMemo(
     () => (url === undefined ? undefined : toLocation(url, basePath)),
@@ -33,18 +52,31 @@ export function useRouter(basePath: string) {
   const href = useCallback((path: string) => basePath + path, [basePath]);
 
   const navigate = useCallback(
-    (path: string, { replace = false } = {}) => {
-      window.history[replace ? 'replaceState' : 'pushState'](
-        null,
-        '',
-        href(path),
-      );
-      window.dispatchEvent(new Event(NAVIGATED));
+    (
+      path: string,
+      { replace = false, force = false }: NavigateOptions = {},
+    ) => {
+      const next = href(path);
+
+      function go(): void {
+        window.history[replace ? 'replaceState' : 'pushState'](null, '', next);
+        setUrl(browserUrl());
+      }
+
+      if (next === url) {
+        return;
+      }
+
+      if (force || !hasUnsaved()) {
+        go();
+      } else {
+        ask(go);
+      }
     },
-    [href],
+    [href, url, ask, hasUnsaved],
   );
 
-  return { location, href, navigate };
+  return { location, href, navigate, leaving };
 }
 
 function toLocation(url: string, basePath: string): Location {

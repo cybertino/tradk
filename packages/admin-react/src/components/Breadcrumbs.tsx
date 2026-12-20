@@ -22,7 +22,8 @@ export function Breadcrumbs({ children }: { children: ReactNode }) {
   }
 
   const { section, item } = place;
-  const isUnderItem = item.path !== location.path;
+  // With an item in the side panel the URL is another, but the page is the same
+  const isUnderItem = item.path !== location.path && children !== item.title;
 
   return (
     <Breadcrumb>

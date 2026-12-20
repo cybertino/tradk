@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect } from 'react';
 import type { NavSection } from '../features/pages/page.types.js';
 import { defineSlot } from '../features/slots/utils/slots.js';
 import { useAdmin } from '../hooks/useAdmin.js';
+import { useLayout } from '../hooks/useLayout.js';
 import {
   Sidebar,
   SidebarHeader,
@@ -10,6 +11,7 @@ import {
   SidebarProvider,
   useSidebar,
 } from '../primitives/Sidebar.js';
+import { cn } from '../utils/cn.js';
 import { Header } from './Header.js';
 import { NavPanel } from './NavPanel.js';
 import { SidePanel } from './SidePanel.js';
@@ -27,6 +29,8 @@ export interface LayoutProps {
  * Ctrl+B: an app that needs one puts a `<SidebarTrigger>` in its `HeaderActions`.
  */
 export function DefaultLayout({ title, navigation, children }: LayoutProps) {
+  const { hasRoom } = useLayout();
+
   return (
     <SidebarProvider
       className="bg-background font-sans text-sm text-foreground"
@@ -34,7 +38,12 @@ export function DefaultLayout({ title, navigation, children }: LayoutProps) {
     >
       <Menu title={title} navigation={navigation} />
 
-      <div className="flex min-w-0 flex-1 max-xl:flex-col">
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 max-xl:flex-col',
+          hasRoom && 'lg:pr-96',
+        )}
+      >
         {/* On a narrow screen the header stays above the panel too */}
         <div className="flex min-w-0 flex-1 flex-col max-xl:contents">
           <Header />

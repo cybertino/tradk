@@ -7,6 +7,13 @@ import type { AdminComponents } from '../features/slots/slot.types.js';
 /** Stores a file, e.g. a product's image, and returns its URL. What it throws is shown. */
 export type UploadFile = (file: File) => Promise<string>;
 
+export interface NavigateOptions {
+  /** Going back skips the current page. */
+  replace?: boolean;
+  /** Doesn't ask about unsaved changes, e.g. as they've just been saved. */
+  force?: boolean;
+}
+
 export interface AdminContext {
   /** Where the contract's routes are served, e.g. `/api/admin`. */
   apiUrl: string;
@@ -18,7 +25,9 @@ export interface AdminContext {
   /** The URL of a page's path, which the browser shows. */
   href(path: string): string;
   /** Goes to a page, by its path with the query: `/customers?search=ada`. */
-  navigate(path: string, options?: { replace?: boolean }): void;
+  navigate(path: string, options?: NavigateOptions): void;
+  /** For `useUnsavedChanges()`: there are some until the returned function is called. */
+  keepUnsaved(): () => void;
 }
 
 export const AdminContext = createContext<AdminContext | null>(null);

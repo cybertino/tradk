@@ -7,6 +7,8 @@ import { cn } from '../utils/cn.js';
 export interface SortableProps {
   /** How many items there are. */
   count: number;
+  /** Without handles, e.g. as only some of the items are shown. */
+  disabled?: boolean;
   /** An item was dropped at the place of another, or moved with the arrow keys. */
   onMove(from: number, to: number): void;
   /** `<SortableItem>`s. */
@@ -25,8 +27,13 @@ export interface SortableProps {
  *     </Sortable>
  *   </SidePanelGroup>
  */
-export function Sortable({ count, onMove, children }: SortableProps) {
-  const sorting = useSorting(count, onMove);
+export function Sortable({
+  count,
+  disabled = false,
+  onMove,
+  children,
+}: SortableProps) {
+  const sorting = useSorting(disabled ? 0 : count, onMove);
 
   return <SortingContext value={sorting}>{children}</SortingContext>;
 }
@@ -58,7 +65,7 @@ export function SortableItem({ index, label, children }: SortableItemProps) {
       }}
       style={offset !== 0 ? { translate: `0 ${offset}px` } : undefined}
       className={cn(
-        'flex items-center p-0! has-[input:focus]:bg-foreground/4',
+        'flex items-center p-0! has-[a[aria-current=page]]:bg-foreground/4 has-[input:focus]:bg-foreground/4',
         dragged === index && 'relative z-10 bg-accent shadow-lg',
         dragged !== undefined &&
           dragged !== index &&
