@@ -1,11 +1,12 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { XIcon } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useCallback, useRef } from 'react';
 
 import { useLayout } from '../hooks/useLayout.js';
 import { useSubViews } from '../hooks/useSubViews.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
 import { cn } from '../utils/cn.js';
+import { keepScroll } from '../utils/keepScroll.js';
 import { ViewStack } from './SidePanelSubView.js';
 
 export interface SlidingPanelProps {
@@ -35,6 +36,12 @@ export function SlidingPanel({
   const subViews = useSubViews();
   const popup = useRef<HTMLDivElement>(null);
 
+  const setPopup = useCallback((element: HTMLDivElement | null) => {
+    popup.current = element;
+
+    return element ? keepScroll(element) : undefined;
+  }, []);
+
   const firstInput = () =>
     popup.current?.querySelector<HTMLElement>('input, select, textarea') ??
     true;
@@ -49,7 +56,7 @@ export function SlidingPanel({
     >
       <Dialog.Portal container={dialogOutlet}>
         <Dialog.Popup
-          ref={popup}
+          ref={setPopup}
           initialFocus={firstInput}
           className={cn(
             'fixed inset-y-0 right-0 z-40 flex w-96 max-w-full flex-col border-l bg-background text-sm text-foreground shadow-lg transition-[translate] duration-250 ease-out outline-none motion-reduce:transition-none data-ending-style:translate-x-full data-starting-style:translate-x-full',

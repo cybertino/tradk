@@ -25,8 +25,7 @@ export interface LayoutProps {
 
 /**
  * The menu at the left, and the page at the right: its header, its content, and its side panel next to both. On a
- * narrow screen the menu opens over the page, and the panel is under the content. There's no button for the menu, only
- * Ctrl+B: an app that needs one puts a `<SidebarTrigger>` in its `HeaderActions`.
+ * narrow screen both open over the page. There's no button for the menu, only Ctrl+B: an app that needs one puts a `<SidebarTrigger>` in its `HeaderActions`.
  */
 export function DefaultLayout({ title, navigation, children }: LayoutProps) {
   const { hasRoom } = useLayout();
@@ -38,14 +37,8 @@ export function DefaultLayout({ title, navigation, children }: LayoutProps) {
     >
       <Menu title={title} navigation={navigation} />
 
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 max-xl:flex-col',
-          hasRoom && 'lg:pr-96',
-        )}
-      >
-        {/* On a narrow screen the header stays above the panel too */}
-        <div className="flex min-w-0 flex-1 flex-col max-xl:contents">
+      <div className={cn('flex min-w-0 flex-1', hasRoom && 'lg:pr-96')}>
+        <div className="flex min-w-0 flex-1 flex-col">
           <Header />
           <SidebarInset className="p-4 lg:p-8">{children}</SidebarInset>
         </div>

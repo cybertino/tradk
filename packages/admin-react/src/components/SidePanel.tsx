@@ -1,8 +1,17 @@
 import { InfoIcon, PanelRightIcon, XIcon } from 'lucide-react';
-import { Children, type ReactNode, useContext, useId } from 'react';
+import {
+  Children,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+} from 'react';
 import { createPortal } from 'react-dom';
 
+import { useAdmin } from '../hooks/useAdmin.js';
 import { DETAILS, useLayout, useSidePanelView } from '../hooks/useLayout.js';
+import { useOverlay } from '../hooks/useOverlay.js';
 import { SubViewsContext, useSubViews } from '../hooks/useSubViews.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
 import { cn } from '../utils/cn.js';
@@ -10,8 +19,8 @@ import { ViewStack } from './SidePanelSubView.js';
 
 /**
  * For a layout: what the page has in `<SidePanelGroup>`s and `<SidePanelView>`s, one view at a time, with buttons at
- * the right to switch between them. It's pinned to the right edge, and under the page if the screen is too narrow for
- * both. A page without any of them has no panel.
+ * the right to switch between them. It's pinned to the right edge. If the screen is too narrow
+ * for both, it's closed until `<SidePanelTrigger>` slides it in over the page. A page without any of them has no panel.
  */
 export function SidePanel() {
   const {
@@ -20,16 +29,26 @@ export function SidePanel() {
     setDetailsOutlet,
     detailsSubViews,
     setViewsOutlet,
-    folded,
+    opened,
+    setOpened,
   } = useLayout().sidePanel;
+  const { path } = useAdmin().location;
+  const close = useCallback(() => setOpened(false), [setOpened]);
+  const panel = useOverlay(opened, close);
+
+  // Going to another page uncovers it
+  useEffect(close, [path, close]);
 
   return (
     <aside
+      ref={panel}
       aria-label="Details"
+      tabIndex={-1}
       className={cn(
-        'flex shrink-0 flex-col bg-background max-xl:border-t xl:sticky xl:top-0 xl:h-svh xl:w-96 xl:border-l',
+        'flex w-96 max-w-full shrink-0 flex-col border-l bg-background outline-none xl:sticky xl:top-0 xl:h-svh',
+        'max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-30 max-xl:shadow-lg max-xl:transition-[translate,visibility] max-xl:duration-250 max-xl:ease-out motion-reduce:transition-none',
         views.length === 0 && 'hidden',
-        folded && 'xl:hidden',
+        !opened && 'max-xl:invisible max-xl:translate-x-full',
       )}
     >
       <SidePanelHeader />
@@ -50,16 +69,16 @@ export function SidePanel() {
 }
 
 function SidePanelHeader() {
-  const { view, setFolded } = useLayout().sidePanel;
+  const { view, setOpened } = useLayout().sidePanel;
 
   return (
-    <div className="flex h-14 shrink-0 items-center justify-between border-b bg-card px-4 lg:px-8 xl:h-(--header-height) xl:pr-0 xl:pl-5">
+    <div className="flex h-(--header-height) shrink-0 items-center justify-between border-b bg-card pl-5">
       <h2 className="truncate text-base font-semibold">{view}</h2>
 
       <HeaderButton
-        className="hidden xl:inline-flex"
+        className="xl:hidden"
         aria-label="Close the details"
-        onClick={() => setFolded(true)}
+        onClick={() => setOpened(false)}
       >
         <XIcon />
         Close
@@ -75,7 +94,7 @@ function SidePanelNav() {
   return (
     <nav
       aria-label="Views"
-      className="flex w-18 shrink-0 flex-col border-l bg-card xl:overflow-y-auto"
+      className="flex w-18 shrink-0 flex-col overflow-y-auto overscroll-contain border-l bg-card"
     >
       {views.includes(DETAILS) && (
         <ViewButton title={DETAILS} icon={<InfoIcon />} />
@@ -107,19 +126,20 @@ function ViewButton({
   );
 }
 
-/** For a header: brings back the panel that was closed. On a narrow screen it can't be. */
+/** For a header: opens the panel over the page, on a narrow screen. */
 export function SidePanelTrigger() {
-  const { views, folded, setFolded } = useLayout().sidePanel;
+  const { views, opened, setOpened } = useLayout().sidePanel;
 
-  if (views.length === 0 || !folded) {
+  if (views.length === 0) {
     return null;
   }
 
   return (
     <HeaderButton
-      className="hidden xl:inline-flex"
+      className="xl:hidden"
       aria-label="Show the details"
-      onClick={() => setFolded(false)}
+      aria-expanded={opened}
+      onClick={() => setOpened(true)}
     >
       <PanelRightIcon />
       Details

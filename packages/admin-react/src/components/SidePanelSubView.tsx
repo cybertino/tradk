@@ -67,7 +67,7 @@ export function ViewStack({
 
         <div
           ref={bodyRef}
-          className="grid flex-1 content-start gap-6 px-4 py-6 lg:px-8 xl:overflow-y-auto xl:px-4"
+          className="grid flex-1 content-start gap-6 overflow-y-auto overscroll-contain px-4 py-6"
         >
           <SubViewsContext value={subViews}>
             <FooterContext value={footerOutlet}>{children}</FooterContext>
@@ -76,7 +76,7 @@ export function ViewStack({
 
         <div
           ref={setFooterOutlet}
-          className="empty:hidden flex shrink-0 flex-col gap-3 border-t bg-card px-4 py-4 lg:px-8 xl:px-4"
+          className="empty:hidden flex shrink-0 flex-col gap-3 border-t bg-card px-4 py-4"
         >
           {footer}
         </div>
@@ -275,7 +275,7 @@ function Screen({
         subViews={subViews}
         footer={footer}
         header={
-          <div className="flex shrink-0 items-center gap-2 border-b bg-card px-2 py-1.5 lg:px-6 xl:px-2">
+          <div className="flex shrink-0 items-center gap-2 border-b bg-card px-2 py-1.5">
             <Button
               ref={back}
               type="button"

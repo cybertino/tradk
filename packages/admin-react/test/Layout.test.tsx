@@ -152,14 +152,62 @@ it("shows a page's groups in the panel, which a page without any doesn't have", 
 
   expect(within(panel).getByRole('region', { name: 'Status' })).toBeTruthy();
 
+  // On a narrow screen it's over the page, until it's closed or the page is left
+  const trigger = screen.getByRole('button', { name: 'Show the details' });
+  const isOpen = () => trigger.getAttribute('aria-expanded') === 'true';
+
+  expect(isOpen()).toBe(false);
+
+  fireEvent.click(trigger);
+  expect(isOpen()).toBe(true);
+  expect(document.activeElement).toBe(panel);
+
   fireEvent.click(screen.getByRole('button', { name: 'Close the details' }));
+  expect(isOpen()).toBe(false);
 
-  expect(screen.getByRole('button', { name: 'Show the details' })).toBeTruthy();
+  fireEvent.click(trigger);
+  fireEvent.keyDown(within(panel).getByRole('region', { name: 'Status' }), {
+    key: 'Escape',
+  });
+  expect(isOpen()).toBe(false);
 
+  fireEvent.click(trigger);
   fireEvent.click(within(breadcrumbs()).getByRole('link', { name: 'Orders' }));
 
   expect(screen.queryByRole('region', { name: 'Status' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Show the details' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('link', { name: 'The first one' }));
+
+  expect(
+    screen
+      .getByRole('button', { name: 'Show the details' })
+      .getAttribute('aria-expanded'),
+  ).toBe('false');
+});
+
+it("doesn't scroll the page from within the panel", () => {
+  open('/orders/1');
+
+  const panel = screen.getByRole('complementary', { name: 'Details' });
+  const status = within(panel).getByRole('region', { name: 'Status' });
+  // `false`: prevented
+  const scroll = (deltaY: number) => fireEvent.wheel(status, { deltaY });
+
+  expect(scroll(10)).toBe(false);
+
+  const body = status.parentElement!;
+
+  body.style.overflowY = 'auto';
+  Object.defineProperties(body, {
+    scrollHeight: { value: 300 },
+    clientHeight: { value: 100 },
+  });
+
+  expect([scroll(10), scroll(-10)]).toEqual([true, false]);
+
+  body.scrollTop = 200;
+  expect([scroll(10), scroll(-10)]).toEqual([false, true]);
 });
 
 const viewButtons = () =>

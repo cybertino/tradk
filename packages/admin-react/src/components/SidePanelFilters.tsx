@@ -1,14 +1,8 @@
 import { FunnelIcon, XIcon } from 'lucide-react';
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useCallback, useLayoutEffect, useState } from 'react';
 
 import { useLayout } from '../hooks/useLayout.js';
+import { useOverlay } from '../hooks/useOverlay.js';
 import { useSubViews } from '../hooks/useSubViews.js';
 import { Button } from '../primitives/Button.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
@@ -45,21 +39,10 @@ export function SidePanelFilters({
   const { makeRoom } = useLayout();
   const subViews = useSubViews();
   const [open, setOpen] = useState(false);
-  const panel = useRef<HTMLElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const panel = useOverlay(open, close);
 
   useLayoutEffect(() => makeRoom(), [makeRoom]);
-
-  useEffect(() => {
-    if (open) {
-      panel.current?.focus({ preventScroll: true });
-    }
-  }, [open]);
-
-  function handleKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      setOpen(false);
-    }
-  }
 
   return (
     <>
@@ -82,7 +65,6 @@ export function SidePanelFilters({
           'max-lg:shadow-lg max-lg:transition-[translate,visibility] max-lg:duration-250 max-lg:ease-out motion-reduce:transition-none',
           !open && 'max-lg:invisible max-lg:translate-x-full',
         )}
-        onKeyDown={handleKey}
       >
         <div className="flex h-(--header-height,4.5rem) shrink-0 items-center justify-between border-b bg-card pl-5">
           <h2 className="truncate text-base font-semibold">Filters</h2>
@@ -90,7 +72,7 @@ export function SidePanelFilters({
           <HeaderButton
             className="lg:hidden"
             aria-label="Close the filters"
-            onClick={() => setOpen(false)}
+            onClick={close}
           >
             <XIcon />
             Close

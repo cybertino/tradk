@@ -44,9 +44,9 @@ interface SidePanelState {
   view: string | undefined;
   /** Stays chosen on other pages that have a view with this title. */
   setView(title: string): void;
-  /** Whether it's folded away, on a wide screen. */
-  folded: boolean;
-  setFolded(folded: boolean): void;
+  /** Whether it's over the page, on a narrow screen. On a wide one it's always next to it. */
+  opened: boolean;
+  setOpened(opened: boolean): void;
 }
 
 /** The view of the groups that aren't in any other. */
@@ -92,7 +92,7 @@ function useSidePanelState(): SidePanelState {
   const [navOutlet, setNavOutlet] = useState<HTMLElement | null>(null);
   const [views, setViews] = useState<string[]>([]);
   const [chosen, setView] = useState(DETAILS);
-  const [folded, setFolded] = useState(false);
+  const [opened, setOpened] = useState(false);
   const view = shownView(views, chosen);
 
   const addView = useCallback((title: string) => {
@@ -114,8 +114,8 @@ function useSidePanelState(): SidePanelState {
       addView,
       view,
       setView,
-      folded,
-      setFolded,
+      opened,
+      setOpened,
     }),
     [
       detailsOutlet,
@@ -125,7 +125,7 @@ function useSidePanelState(): SidePanelState {
       views,
       addView,
       view,
-      folded,
+      opened,
     ],
   );
 }
@@ -161,16 +161,16 @@ export function useSidePanelView(title: string): SidePanelState {
   return sidePanel;
 }
 
-/** For a page: `open()` shows one of its views in the side panel, or the details, also when the panel was closed. */
+/** For a page: `open()` shows one of its views in the side panel, or the details, also if the panel has to slide in first. */
 export function useSidePanel(): { open(view?: string): void } {
-  const { setView, setFolded } = useLayout().sidePanel;
+  const { setView, setOpened } = useLayout().sidePanel;
 
   const open = useCallback(
     (view = DETAILS) => {
       setView(view);
-      setFolded(false);
+      setOpened(true);
     },
-    [setView, setFolded],
+    [setView, setOpened],
   );
 
   return { open };
