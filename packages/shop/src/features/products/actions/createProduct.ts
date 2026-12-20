@@ -1,12 +1,11 @@
 import { defineAction } from '@tradk/framework';
 
-import { shopError } from '../../../shared/utils/shopError.js';
 import {
   addProductOptions,
   type ProductOptionChoice,
-  type ProductOption,
 } from '../internal/addProductOptions.js';
 import { Products } from '../tables/index.js';
+import { chosenValueIds } from '../utils/chosenValueIds.js';
 import {
   createProductImage,
   type NewProductImage,
@@ -61,31 +60,10 @@ export const createProduct = defineAction(
       await createProductVariant({
         ...variant,
         productId: id,
-        optionValueIds: valueIdsOf(productOptions, chosen),
+        optionValueIds: chosenValueIds(productOptions, chosen),
       });
     }
 
     return { id };
   },
 );
-
-/** The ids of the values with these codes. Whether each option has one is checked with the variant. */
-function valueIdsOf(
-  options: ProductOption[],
-  chosen: Record<string, string>,
-): string[] {
-  return Object.entries(chosen).map(([optionCode, valueCode]) => {
-    const value = options
-      .find(({ code }) => code === optionCode)
-      ?.values.find(({ code }) => code === valueCode);
-
-    if (!value) {
-      throw shopError(
-        'VARIANT_OPTIONS_INVALID',
-        `The product has no option "${optionCode}" with the value "${valueCode}".`,
-      );
-    }
-
-    return value.id;
-  });
-}

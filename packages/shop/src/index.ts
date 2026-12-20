@@ -54,6 +54,7 @@ export type {
   ProductOptionInput,
   ProductOptionValueInput,
 } from './features/productOptions/internal/insertProductOption.js';
+export type { OwnOptionInput } from './features/productOptions/internal/saveOwnOption.js';
 export type { ProductOptionChoice } from './features/products/internal/addProductOptions.js';
 export type {
   NewProduct,
@@ -61,6 +62,8 @@ export type {
   NewProductVariant,
   ProductChanges,
   ProductImageChanges,
+  ProductListQuery,
+  ProductOptionsChange,
   ProductVariantChanges,
 } from './features/products/actions/index.js';
 export type { ListOrdersQuery } from './features/orders/actions/index.js';

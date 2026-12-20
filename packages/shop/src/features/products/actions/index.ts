@@ -12,6 +12,7 @@ export * from './listProducts.js';
 export * from './reorderProductImages.js';
 export * from './reorderProductVariants.js';
 export * from './setProductFacetValues.js';
+export * from './setProductOptions.js';
 export * from './updateProduct.js';
 export * from './updateProductImage.js';
 export * from './updateProductVariant.js';

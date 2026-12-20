@@ -437,6 +437,181 @@ describe('customizeProductOption', () => {
   });
 });
 
+describe('setProductOptions', () => {
+  const skusByValues = (product: Product) =>
+    Object.fromEntries(
+      product.variants.map(({ sku, optionValues }) => [
+        optionValues
+          .map(({ code }) => code)
+          .sort()
+          .join('/'),
+        sku,
+      ]),
+    );
+
+  it('adds an option with a value for each variant, and new variants', async () => {
+    const product = await createProduct([], {});
+    const size = await createOption('s', 'm');
+    const color = { code: 'color', name: 'Color', values: valuesOf('red') };
+    const [{ id, sku }] = product.variants as [Product['variants'][0]];
+
+    await shop.run((a) =>
+      a.setProductOptions({
+        productId: product.id,
+        options: [color, { optionId: size.id }],
+        variants: [{ id, options: { [size.code]: 's', color: 'red' } }],
+        newVariants: [
+          {
+            sku: `${sku}-m`,
+            price: 200,
+            options: { [size.code]: 'm', color: 'red' },
+          },
+        ],
+      }),
+    );
+
+    const changed = await getProduct(product.id);
+
+    expect(changed.options.map(({ option }) => option.code)).toEqual([
+      'color',
+      size.code,
+    ]);
+    expect(changed.variants[0]).toMatchObject({ id, price: 100 });
+    expect(skusByValues(changed)).toEqual({
+      'red/s': sku,
+      'm/red': `${sku}-m`,
+    });
+  });
+
+  it("changes a product's own option, and lets variants swap its values", async () => {
+    const product = await createProduct(
+      [ownRing],
+      { size: '16' },
+      { size: '17' },
+    );
+    const [first, second] = product.variants;
+    const { id, values } = product.options[0]!.option;
+
+    await shop.run((a) =>
+      a.setProductOptions({
+        productId: product.id,
+        options: [
+          {
+            id,
+            name: 'Ring size',
+            values: [
+              { code: '18', name: '18' },
+              { ...values[1]!, name: 'Seventeen' },
+              values[0]!,
+            ],
+          },
+        ],
+        variants: [
+          { id: first!.id, options: { size: '17' } },
+          { id: second!.id, options: { size: '16' } },
+        ],
+      }),
+    );
+
+    const changed = await getProduct(product.id);
+
+    expect(changed.options[0]!.option).toMatchObject({
+      id,
+      name: 'Ring size',
+      values: [
+        { code: '18' },
+        { id: values[1]!.id, name: 'Seventeen' },
+        { id: values[0]!.id },
+      ],
+    });
+    expect(skusByValues(changed)).toEqual({
+      '17': first!.sku,
+      '16': second!.sku,
+    });
+  });
+
+  it('removes an option, with the variants that would be the same', async () => {
+    const product = await createProduct(
+      [ownRing],
+      { size: '16' },
+      { size: '17' },
+    );
+    const [first, second] = product.variants;
+
+    const remove = (deletedVariantIds: string[]) =>
+      shop.run((a) =>
+        a.setProductOptions({
+          productId: product.id,
+          options: [],
+          variants: product.variants
+            .filter(({ id }) => !deletedVariantIds.includes(id))
+            .map(({ id }) => ({ id, options: {} })),
+          deletedVariantIds,
+        }),
+      );
+
+    await expect(remove([])).rejects.toMatchObject({
+      code: 'VARIANT_OPTIONS_TAKEN',
+    });
+    await expect(remove([first!.id, second!.id])).rejects.toMatchObject({
+      code: 'LAST_VARIANT',
+    });
+
+    // What was refused has changed nothing
+    expect(variantValues(await getProduct(product.id))).toEqual([
+      ['16'],
+      ['17'],
+    ]);
+
+    await remove([first!.id]);
+    expect(await getProduct(product.id)).toMatchObject({
+      options: [],
+      variants: [{ id: second!.id, optionsKey: '', optionValues: [] }],
+    });
+
+    // Nobody else could have it
+    expect(
+      await shop.db
+        .query(ProductOptions)
+        .where((t) => eq(t.productId, product.id)),
+    ).toEqual([]);
+  });
+
+  it("doesn't lose a variant that was added in the meantime, or take another product's option", async () => {
+    const product = await createProduct(
+      [ownRing],
+      { size: '16' },
+      { size: '17' },
+    );
+    const other = await createProduct([ownRing], { size: '16' });
+    const { id: optionId } = other.options[0]!.option;
+    const [{ id }] = product.variants as [Product['variants'][0]];
+
+    await expect(
+      shop.run((a) =>
+        a.setProductOptions({
+          productId: product.id,
+          options: [],
+          variants: [{ id, options: {} }],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'LIST_CHANGED' });
+
+    await expect(
+      shop.run((a) =>
+        a.setProductOptions({
+          productId: product.id,
+          options: [{ id: optionId, name: 'Taken', values: [] }],
+          variants: product.variants.map((variant) => ({
+            id: variant.id,
+            options: {},
+          })),
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
 it('a variant is found by its options key after a copy', async () => {
   const { id: optionId, code } = await createOption('s');
   const product = await createProduct([{ optionId }], { [code]: 's' });

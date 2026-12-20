@@ -7,6 +7,10 @@ import {
   insertProductOption,
   type ProductOptionInput,
 } from '../../productOptions/internal/insertProductOption.js';
+import {
+  saveOwnOption,
+  type OwnOptionInput,
+} from '../../productOptions/internal/saveOwnOption.js';
 import { ProductOptions } from '../../productOptions/tables/index.js';
 import { optionCodeTaken } from '../../productOptions/utils/optionCodeTaken.js';
 import { ProductOptionLinks } from '../tables/index.js';
@@ -21,14 +25,17 @@ export interface ProductOption {
   values: { id: string; code: string }[];
 }
 
-/** Gives a new product its options, in this order. Creates its own ones. */
+/** Gives a product without options these, in this order. Creates its own ones, or changes them if they're there. */
 export const addProductOptions = defineAction(
   async (
     { db },
     {
       productId,
       options,
-    }: { productId: string; options: ProductOptionChoice[] },
+    }: {
+      productId: string;
+      options: (ProductOptionChoice | OwnOptionInput)[];
+    },
   ): Promise<ProductOption[]> => {
     if (options.length === 0) {
       return [];
@@ -38,11 +45,13 @@ export const addProductOptions = defineAction(
     const added: ProductOption[] = [];
 
     for (const option of options) {
-      added.push(
-        'optionId' in option
-          ? shared.get(option.optionId)!
-          : await insertProductOption({ ...option, productId }),
-      );
+      if ('optionId' in option) {
+        added.push(shared.get(option.optionId)!);
+      } else if ('id' in option) {
+        added.push(await saveOwnOption({ ...option, productId }));
+      } else {
+        added.push(await insertProductOption({ ...option, productId }));
+      }
     }
 
     checkCodesDiffer(added);
@@ -65,7 +74,7 @@ export const addProductOptions = defineAction(
  */
 async function findSharedOptions(
   db: DbContext,
-  options: ProductOptionChoice[],
+  options: (ProductOptionChoice | OwnOptionInput)[],
 ): Promise<Map<string, ProductOption>> {
   const ids = options.flatMap((option) =>
     'optionId' in option ? [option.optionId] : [],
