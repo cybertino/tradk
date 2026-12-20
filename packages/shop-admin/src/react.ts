@@ -1,6 +1,8 @@
 import type { AnyAdminRoutes } from './contract.types.js';
 import { customerPages } from './features/customers/customer.pages.js';
 import type { CustomerPages } from './features/customers/customer.types.js';
+import { facetPages } from './features/facets/facet.pages.js';
+import type { FacetPages } from './features/facets/facet.types.js';
 import { orderPages } from './features/orders/order.pages.js';
 import type { OrderPages } from './features/orders/order.types.js';
 import { productPages } from './features/products/product.pages.js';
@@ -11,6 +13,7 @@ export type {
   CustomerFormSectionProps,
   CustomerOf,
 } from './features/customers/customer.types.js';
+export type { FacetOf, ListedFacetOf } from './features/facets/facet.types.js';
 export type { ListedOrderOf, OrderOf } from './features/orders/order.types.js';
 export type {
   ListedProductOf,
@@ -25,9 +28,11 @@ export type { AnyAdminRoutes } from './contract.types.js';
 
 export interface ShopAdmin<R extends AnyAdminRoutes> {
   pages: ProductPages<R>['pages'] &
+    FacetPages<R>['pages'] &
     OrderPages<R>['pages'] &
     CustomerPages<R>['pages'];
   slots: ProductPages<R>['slots'] &
+    FacetPages<R>['slots'] &
     OrderPages<R>['slots'] &
     CustomerPages<R>['slots'];
 }
@@ -44,11 +49,22 @@ export function createShopAdmin<R extends AnyAdminRoutes>(
   routes: R,
 ): ShopAdmin<R> {
   const products = productPages(routes);
+  const facets = facetPages(routes);
   const orders = orderPages(routes);
   const customers = customerPages(routes);
 
   return {
-    pages: { ...products.pages, ...orders.pages, ...customers.pages },
-    slots: { ...products.slots, ...orders.slots, ...customers.slots },
+    pages: {
+      ...products.pages,
+      ...facets.pages,
+      ...orders.pages,
+      ...customers.pages,
+    },
+    slots: {
+      ...products.slots,
+      ...facets.slots,
+      ...orders.slots,
+      ...customers.slots,
+    },
   };
 }

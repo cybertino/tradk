@@ -9,9 +9,9 @@ import { Badge, Button as IconButton } from '@tradk/admin-react/primitives';
 import { ListTreeIcon, XIcon } from 'lucide-react';
 
 import type { BaseProductOption } from '../product.types.js';
+import { moved } from '../../../utils/moved.js';
 import {
   type DraftOption,
-  moved,
   newOption,
   newValue,
 } from '../utils/productDraft.js';

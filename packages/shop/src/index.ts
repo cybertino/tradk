@@ -43,6 +43,7 @@ export type {
   NewFacet,
   NewFacetValue,
 } from './features/facets/actions/index.js';
+export type { FacetValueInput } from './features/facets/internal/saveFacetValues.js';
 export type {
   NewProductOption,
   NewProductOptionValue,

@@ -2,6 +2,7 @@ import {
   customerRoutes,
   type CustomerFields,
 } from './features/customers/customer.routes.js';
+import { facetRoutes } from './features/facets/facet.routes.js';
 import {
   orderRoutes,
   type OrderFields,
@@ -33,6 +34,7 @@ export function shopAdminRoutes<const F extends ShopAdminFields = {}>(
   return {
     ...customerRoutes(fields),
     ...productRoutes(fields),
+    ...facetRoutes(),
     ...orderRoutes(fields),
   };
 }

@@ -177,6 +177,71 @@ describe('facets', () => {
     });
   });
 
+  it('are saved with their values at once', async () => {
+    const { id } = await run((actions) =>
+      actions.createFacet({
+        code: unique('facet'),
+        name: 'Material',
+        values: [
+          { code: 'cotton', name: 'Cotton' },
+          { code: 'wool', name: 'Wool' },
+        ],
+      }),
+    );
+    const [cotton, wool] = (await readFacet(id))!.values;
+    const product = await createMug();
+
+    await run((actions) =>
+      actions.setProductFacetValues({
+        productId: product.id,
+        facetValueIds: [cotton!.id, wool!.id],
+      }),
+    );
+
+    expect(await run((actions) => actions.getFacet(id))).toMatchObject({
+      productCount: 1,
+      values: [{ productCount: 1 }, { productCount: 1 }],
+    });
+
+    await run((actions) =>
+      actions.updateFacet({
+        id,
+        values: [
+          { code: 'linen', name: 'Linen' },
+          { id: cotton!.id, code: 'cotton', name: 'Organic cotton' },
+        ],
+        deletedValueIds: [wool!.id],
+      }),
+    );
+
+    expect(await run((actions) => actions.getFacet(id))).toMatchObject({
+      name: 'Material',
+      values: [
+        { name: 'Linen', productCount: 0 },
+        { id: cotton!.id, name: 'Organic cotton', productCount: 1 },
+      ],
+    });
+  });
+
+  it("don't lose a value that was added in the meantime", async () => {
+    const { id, values } = await createFacet('A', 'B');
+
+    await expect(
+      run((actions) =>
+        actions.updateFacet({
+          id,
+          name: 'Changed',
+          values: [{ id: values[0]!, code: 'A', name: 'A' }],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'LIST_CHANGED' });
+
+    expect(await readFacet(id)).toMatchObject({
+      name: 'Facet',
+      values: [{ code: 'A' }, { code: 'B' }],
+    });
+  });
+
   it('have their values in the given order', async () => {
     const { id, values } = await createFacet('S', 'M', 'L');
     const reversed = [...values].reverse();

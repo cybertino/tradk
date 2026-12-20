@@ -1,7 +1,6 @@
 import {
   Button,
   ErrorMessage,
-  SidePanelActions,
   SidePanelGroup,
   SidePanelSubView,
   type SidePanelSubViewProps,
@@ -9,15 +8,15 @@ import {
   SortableItem,
   TextInput,
 } from '@tradk/admin-react';
-import { Button as IconButton, cn, Input } from '@tradk/admin-react/primitives';
-import { PlusIcon, XIcon } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
 
+import { AddRow } from '../../../components/AddRow.js';
+import { ValueRow } from '../../../components/ValueRow.js';
 import { useFirstInputFocus } from '../../../hooks/useFirstInputFocus.js';
+import { moved } from '../../../utils/moved.js';
 import {
   type DraftOption,
   type DraftValue,
-  moved,
   newValue,
   problemOf,
   tidied,
@@ -127,7 +126,8 @@ function OptionFields({ option, onChange }: OptionFieldsProps) {
             >
               <ValueRow
                 label={`Value ${i + 1}`}
-                value={value}
+                name={value.name}
+                placeholder="e.g. S"
                 added={value.id === addedId}
                 indented={values.length === 1}
                 onChange={(to) =>
@@ -146,69 +146,8 @@ function OptionFields({ option, onChange }: OptionFieldsProps) {
           ))}
         </Sortable>
 
-        <SidePanelActions>
-          <Button onPress={addValue}>
-            <PlusIcon />
-            Add value
-          </Button>
-        </SidePanelActions>
+        <AddRow onPress={addValue}>Add value</AddRow>
       </SidePanelGroup>
-    </div>
-  );
-}
-
-interface ValueRowProps {
-  label: string;
-  value: DraftValue;
-  /** Whether it was just added, to be typed in. */
-  added: boolean;
-  /** Without a handle before it. */
-  indented: boolean;
-  onChange(name: string): void;
-  onEnter(): void;
-  onRemove(): void;
-}
-
-function ValueRow({
-  label,
-  value,
-  added,
-  indented,
-  onChange,
-  onEnter,
-  onRemove,
-}: ValueRowProps) {
-  function handleKey(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      onEnter();
-    }
-  }
-
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-1 py-1 pr-1.5',
-        indented ? 'pl-4' : 'pl-1.5',
-      )}
-    >
-      <Input
-        aria-label={label}
-        placeholder="e.g. S"
-        autoFocus={added}
-        value={value.name}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={handleKey}
-      />
-      <IconButton
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={`Remove ${value.name || label}`}
-        onClick={onRemove}
-      >
-        <XIcon />
-      </IconButton>
     </div>
   );
 }

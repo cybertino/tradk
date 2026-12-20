@@ -1,7 +1,7 @@
 import { TextInput, type TextInputProps } from '@tradk/admin-react';
 import { EraserIcon } from 'lucide-react';
 
-import { InlineButton } from './InlineButton.js';
+import { InlineButton } from '../../../components/InlineButton.js';
 
 interface StockInputProps extends Pick<
   TextInputProps,

@@ -1,7 +1,7 @@
 import type { BodyOf } from '../../../contract.types.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseProductOption } from '../product.types.js';
-import { slugOf } from './slugOf.js';
+import { slugOf } from '../../../utils/slugOf.js';
 
 /** What a new product's variants differ by, and the variants, before they're stored. */
 export interface ProductDraft {
@@ -146,13 +146,6 @@ export function codeOf({
   name: string;
 }): string {
   return code ?? slugOf(name);
-}
-
-/** Options, values or images, with one of them at the place of another. */
-export function moved<T>(items: T[], from: number, to: number): T[] {
-  const others = items.filter((_, i) => i !== from);
-
-  return [...others.slice(0, to), items[from]!, ...others.slice(to)];
 }
 
 /** Those the variants can differ by already. */

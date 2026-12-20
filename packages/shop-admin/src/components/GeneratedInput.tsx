@@ -4,27 +4,31 @@ import { useState } from 'react';
 
 import { InlineButton } from './InlineButton.js';
 
-interface SlugInputProps {
+interface GeneratedInputProps {
+  /** E.g. "Slug". */
+  label: string;
   value: string;
   error: string | undefined;
   /** Something else was typed. */
-  onChange(slug: string): void;
-  /** It should be made from the product's name again. */
+  onChange(value: string): void;
+  /** It should be made from the name again. */
   onRegenerate(): void;
 }
 
-/** Locked at first, as it's seldom typed, and a link with the old one wouldn't work any more. */
-export function SlugInput({
+/** For a slug or code, made from a name. Locked at first, as it's seldom typed, and links with the old one wouldn't work any more. */
+export function GeneratedInput({
+  label,
   value,
   error,
   onChange,
   onRegenerate,
-}: SlugInputProps) {
+}: GeneratedInputProps) {
   const [locked, setLocked] = useState(true);
+  const noun = label.toLowerCase();
 
   return (
     <TextInput
-      label="Slug"
+      label={label}
       value={value}
       error={error}
       readOnly={locked}
@@ -33,7 +37,7 @@ export function SlugInput({
         <>
           {!locked && (
             <InlineButton
-              label="Regenerate slug from the name"
+              label={`Regenerate ${noun} from the name`}
               onPress={onRegenerate}
             >
               <RefreshCwIcon />
@@ -41,7 +45,7 @@ export function SlugInput({
           )}
 
           <InlineButton
-            label={locked ? 'Unlock slug' : 'Lock slug'}
+            label={locked ? `Unlock ${noun}` : `Lock ${noun}`}
             onPress={() => setLocked(!locked)}
           >
             {locked ? <LockIcon /> : <LockOpenIcon />}

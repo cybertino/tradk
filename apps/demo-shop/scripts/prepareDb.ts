@@ -4,13 +4,14 @@ import { databaseUrl, tradk } from '../src/server/tradk.ts';
 
 const CUSTOMERS = 25;
 
-/** Creates the example's database if it doesn't exist, applies the migrations and adds customers and products, if they aren't there. */
+/** Creates the example's database if it doesn't exist, applies the migrations and adds customers, products and facets, if they aren't there. */
 async function prepare(): Promise<void> {
   await createDatabase();
   await tradk.start();
 
   await tradk.run(createCustomers);
   await tradk.run(createProducts).catch(ignoreExisting);
+  await tradk.run(createFacets).catch(ignoreExisting);
 
   await tradk.stop();
 
@@ -84,6 +85,20 @@ async function createProducts(): Promise<void> {
         options: { color: 'blue', size: 'l' },
       },
     ],
+  });
+}
+
+async function createFacets(): Promise<void> {
+  await createFacet('Material', ['Cotton', 'Ceramic', 'Silver']);
+  await createFacet('Brand', ['Acme', 'Northwind']);
+}
+
+/** The codes are the names in lower case. */
+async function createFacet(name: string, values: string[]): Promise<void> {
+  await tradk.actions.createFacet({
+    code: name.toLowerCase(),
+    name,
+    values: values.map((value) => ({ code: value.toLowerCase(), name: value })),
   });
 }
 

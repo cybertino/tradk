@@ -85,6 +85,23 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
     listProductOptions: async () => ({
       options: await actions.listProductOptions(),
     }),
+
+    listFacets: async () => ({ facets: await actions.listFacets() }),
+    getFacet: ({ params: { id } }) => actions.getFacet(id),
+    createFacet: ({ body }) => actions.createFacet(body),
+
+    updateFacet: async ({ params: { id }, body }) => {
+      await actions.updateFacet({ ...body, id });
+    },
+
+    deleteFacet: async ({ params: { id } }) => {
+      await actions.deleteFacet(id);
+    },
+
+    reorderFacets: async ({ body: { ids } }) => {
+      await actions.reorderFacets(ids);
+    },
+
     listOrders: ({ query }) => actions.listOrders(query),
     getOrder: ({ params: { id } }) => actions.getOrder(id),
 

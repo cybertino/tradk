@@ -9,16 +9,17 @@ import {
 } from '@tradk/admin-react';
 import { useState } from 'react';
 
+import { GeneratedInput } from '../../../components/GeneratedInput.js';
 import { PageColumns } from '../../../components/PageColumns.js';
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
+import { moved } from '../../../utils/moved.js';
 import type { BaseProductOption } from '../product.types.js';
 import type { PanelImage } from '../utils/images.js';
 import {
   type DraftOption,
   type DraftVariant,
   isComplete,
-  moved,
   newDraft,
   newProductOf,
   optionsWithValues,
@@ -26,11 +27,10 @@ import {
   withOptions,
   withVariantsAt,
 } from '../utils/productDraft.js';
-import { slugOf } from '../utils/slugOf.js';
+import { slugOf } from '../../../utils/slugOf.js';
 import { ImagesPanel } from './ImagesPanel.js';
 import { NewProductDetails } from './NewProductDetails.js';
 import { OptionsView } from './OptionsView.js';
-import { SlugInput } from './SlugInput.js';
 import { VariantFlyout } from './VariantFlyout.js';
 import { VariantMatrix } from './VariantMatrix.js';
 import { VariantRows } from './VariantRows.js';
@@ -139,7 +139,8 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
             error={errors.fields.name}
             onChange={(value) => change({ name: value })}
           />
-          <SlugInput
+          <GeneratedInput
+            label="Slug"
             value={slug}
             error={errors.fields.slug}
             onChange={(value) => change({ slug: value })}

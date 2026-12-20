@@ -1,6 +1,10 @@
 import { defineAction } from '@tradk/framework';
 
 import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
+import {
+  saveFacetValues,
+  type FacetValueInput,
+} from '../internal/saveFacetValues.js';
 import { Facets } from '../tables/facets.table.js';
 
 export interface NewFacet {
@@ -9,16 +13,22 @@ export interface NewFacet {
   description?: string | null;
   /** Last if left out. */
   sortOrder?: number;
+  /** In the order to show them. */
+  values?: Omit<FacetValueInput, 'id'>[];
 }
 
-export const createFacet = defineAction(async ({ db }, params: NewFacet) => {
-  const sortOrder =
-    params.sortOrder ?? (await nextSortOrder({ table: Facets }));
+export const createFacet = defineAction(
+  async ({ db }, { values = [], ...params }: NewFacet) => {
+    const sortOrder =
+      params.sortOrder ?? (await nextSortOrder({ table: Facets }));
 
-  const [facet] = await db
-    .insert(Facets)
-    .values({ ...params, sortOrder })
-    .returning((t) => ({ id: t.id }));
+    const [facet] = await db
+      .insert(Facets)
+      .values({ ...params, sortOrder })
+      .returning((t) => ({ id: t.id }));
 
-  return facet!;
-});
+    await saveFacetValues({ facetId: facet!.id, values });
+
+    return facet!;
+  },
+);

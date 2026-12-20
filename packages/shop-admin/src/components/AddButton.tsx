@@ -1,8 +1,14 @@
 import { HeaderButton, useAdmin } from '@tradk/admin-react';
 import { PlusIcon } from 'lucide-react';
 
-/** Goes to `path`, the page for a new product. */
-export function NewProductButton({ path }: { path: string }) {
+interface AddButtonProps {
+  /** The page for a new one. */
+  path: string;
+  children: string;
+}
+
+/** For a list's header. */
+export function AddButton({ path, children }: AddButtonProps) {
   const { navigate } = useAdmin();
 
   return (
@@ -11,7 +17,7 @@ export function NewProductButton({ path }: { path: string }) {
       intent="primary"
       onPress={() => navigate(path)}
     >
-      Add product
+      {children}
     </HeaderButton>
   );
 }

@@ -308,8 +308,8 @@ Cores and plugins have no HTTP: the server's handlers call the core's actions.
 Pages (`definePage()`) connect a route with a component, and any component made
 with `defineSlot()` can be replaced with `defineComponents()`.
 
-- [ ] **The rest of products**: images (and where files are uploaded to),
-      categories, and facets: their own page, and the values that filter a product.
+- [ ] **The rest of products**: categories, and which facet values a product has
+      (facets have their own pages already).
 - [ ] **Options**: a page for the shared ones, and in a product its own ones: created
       with it, or copied from a shared one (`customizeProductOption()`). The actions
       and the contract for creating them are there. Options can't be added to or

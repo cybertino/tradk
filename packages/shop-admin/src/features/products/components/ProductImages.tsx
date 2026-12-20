@@ -1,9 +1,8 @@
 import { useAction, useForm } from '@tradk/admin-react';
-import { useState } from 'react';
 
+import { useReorder } from '../../../hooks/useReorder.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseProduct } from '../product.types.js';
-import { moved } from '../utils/productDraft.js';
 import { ImagesPanel } from './ImagesPanel.js';
 
 interface ProductImagesProps {
@@ -19,10 +18,6 @@ export function ProductImages({ product, routes }: ProductImagesProps) {
   const { run: update } = useAction(routes.updateImage);
   const { run: remove } = useAction(routes.deleteImage);
   const { run: reorder } = useAction(routes.reorderImages);
-
-  // As they were dropped, until the server has them so
-  const [order, setOrder] = useState<BaseProduct['images']>();
-  const images = order ?? product.images;
 
   function show(error: Parameters<typeof fail>[0] | undefined): void {
     if (error) {
@@ -41,19 +36,11 @@ export function ProductImages({ product, routes }: ProductImagesProps) {
     }
   }
 
-  async function move(from: number, to: number): Promise<void> {
-    const next = moved(images, from, to);
+  const { items: images, move } = useReorder(product.images, async (ids) => {
+    const [, error] = await reorder({ params, body: { ids } });
 
-    setOrder(next);
-
-    const [, error] = await reorder({
-      params,
-      body: { ids: next.map(({ id }) => id) },
-    });
-
-    setOrder(undefined);
     show(error);
-  }
+  });
 
   async function changeAlt(id: string, alt: string | null): Promise<void> {
     const [, error] = await update({ params: { id }, body: { alt } });

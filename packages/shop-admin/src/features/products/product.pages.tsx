@@ -6,13 +6,13 @@ import {
   type Slot,
 } from '@tradk/admin-react';
 
+import { AddButton } from '../../components/AddButton.js';
 import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 import { CATALOG } from '../../utils/navigation.js';
 import { pluginFormSectionProps } from '../../utils/plugins.js';
 import { listQueryOf } from '../../utils/routes.js';
-import { NewProductButton } from './components/NewProductButton.js';
 import { DefaultProductCard } from './components/ProductCard.js';
 import { ProductCreate } from './components/ProductCreate.js';
 import { ProductDetail } from './components/ProductDetail.js';
@@ -60,7 +60,7 @@ export function productPages<R extends AnyAdminRoutes>(
       <ListPage
         title="Products"
         path={PATH}
-        actions={<NewProductButton path={`${PATH}/new`} />}
+        actions={<AddButton path={`${PATH}/new`}>Add product</AddButton>}
         {...list}
       >
         {products.map((product) => (

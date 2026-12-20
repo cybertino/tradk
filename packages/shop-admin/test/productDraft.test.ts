@@ -1,8 +1,8 @@
+import { moved } from '../src/utils/moved.js';
 import { expect, it } from 'vitest';
 
 import {
   type DraftOption,
-  moved,
   newDraft,
   newOption,
   newValue,

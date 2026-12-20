@@ -13,6 +13,7 @@ import {
 } from '@tradk/admin-react';
 import type { ComponentType } from 'react';
 
+import { GeneratedInput } from '../../../components/GeneratedInput.js';
 import { PageColumns } from '../../../components/PageColumns.js';
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
@@ -21,9 +22,8 @@ import type {
   BaseProductChanges,
   ProductFormSectionProps,
 } from '../product.types.js';
-import { slugOf } from '../utils/slugOf.js';
+import { slugOf } from '../../../utils/slugOf.js';
 import { ProductImages } from './ProductImages.js';
-import { SlugInput } from './SlugInput.js';
 import { VariantList, type VariantListProps } from './VariantList.js';
 
 interface ProductFormProps {
@@ -97,7 +97,8 @@ function ProductForm({ product, routes, FormSection }: ProductFormProps) {
         error={errors.fields.name}
         onChange={(name) => change({ name })}
       />
-      <SlugInput
+      <GeneratedInput
+        label="Slug"
         // Locked again once it's saved
         key={product.slug}
         value={values.slug}
