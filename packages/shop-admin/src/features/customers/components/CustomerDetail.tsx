@@ -8,6 +8,7 @@ import {
 import type { ComponentType } from 'react';
 
 import { PageForm } from '../../../components/PageForm.js';
+import { PageFrame } from '../../../components/PageFrame.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type {
   BaseCustomer,
@@ -47,39 +48,45 @@ export function CustomerDetail({
     <>
       <PageTitle>{customer.name ?? customer.email ?? 'Customer'}</PageTitle>
 
-      <PageForm
-        submit="Save"
-        disabled={running}
-        changed={changed}
-        error={errors.form}
-        onSubmit={save}
-        onDiscard={reset}
-      >
-        <TextInput
-          label="Name"
-          value={values.name ?? ''}
-          error={errors.fields.name}
-          onChange={(name) => change({ name: name || null })}
-        />
+      <PageFrame>
+        <PageForm
+          submit="Save"
+          disabled={running}
+          changed={changed}
+          error={errors.form}
+          onSubmit={save}
+          onDiscard={reset}
+        >
+          <TextInput
+            label="Name"
+            value={values.name ?? ''}
+            error={errors.fields.name}
+            onChange={(name) => change({ name: name || null })}
+          />
 
-        <TextInput
-          label="Email"
-          type="email"
-          value={values.email ?? ''}
-          error={errors.fields.email}
-          onChange={(email) => change({ email: email || null })}
-        />
+          <TextInput
+            label="Email"
+            type="email"
+            value={values.email ?? ''}
+            error={errors.fields.email}
+            onChange={(email) => change({ email: email || null })}
+          />
 
-        <TextInput
-          label="Phone"
-          type="tel"
-          value={values.phone ?? ''}
-          error={errors.fields.phone}
-          onChange={(phone) => change({ phone: phone || null })}
-        />
+          <TextInput
+            label="Phone"
+            type="tel"
+            value={values.phone ?? ''}
+            error={errors.fields.phone}
+            onChange={(phone) => change({ phone: phone || null })}
+          />
 
-        <FormSection customer={customer} changes={changes} onChange={change} />
-      </PageForm>
+          <FormSection
+            customer={customer}
+            changes={changes}
+            onChange={change}
+          />
+        </PageForm>
+      </PageFrame>
 
       <SidePanelGroup title="Customer">
         Since{' '}
