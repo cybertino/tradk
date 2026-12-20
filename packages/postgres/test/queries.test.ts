@@ -117,6 +117,27 @@ describe('query', () => {
 
     expect(rows).toEqual([{ rating: 4, productName: 'Joined' }]);
   });
+
+  it('selects SQL next to columns', async () => {
+    const product = await insertProduct({ name: 'Counted' });
+
+    await db.insert(Reviews).values([
+      { productId: product.id, rating: 4 },
+      { productId: product.id, rating: 5 },
+    ]);
+
+    const rows = await db
+      .query(Reviews)
+      .where((r) => eq(r.productId, product.id))
+      .groupBy((r) => r.productId)
+      .select((r) => ({
+        productId: r.productId,
+        count: sql<number>`cast(count(*) as integer)`,
+        highest: sql<number>`max(${r.rating})`,
+      }));
+
+    expect(rows).toEqual([{ productId: product.id, count: 2, highest: 5 }]);
+  });
 });
 
 describe('update', () => {

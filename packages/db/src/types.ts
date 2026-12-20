@@ -172,18 +172,25 @@ export type InferUpdateModel<T extends AnyTable> = {
 /** What can be selected / returned: columns, possibly nested in objects. */
 export type SelectedFields = { [key: string]: AnyColumn | SelectedFields };
 
+/** What a query can select: also SQL, e.g. a count, next to the columns. */
+export type QueryFields = {
+  [key: string]: AnyColumn | SqlExpression<any> | SelectedFields;
+};
+
 /** Turns a selection (or a table's columns) into the type of one result row. */
 export type InferSelection<S> = Simplify<{
   [K in keyof S]: S[K] extends AnyColumn
     ? InferColumnSelect<S[K]>
-    : InferSelection<S[K]>;
+    : S[K] extends SqlExpression<infer T>
+      ? T
+      : InferSelection<S[K]>;
 }>;
 
 // ---------------------------------------------------------------------------
 // SQL
 // ---------------------------------------------------------------------------
 
-export type { SqlExpression } from './sql.js';
+export type { SqlExpression };
 
 export interface CompiledQuery {
   sql: string;

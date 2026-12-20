@@ -8,9 +8,10 @@ import type {
   InferSelectModel,
   JoinNullableColumns,
   RowFrom,
+  QueryFields,
   SelectedFields,
 } from '../types.js';
-import type { SqlExpression } from '../sql.js';
+import { isSqlExpression, type SqlExpression } from '../sql.js';
 import {
   baseTable,
   getTableColumns,
@@ -148,9 +149,9 @@ export type InferModelResult<C extends AnyTableClass, TWith> = {
 export type QueryRow<
   TTables extends QueryTable[],
   TModel extends AnyTableClass | null,
-  TSelection extends SelectedFields | undefined,
+  TSelection extends QueryFields | undefined,
   TWith,
-> = TSelection extends SelectedFields
+> = TSelection extends QueryFields
   ? InferSelection<TSelection>
   : TModel extends AnyTableClass
     ? InferModelResult<TModel, TWith>
@@ -185,6 +186,8 @@ export interface QueryConfig {
   model: AnyTableClass | null;
   sources: SourceConfig[];
   fields?: SelectedFields;
+  /** What else `select()` picks, by key: SQL. */
+  expressions?: [key: string, expression: SqlExpression][];
   with: WithTree;
   where: SqlExpression[];
   orderBy: { column: AnyColumn; direction: OrderDirection }[];
@@ -223,7 +226,7 @@ function addSource(
 export class Query<
   TTables extends QueryTable[],
   TModel extends AnyTableClass | null,
-  TSelection extends SelectedFields | undefined = undefined,
+  TSelection extends QueryFields | undefined = undefined,
   /** Relations to load; `undefined` until `.with()` is called. */
   TWith = undefined,
 > implements PromiseLike<QueryRow<TTables, TModel, TSelection, TWith>[]> {
@@ -261,12 +264,25 @@ export class Query<
     return this.addJoin('left', target, on);
   }
 
-  /** Picks the fields of each row, from any of the query's tables. */
-  select<TFields extends SelectedFields>(
+  /**
+   * Picks the fields of each row, from any of the query's tables. SQL gives what the database's driver does, so the
+   * type is up to who writes it: `count: sql<number>`cast(count(*) as integer)``.
+   */
+  select<TFields extends QueryFields>(
     this: Query<TTables, TModel, undefined, undefined>,
     fields: (...columns: ColumnArgs<TTables>) => TFields,
   ): Query<TTables, TModel, TFields> {
-    this.config.fields = fields(...(this.columnArgs() as ColumnArgs<TTables>));
+    const picked = Object.entries(
+      fields(...(this.columnArgs() as ColumnArgs<TTables>)),
+    );
+
+    this.config.expressions = picked.filter(
+      (entry): entry is [string, SqlExpression] => isSqlExpression(entry[1]),
+    );
+    this.config.fields = Object.fromEntries(
+      picked.filter(([, value]) => !isSqlExpression(value)),
+    ) as SelectedFields;
+
     return this as unknown as Query<TTables, TModel, TFields>;
   }
 
@@ -414,6 +430,10 @@ export class Query<
   ): Record<string, unknown> {
     const result = buildRow(fields, row, this.runtime);
 
+    for (const [key] of this.config.expressions ?? []) {
+      result[key] = row[key];
+    }
+
     if (!this.hasRelations()) {
       return result;
     }
@@ -468,6 +488,16 @@ export class Query<
       );
     }
     query = query.select(selectionOf(fields));
+
+    const { expressions = [] } = this.config;
+
+    if (expressions.length > 0) {
+      query = query.select((eb: any) =>
+        expressions.map(([key, expression]) =>
+          expression.build(eb, this.runtime).as(key),
+        ),
+      );
+    }
 
     const relations = this.relationSelections();
 
