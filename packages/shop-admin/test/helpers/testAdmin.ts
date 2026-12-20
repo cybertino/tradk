@@ -52,6 +52,10 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
       await actions.deleteProduct(id);
     },
 
+    setProductOptions: async ({ params: { id }, body }) => {
+      await actions.setProductOptions({ ...body, productId: id });
+    },
+
     createImage: ({ params: { id }, body }) =>
       actions.createProductImage({ ...body, productId: id }),
 

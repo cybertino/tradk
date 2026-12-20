@@ -26,7 +26,7 @@ export interface VariantMatrixProps {
 }
 
 /**
- * A new product's variants: a column for each value of one option, and a row
+ * A product's variants: a column for each value of one option, and a row
  * for each combination of the others. Where there's no variant, it can be
  * created. A product with one option has a `VariantRows` instead.
  */

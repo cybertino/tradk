@@ -99,6 +99,34 @@ const NewProduct = ProductInput.extend({
   variants: z.tuple([VariantOfNewProduct], VariantOfNewProduct),
 });
 
+/** One that only this product has, and has already. Its code stays, as do those of its values. */
+const OwnOption = z.object({
+  id: z.uuid(),
+  name: z.string().min(1),
+  /** All that it will have. Those without an id are new. */
+  values: z.array(
+    z.object({
+      id: z.uuid().optional(),
+      code: z.string().min(1),
+      name: z.string().min(1),
+    }),
+  ),
+});
+
+const ProductOptionsChange = z.object({
+  /** All that it will have, in the order to show. */
+  options: z.array(z.union([OwnOption, ProductOptionChoice])),
+  /** Those that stay, with a value for each option, by their codes. */
+  variants: z.array(
+    z.object({
+      id: z.uuid(),
+      options: z.record(z.string(), z.string()),
+    }),
+  ),
+  newVariants: z.array(VariantOfNewProduct).optional(),
+  deletedVariantIds: z.array(z.uuid()).optional(),
+});
+
 const variantErrors = {
   NOT_FOUND: 404,
   ALREADY_EXISTS,
@@ -195,6 +223,16 @@ export function productRoutes<F extends ProductFields>(fields: F) {
       params: ById,
       response: { 204: null },
       errors: { NOT_FOUND: 404, IN_USE: 409 },
+    }),
+
+    /** Changes what its variants differ by, and which there are, at once. */
+    setProductOptions: defineRoute({
+      method: 'put',
+      path: '/products/:id/options',
+      params: ById,
+      body: ProductOptionsChange,
+      response: { 204: null },
+      errors: { ...variantErrors, LIST_CHANGED: 409, LAST_VARIANT: 409 },
     }),
 
     createImage: defineRoute({

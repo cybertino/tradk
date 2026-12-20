@@ -310,10 +310,9 @@ with `defineSlot()` can be replaced with `defineComponents()`.
 
 - [ ] **The rest of products**: categories, and which facet values a product has
       (facets have their own pages already).
-- [ ] **Options**: a page for the shared ones, and in a product its own ones: created
-      with it, or copied from a shared one (`customizeProductOption()`). The actions
-      and the contract for creating them are there. Options can't be added to or
-      removed from a product that exists, as its variants would need a value.
+- [ ] **Options**: a page for the shared ones.
+- [ ] **What a variant has besides** its price, stock and SKU (a name, a price before
+      a discount, not being shown): the contract has it, the admin has no inputs.
 - [ ] **The rest of orders**: a customer's orders on their page, notes of the staff,
       refunds (with payments), and orders made by the staff. An order can only be
       completed as a whole: there are no shipments.
@@ -321,8 +320,10 @@ with `defineSlot()` can be replaced with `defineComponents()`.
       updates.
 - [ ] **Currency**: `MoneyInput` and `formatMoney()` always have 2 decimals and no
       symbol, as the shop doesn't know its currency.
-- [ ] **Unsaved changes**: only a facet's panel asks before they're lost
-      (`useUnsavedChanges()`). The pages with a form don't yet.
+- [ ] **Unsaved changes**: a facet's panel and a product's page ask before they're
+      lost (`useUnsavedChanges()`). A new product's and a customer's don't yet.
+- [ ] **Order of variants**: the admin can't change it (`reorderVariants` is there).
+      It shows them in the order of their options' values.
 - [ ] **Sign-in and permissions** (left for later on purpose): `authorize` gets the request and the
       route's name. Actions and handlers don't know who the user is yet.
 - [ ] **A plugin's fields** are described by each app in its contract. Components

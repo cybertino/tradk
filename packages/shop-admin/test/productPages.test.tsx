@@ -133,8 +133,10 @@ it('creates a product with a shared option, and goes to it', async () => {
   expect((screen.getByLabelText('Slug') as HTMLInputElement).value).toBe(
     'cafe-mug',
   );
-  expect(rows()).toEqual(['Red', 'Blue']);
-  expect(screen.getByText(/^CAFE-MUG-RED/)).toBeTruthy();
+  expect([valueOf('SKU of Red'), valueOf('SKU of Blue')]).toEqual([
+    'CAFE-MUG-RED',
+    'MUG',
+  ]);
 });
 
 it('creates a product without options', async () => {
@@ -163,8 +165,12 @@ it('creates a product without options', async () => {
   press('Create');
 
   expect(await screen.findByRole('heading', { name: 'Poster' })).toBeTruthy();
-  expect(rows()).toEqual(['Poster']);
-  expect(screen.getByText('POSTER · 3 in stock')).toBeTruthy();
+  expect(['SKU', 'Price', 'Stock'].map(valueOf)).toEqual([
+    'POSTER',
+    '5.00',
+    '3',
+  ]);
+  expect(screen.queryByRole('heading', { name: 'Variants' })).toBeNull();
 
   const { products } = await admin.tradk.run(() =>
     admin.tradk.actions.listProducts(),
@@ -355,7 +361,7 @@ it('creates a product with options of its own', async () => {
   press('Create');
 
   expect(await screen.findByRole('heading', { name: 'Ring' })).toBeTruthy();
-  expect(rows()).toEqual(['Gold / 16', 'Gold / 17']);
+  expect(screen.getByRole('button', { name: 'Create Red / 16' })).toBeTruthy();
   expect(screen.getAllByText('120.00')).toHaveLength(2);
 
   const { options } = await admin.tradk.run(async () => {
@@ -417,111 +423,232 @@ it('changes a product', async () => {
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
 });
 
-const redVariant = () =>
+const skusOf = async (id: string) =>
+  (
+    await admin.tradk.run(() => admin.tradk.actions.getProduct(id))
+  ).variants.map(({ sku }) => sku);
+
+const variantOf = (sku: string) =>
   admin.db
     .query(admin.tradk.tables.ProductVariants)
-    .where((t) => eq(t.sku, 'SH-RED'))
+    .where((t) => eq(t.sku, sku))
     .first();
 
-const row = (name: string) => screen.findByRole('group', { name });
-const rows = () =>
-  screen
-    .getAllByRole('group')
-    .map((element) => element.getAttribute('aria-label'));
-
-it('adds, sorts and deletes variants', async () => {
-  open(`/products/${shirtId}`);
-  await row('Red');
-  press('Add variant');
-  type('SKU', 'SH-BLUE');
-  type('Price', '20');
-  type(
-    'Color',
-    (screen.getByRole('option', { name: 'Red' }) as HTMLOptionElement).value,
+const isSaved = () =>
+  waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull(),
   );
-  press('Add');
+
+it('adds, changes and removes variants with one button', async () => {
+  open(`/products/${shirtId}`);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create Blue' }));
+
+  // As suggested, with the price of the other one
+  expect(valueOf('SKU of Blue')).toBe('SHIRT-BLUE');
+  expect(valueOf('Price of Blue')).toBe('19.99');
+  type('SKU of Blue', 'SH-RED');
+  type('Price of Red', '21');
+  press('Save');
 
   expect((await screen.findByRole('alert')).textContent).toBe(
-    'Another variant has the same options.',
+    'Another variant has this SKU.',
   );
 
-  type(
-    'Color',
-    (screen.getByRole('option', { name: 'Blue' }) as HTMLOptionElement).value,
+  // The other one is saved already
+  expect(await variantOf('SH-RED')).toMatchObject({ price: 2100, stock: 5 });
+
+  type('SKU of Blue', 'SH-BLUE');
+  type('Price of Blue', '');
+  expect(isDisabled('Save')).toBe(true);
+  type('Price of Blue', '20');
+  press('Save');
+  await isSaved();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(await skusOf(shirtId)).toEqual(['SH-RED', 'SH-BLUE']);
+
+  // One that was removed comes back as it was
+  press('Remove variant Blue');
+  press('Create Blue');
+  expect(valueOf('SKU of Blue')).toBe('SH-BLUE');
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+
+  press('Remove variant Blue');
+  press('Discard');
+  expect(valueOf('SKU of Blue')).toBe('SH-BLUE');
+
+  press('Remove variant Blue');
+  press('Save');
+  await isSaved();
+  expect(await skusOf(shirtId)).toEqual(['SH-RED']);
+});
+
+it("doesn't save over variants that were added in the meantime", async () => {
+  const { actions } = admin.tradk;
+
+  open(`/products/${shirtId}`);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create Blue' }));
+
+  const blueId = await admin.tradk.run(async () => {
+    const { options } = await actions.getProduct(shirtId);
+    const blue = options[0]!.option.values.find(({ code }) => code === 'blue')!;
+
+    const { id } = await actions.createProductVariant({
+      productId: shirtId,
+      sku: 'SH-OTHER',
+      price: 2000,
+      optionValueIds: [blue.id],
+    });
+
+    return id;
+  });
+
+  press('Save');
+  expect((await screen.findByRole('alert')).textContent).toMatch(
+    /have changed in the meantime/,
   );
-  press('Add');
+  expect(await skusOf(shirtId)).toEqual(['SH-RED', 'SH-OTHER']);
 
-  const blue = await row('Blue');
+  await admin.tradk.run(() => actions.deleteProductVariant(blueId));
+});
 
-  expect(rows()).toEqual(['Red', 'Blue']);
+it('shows a hidden variant again', async () => {
+  const { actions } = admin.tradk;
+  const { id } = (await variantOf('SH-RED'))!;
 
-  fireEvent.click(within(blue).getByRole('button', { name: 'Move up' }));
-  await waitFor(() => expect(rows()).toEqual(['Blue', 'Red']));
-
-  fireEvent.click(
-    within(await row('Blue')).getByRole('button', { name: 'Delete' }),
+  await admin.tradk.run(() =>
+    actions.updateProductVariant({ id, active: false }),
   );
-  press('Delete for good');
-  await waitFor(() => expect(rows()).toEqual(['Red']));
+  open(`/products/${shirtId}`);
+  await screen.findByText('hidden');
+  press('Select Red');
+  fireEvent.click(screen.getByRole('switch', { name: 'Shown in the shop' }));
+  press('Save');
+  await isSaved();
 
-  fireEvent.click(
-    within(await row('Red')).getByRole('button', { name: 'Delete' }),
-  );
-  press('Delete for good');
-
-  expect((await screen.findByRole('alert')).textContent).toContain(
-    "last one can't be deleted",
-  );
+  expect(await variantOf('SH-RED')).toMatchObject({ active: true });
+  expect(
+    screen.queryByRole('switch', { name: 'Shown in the shop' }),
+  ).toBeNull();
 });
 
 it('only saves what was changed in a variant, so stock sold meanwhile stays sold', async () => {
-  const { updateProductVariant } = admin.tradk.actions;
-
   open(`/products/${shirtId}`);
-  fireEvent.click(
-    within(await row('Red')).getByRole('button', { name: 'Edit' }),
+  await screen.findByLabelText('Price of Red');
+  type('Price of Red', '24.50');
+
+  const { id } = (await variantOf('SH-RED'))!;
+
+  await admin.tradk.run(() =>
+    admin.tradk.actions.updateProductVariant({ id, stock: 3 }),
   );
-  type('Price', '24.50');
+  press('Save');
+  await isSaved();
 
-  const { id } = (await redVariant())!;
+  expect(await variantOf('SH-RED')).toMatchObject({ price: 2450, stock: 3 });
+  expect(valueOf('Stock of Red')).toBe('3');
+});
 
-  await admin.tradk.run(() => updateProductVariant({ id, stock: 3 }));
-  press('Save variant');
+it('changes the only variant of a product in the side panel', async () => {
+  const { products } = await admin.tradk.run(() =>
+    admin.tradk.actions.listProducts({ search: 'poster' }),
+  );
 
-  expect(await screen.findByText('24.50')).toBeTruthy();
-  expect(await redVariant()).toMatchObject({ price: 2450, stock: 3 });
+  open(`/products/${products[0]!.id}`);
+  await screen.findByLabelText('Price');
+  type('Price', '');
+  expect(screen.getByRole('alert').textContent).toBe('Enter a price.');
+  expect(isDisabled('Save')).toBe(true);
+  expect(
+    screen.queryByRole('switch', { name: 'Shown in the shop' }),
+  ).toBeNull();
+
+  type('Price', '7');
+  fireEvent.click(screen.getByRole('switch', { name: 'Enabled' }));
+  press('Save');
+  await isSaved();
+
+  expect(await variantOf('POSTER')).toMatchObject({ price: 700, stock: 3 });
+  expect(
+    screen
+      .getByRole('switch', { name: 'Enabled' })
+      .getAttribute('aria-checked'),
+  ).toBe('true');
+});
+
+it('changes the options of a product, as of a new one', async () => {
+  const id = await admin.tradk.run(async () => {
+    const { id: productId } = await admin.tradk.actions.createProduct({
+      name: 'Belt',
+      slug: 'belt',
+      variants: [{ sku: 'BELT', price: 1500, stock: 2 }],
+    });
+
+    return productId;
+  });
+
+  const optionsOf = async () =>
+    (
+      await admin.tradk.run(() => admin.tradk.actions.getProduct(id))
+    ).options.map(({ option }) => [
+      option.name,
+      option.values.map(({ name }) => name).join(),
+    ]);
+
+  open(`/products/${id}`);
+  await screen.findByLabelText('Price');
+
+  // The variant there was is the first one
+  addOwnOption('Size', 'S, M');
+  expect([valueOf('SKU of S'), valueOf('Stock of S')]).toEqual(['BELT', '2']);
+  press('Create M');
+  press('Save');
+  await isSaved();
+  expect(await optionsOf()).toEqual([['Size', 'S,M']]);
+  expect(await skusOf(id)).toEqual(['BELT', 'BELT-M']);
+
+  // Its own option can be changed, next to a shared one
+  press('Size');
+  typeInView('Size', 'Value 1', 'Small');
+  press('Confirm');
+  await waitFor(() => addSharedOptions('Color'));
+  press('Save');
+  await isSaved();
+  expect(await optionsOf()).toEqual([
+    ['Size', 'Small,M'],
+    ['Color', 'Red,Blue'],
+  ]);
+  expect(screen.getByRole('button', { name: 'Small / Red' })).toBeTruthy();
+
+  // Both would be red, so only the first one stays
+  press('Remove option Size');
+  press('Save');
+  await isSaved();
+  expect(await optionsOf()).toEqual([['Color', 'Red,Blue']]);
+  expect(await skusOf(id)).toEqual(['BELT']);
+  expect(await variantOf('BELT')).toMatchObject({ price: 1500, stock: 2 });
+});
+
+it('asks before the changes of a product are lost', async () => {
+  open(`/products/${shirtId}`);
+  await screen.findByLabelText('Price of Red');
+  type('Price of Red', '1');
+  fireEvent.click(screen.getByRole('link', { name: 'Facets' }));
+
+  expect(await screen.findByText('Discard your changes?')).toBeTruthy();
+  press('Keep editing');
+  expect(window.location.pathname).toBe(`/admin/products/${shirtId}`);
 });
 
 it('deletes a product after asking, and goes to the list', async () => {
   open('/products?search=mug');
   fireEvent.click(await screen.findByRole('link', { name: 'Café Mug' }));
   await screen.findByRole('heading', { name: 'Café Mug' });
-  press('Delete product');
+  press('Delete');
   press('Delete with its variants');
 
   expect(await screen.findByText('T-shirt')).toBeTruthy();
   expect(window.location.pathname).toBe('/admin/products');
   expect(screen.queryByText('Café Mug')).toBeNull();
-});
-
-it('hides a product from the shop, and shows it again', async () => {
-  open('/products');
-  fireEvent.click(await screen.findByRole('link', { name: 'T-shirt' }));
-
-  const toggle = async () =>
-    fireEvent.click(await screen.findByRole('switch', { name: 'Enabled' }));
-  const isShown = (shown: boolean) =>
-    waitFor(() =>
-      expect(
-        screen.getByRole('switch', { checked: shown }).ariaDisabled,
-      ).not.toBe('true'),
-    );
-
-  await toggle();
-  await isShown(false);
-
-  await toggle();
-  await isShown(true);
 });
 
 const addImages = (...names: string[]) =>

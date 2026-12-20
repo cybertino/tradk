@@ -22,6 +22,10 @@ export const productHandlers = defineHandlers(adminRoutes, {
     await Promise.all(images.map(({ url }) => deleteUpload(url)));
   },
 
+  setProductOptions: async ({ params: { id }, body }) => {
+    await actions.setProductOptions({ ...body, productId: id });
+  },
+
   createImage: ({ params: { id }, body }) =>
     actions.createProductImage({ ...body, productId: id }),
 

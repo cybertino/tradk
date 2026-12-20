@@ -8,6 +8,7 @@ import {
   TextInput,
 } from '@tradk/admin-react';
 import { Trash2Icon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { useFirstInputFocus } from '../../../hooks/useFirstInputFocus.js';
 import {
@@ -15,12 +16,9 @@ import {
   type DraftVariant,
   skuOf,
   titleOf,
+  type VariantFields,
 } from '../utils/productDraft.js';
 import { StockInput } from './StockInput.js';
-
-type Changes = Partial<
-  Pick<DraftVariant, 'sku' | 'price' | 'stock' | 'unavailable'>
->;
 
 interface VariantFlyoutProps {
   open: boolean;
@@ -34,8 +32,10 @@ interface VariantFlyoutProps {
   slug: string;
   /** Not for all variants there are, as a product needs one. */
   removable: boolean;
-  onChange(changes: Changes): void;
+  onChange(changes: VariantFields): void;
   onRemove(): void;
+  /** More rows, if it's a single variant. */
+  moreFields?(id: string): ReactNode;
 }
 
 /** Over the side panel: the variants that are selected on the page, until it's closed. */
@@ -49,6 +49,7 @@ export function VariantFlyout({
   removable,
   onChange,
   onRemove,
+  moreFields,
 }: VariantFlyoutProps) {
   const single = selected.length === 1 ? selected[0] : undefined;
 
@@ -77,7 +78,9 @@ export function VariantFlyout({
           removable={removable}
           onChange={onChange}
           onRemove={onRemove}
-        />
+        >
+          {single && moreFields?.(single.id)}
+        </VariantFields>
       )}
     </SidePanelFlyout>
   );
@@ -89,6 +92,7 @@ interface VariantFieldsProps extends Pick<
 > {
   /** Only for a single variant, as no two can have the same. */
   sku: string | undefined;
+  children: ReactNode;
 }
 
 function VariantFields({
@@ -97,6 +101,7 @@ function VariantFields({
   removable,
   onChange,
   onRemove,
+  children,
 }: VariantFieldsProps) {
   const element = useFirstInputFocus();
 
@@ -112,6 +117,8 @@ function VariantFields({
             onChange={(value) => onChange({ sku: value })}
           />
         )}
+
+        {children}
 
         {removable && (
           <SidePanelActions>

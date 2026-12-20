@@ -18,22 +18,20 @@ import type { BaseProductOption } from '../product.types.js';
 import type { PanelImage } from '../utils/images.js';
 import {
   type DraftOption,
-  type DraftVariant,
   isComplete,
   newDraft,
   newProductOf,
   optionsWithValues,
   type ValueIds,
+  type VariantFields,
   withOptions,
   withVariantsAt,
 } from '../utils/productDraft.js';
 import { slugOf } from '../../../utils/slugOf.js';
 import { ImagesPanel } from './ImagesPanel.js';
-import { NewProductDetails } from './NewProductDetails.js';
+import { ProductSettings } from './ProductSettings.js';
 import { OptionsView } from './OptionsView.js';
-import { VariantFlyout } from './VariantFlyout.js';
-import { VariantMatrix } from './VariantMatrix.js';
-import { VariantRows } from './VariantRows.js';
+import { VariantsEditor } from './VariantsEditor.js';
 
 interface NewProductFields {
   name: string;
@@ -60,8 +58,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
 
   const { images, ...editImages } = useDraftImages();
   const { open } = useSidePanel();
-  const { draft, selected, editing, ...edit } = useDraft();
-  const selectedIds = selected.map(({ id }) => id);
+  const { draft, ...edit } = useDraft();
   const options = optionsWithValues(draft.options);
   const differ = options.length > 0;
   const only = differ ? undefined : draft.variants[0]!;
@@ -155,30 +152,18 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         </PageForm>
       </PageColumns>
 
-      {options.length === 1 && (
-        <VariantRows
-          option={options[0]!}
-          variants={draft.variants}
-          slug={slug}
-          selected={selectedIds}
-          onSelect={edit.select}
-          onCreate={edit.create}
-          onChange={(id, values) => edit.change([id], values)}
-          onRemove={(id) => edit.remove([id])}
-        />
-      )}
-
-      {options.length > 1 && (
-        <VariantMatrix
+      {differ && (
+        <VariantsEditor
           options={options}
           variants={draft.variants}
-          selected={selectedIds}
-          onSelect={edit.select}
-          onCreate={(place) => edit.select(edit.create([place]))}
+          slug={slug}
+          onCreate={edit.create}
+          onChange={edit.change}
+          onRemove={edit.remove}
         />
       )}
 
-      <NewProductDetails
+      <ProductSettings
         active={active}
         onActiveChange={(value) => change({ active: value })}
         variant={only}
@@ -192,23 +177,6 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         options={draft.options}
         onChange={edit.setOptions}
       />
-
-      {differ && (
-        <VariantFlyout
-          open={editing}
-          onClose={edit.close}
-          onClosed={edit.deselect}
-          options={options}
-          selected={selected}
-          slug={slug}
-          removable={selected.length < draft.variants.length}
-          onChange={(values) => edit.change(selectedIds, values)}
-          onRemove={() => {
-            edit.remove(selectedIds);
-            edit.close();
-          }}
-        />
-      )}
     </>
   );
 }
@@ -235,17 +203,9 @@ function useDraftImages() {
   };
 }
 
-/** The options and variants, and which variants are selected. They're edited until that's closed. */
+/** The options and variants. */
 function useDraft() {
   const [draft, setDraft] = useState(newDraft);
-  const [ids, setIds] = useState<string[]>([]);
-  const [editing, setEditing] = useState(false);
-  const selected = draft.variants.filter(({ id }) => ids.includes(id));
-
-  function select(next: string[]): void {
-    setIds(next);
-    setEditing(next.length > 0);
-  }
 
   /** Returns the ids of the new variants. */
   function create(places: ValueIds[]): string[] {
@@ -258,25 +218,20 @@ function useDraft() {
 
   return {
     draft,
-    selected,
-    editing: editing && selected.length > 0,
-    select,
-    close: () => setEditing(false),
-    deselect: () => setIds([]),
     create,
     setOptions: (options: DraftOption[]) =>
       setDraft(withOptions(draft, options)),
-    change: (changed: string[], values: Partial<DraftVariant>) =>
+    change: (ids: string[], values: VariantFields) =>
       setDraft({
         ...draft,
         variants: draft.variants.map((variant) =>
-          changed.includes(variant.id) ? { ...variant, ...values } : variant,
+          ids.includes(variant.id) ? { ...variant, ...values } : variant,
         ),
       }),
-    remove: (removed: string[]) =>
+    remove: (ids: string[]) =>
       setDraft({
         ...draft,
-        variants: draft.variants.filter(({ id }) => !removed.includes(id)),
+        variants: draft.variants.filter(({ id }) => !ids.includes(id)),
       }),
   };
 }

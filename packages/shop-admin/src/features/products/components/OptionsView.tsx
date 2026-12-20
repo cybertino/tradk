@@ -27,7 +27,7 @@ interface OptionsViewProps {
 }
 
 /**
- * In the side panel: what a new product's variants differ by. Shared options are picked, custom ones are made here. The
+ * In the side panel: what a product's variants differ by. Shared options are picked, custom ones are made here. The
  * variants' titles and the matrix have them in this order.
  */
 export function OptionsView({ shared, options, onChange }: OptionsViewProps) {

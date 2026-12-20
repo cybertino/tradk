@@ -6,6 +6,8 @@ import { type FormEvent, type ReactNode, useId } from 'react';
 interface PageFormProps {
   submit: string;
   disabled: boolean;
+  /** It can't be submitted yet, only discarded. */
+  incomplete?: boolean;
   /** Whether there's something to submit. Without it the form has no buttons. */
   changed?: boolean;
   /** An error that isn't about one field. */
@@ -19,6 +21,7 @@ interface PageFormProps {
 export function PageForm({
   submit,
   disabled,
+  incomplete = false,
   changed = true,
   error,
   onSubmit,
@@ -61,7 +64,7 @@ export function PageForm({
             intent="primary"
             submit
             form={id}
-            disabled={disabled}
+            disabled={disabled || incomplete}
           >
             {submit}
           </HeaderButton>

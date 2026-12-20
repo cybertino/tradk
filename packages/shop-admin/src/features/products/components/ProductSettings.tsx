@@ -4,13 +4,16 @@ import {
   Switch,
   TextInput,
 } from '@tradk/admin-react';
+import type { ReactNode } from 'react';
 
-import { type DraftVariant, skuOf } from '../utils/productDraft.js';
+import {
+  type DraftVariant,
+  skuOf,
+  type VariantFields,
+} from '../utils/productDraft.js';
 import { StockInput } from './StockInput.js';
 
-type Changes = Partial<Omit<DraftVariant, 'id' | 'valueIds'>>;
-
-interface NewProductDetailsProps {
+interface ProductSettingsProps {
   active: boolean;
   onActiveChange(active: boolean): void;
   /** The only variant of a product without options. Others aren't shown here. */
@@ -18,18 +21,21 @@ interface NewProductDetailsProps {
   /** The product's slug, for the suggested SKU. */
   slug: string;
   errors: Record<string, string | undefined>;
-  onVariantChange(changes: Changes): void;
+  onVariantChange(changes: VariantFields): void;
+  /** More rows about the variant. */
+  children?: ReactNode;
 }
 
-/** In the side panel: what a new product has besides its name and slug. */
-export function NewProductDetails({
+/** In the side panel: what a product has besides its name and slug. */
+export function ProductSettings({
   active,
   onActiveChange,
   variant,
   slug,
   errors,
   onVariantChange,
-}: NewProductDetailsProps) {
+  children,
+}: ProductSettingsProps) {
   return (
     <>
       <SidePanelGroup title="Visibility">
@@ -66,6 +72,7 @@ export function NewProductDetails({
             error={errors.stock}
             onChange={(stock) => onVariantChange({ stock })}
           />
+          {children}
         </SidePanelGroup>
       )}
     </>

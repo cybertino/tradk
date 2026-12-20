@@ -3,7 +3,7 @@ import type { ShopAdminRoutes } from '../../../routes.js';
 import type { BaseProductOption } from '../product.types.js';
 import { slugOf } from '../../../utils/slugOf.js';
 
-/** What a new product's variants differ by, and the variants, before they're stored. */
+/** What a product's variants differ by, and the variants, before they're stored. */
 export interface ProductDraft {
   options: DraftOption[];
   /** At least one. */
@@ -39,7 +39,16 @@ export interface DraftVariant {
   stock: number | null;
   /** Shown, but can't be bought. */
   unavailable: boolean;
+  /** Only of those that exist: how many of `stock` are for open orders. */
+  reserved?: number;
+  /** Only of those that exist: whether the shop shows it. */
+  active?: boolean;
 }
+
+/** What can be changed in a variant, also in several together. */
+export type VariantFields = Partial<
+  Pick<DraftVariant, 'sku' | 'price' | 'stock' | 'unavailable'>
+>;
 
 let lastId = 0;
 
@@ -68,7 +77,12 @@ export function newOption(): DraftOption {
   return { id: newId(), name: '', values: [] };
 }
 
-export function sharedOption({
+export function sharedOption(option: BaseProductOption): DraftOption {
+  return { ...ownOption(option), sharedId: option.id };
+}
+
+/** One that only the product has. */
+export function ownOption({
   id,
   code,
   name,
@@ -76,7 +90,6 @@ export function sharedOption({
 }: BaseProductOption): DraftOption {
   return {
     id,
-    sharedId: id,
     code,
     name,
     values: values.map((value) => ({
@@ -295,17 +308,27 @@ export function newProductOf(
 ): Pick<NewProduct, 'options' | 'variants'> {
   return {
     options: options.map(newOptionOf),
-    variants: variants.map((variant) => ({
-      sku: skuOf(variant, options, slug),
-      price: variant.price!,
-      stock: variant.stock,
-      unavailable: variant.unavailable,
-      options: codesOf(options, variant.valueIds),
-    })) as NewProduct['variants'],
+    variants: variants.map((variant) =>
+      newVariantOf(variant, options, slug),
+    ) as NewProduct['variants'],
   };
 }
 
-function newOptionOf(
+export function newVariantOf(
+  variant: DraftVariant,
+  options: DraftOption[],
+  slug: string,
+): NewProduct['variants'][number] {
+  return {
+    sku: skuOf(variant, options, slug),
+    price: variant.price!,
+    stock: variant.stock,
+    unavailable: variant.unavailable,
+    options: codesOf(options, variant.valueIds),
+  };
+}
+
+export function newOptionOf(
   option: DraftOption,
 ): NonNullable<NewProduct['options']>[number] {
   if (option.sharedId !== undefined) {
@@ -323,7 +346,7 @@ function newOptionOf(
 }
 
 /** `{ color: 'red', size: 'm' }` */
-function codesOf(
+export function codesOf(
   options: DraftOption[],
   valueIds: ValueIds,
 ): Record<string, string> {

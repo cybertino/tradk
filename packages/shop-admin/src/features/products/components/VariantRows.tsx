@@ -13,14 +13,13 @@ import {
   titleOf,
   type ValueIds,
   variantAt,
+  type VariantFields,
 } from '../utils/productDraft.js';
 import { selectedAfter } from '../utils/selection.js';
 import { HeadButton } from './HeadButton.js';
 import { RowsPicker } from './RowsPicker.js';
 import { StockInput } from './StockInput.js';
 import { VariantLines } from './VariantLines.js';
-
-type Changes = Partial<Pick<DraftVariant, 'sku' | 'price' | 'stock'>>;
 
 interface VariantRowsProps {
   /** It has values. */
@@ -33,11 +32,11 @@ interface VariantRowsProps {
   onSelect(ids: string[]): void;
   /** Returns the ids of the new variants. */
   onCreate(places: ValueIds[]): string[];
-  onChange(id: string, changes: Changes): void;
+  onChange(id: string, changes: VariantFields): void;
   onRemove(id: string): void;
 }
 
-/** The variants of a new product with one option: a row for each value, with its fields if there's room for them. */
+/** The variants of a product with one option: a row for each value, with its fields if there's room for them. */
 export function VariantRows({
   option,
   variants,
@@ -176,7 +175,7 @@ interface VariantRowProps {
   selected: boolean;
   removable: boolean;
   onSelect(event: MouseEvent): void;
-  onChange(changes: Changes): void;
+  onChange(changes: VariantFields): void;
   onRemove(): void;
 }
 
@@ -195,7 +194,7 @@ function VariantRow({
       <th scope="row">
         <HeadButton
           name={title}
-          note={variant.unavailable ? 'unavailable' : undefined}
+          note={noteOf(variant)}
           pressed={selected}
           className="h-12 items-start px-3"
           onPress={onSelect}
@@ -241,6 +240,14 @@ function VariantRow({
       </td>
     </tr>
   );
+}
+
+function noteOf({ active, unavailable }: DraftVariant): string | undefined {
+  if (active === false) {
+    return 'hidden';
+  }
+
+  return unavailable ? 'unavailable' : undefined;
 }
 
 /** A value that the product isn't sold with. */

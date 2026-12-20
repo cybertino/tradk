@@ -2,159 +2,233 @@ import {
   ConfirmButton,
   ErrorMessage,
   MarkdownInput,
+  PageActions,
   PageTitle,
-  SidePanelActions,
-  SidePanelGroup,
-  Switch,
   TextInput,
   useAction,
   useAdmin,
   useForm,
+  useSidePanel,
+  useSource,
+  useUnsavedChanges,
 } from '@tradk/admin-react';
-import type { ComponentType } from 'react';
+import { Trash2Icon } from 'lucide-react';
+import { type ComponentType, useState } from 'react';
 
 import { GeneratedInput } from '../../../components/GeneratedInput.js';
 import { PageColumns } from '../../../components/PageColumns.js';
 import { PageForm } from '../../../components/PageForm.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
+import { slugOf } from '../../../utils/slugOf.js';
+import { useVariantEdits } from '../hooks/useVariantEdits.js';
 import type {
   BaseProduct,
   BaseProductChanges,
   ProductFormSectionProps,
 } from '../product.types.js';
-import { slugOf } from '../../../utils/slugOf.js';
+import { optionsWithValues } from '../utils/productDraft.js';
+import { changesOf } from '../utils/productEdits.js';
+import { OptionsView } from './OptionsView.js';
 import { ProductImages } from './ProductImages.js';
-import { VariantList, type VariantListProps } from './VariantList.js';
+import { ProductSettings } from './ProductSettings.js';
+import { VariantExtras, type VariantExtrasProps } from './VariantExtras.js';
+import { VariantsEditor } from './VariantsEditor.js';
 
-interface ProductFormProps {
+export interface ProductDetailProps {
   product: BaseProduct;
   routes: ShopAdminRoutes;
   FormSection: ComponentType<
     ProductFormSectionProps<BaseProduct, BaseProductChanges>
   >;
+  VariantFormSection: VariantExtrasProps['FormSection'];
 }
 
-export interface ProductDetailProps extends ProductFormProps {
-  VariantFormSection: VariantListProps['FormSection'];
-}
-
-/** Each part is saved on its own. */
+/** As the page for a new product. Everything is saved together, only images are at once. */
 export function ProductDetail({
   product,
   routes,
   FormSection,
   VariantFormSection,
 }: ProductDetailProps) {
+  const { form, edits, problem, saving, save, discard } = useProductEdits(
+    product,
+    routes,
+  );
+  const { changes, change, errors } = form;
+  const { variants } = edits;
+  const options = optionsWithValues(edits.options);
+  const values = { ...product, ...changes };
+  const only = options.length === 0 ? variants[0] : undefined;
+  const changed = form.changed || edits.changed;
+  const { data: shared } = useSource(routes.listProductOptions, {});
+
+  useUnsavedChanges(changed);
+
+  function moreFields(id: string) {
+    const variant = product.variants.find((other) => other.id === id);
+
+    return (
+      variant && (
+        <VariantExtras
+          variant={variant}
+          changes={changesOf(edits.changes[id] ?? {})}
+          onChange={(more) => edits.change([id], more)}
+          FormSection={VariantFormSection}
+        />
+      )
+    );
+  }
+
   return (
     <>
       <PageTitle>{product.name}</PageTitle>
-      <PageColumns aside={<ProductImages product={product} routes={routes} />}>
-        <ProductForm
-          product={product}
-          routes={routes}
-          FormSection={FormSection}
-        />
-      </PageColumns>
-      <VariantList
-        product={product}
-        routes={routes}
-        FormSection={VariantFormSection}
-      />
-      <ProductVisibility product={product} routes={routes} />
+
       <DeleteProduct product={product} routes={routes} />
+
+      <PageColumns aside={<ProductImages product={product} routes={routes} />}>
+        <PageForm
+          submit="Save"
+          disabled={saving}
+          incomplete={
+            values.name === '' ||
+            values.slug === '' ||
+            !edits.isComplete(values.slug)
+          }
+          changed={changed}
+          error={errors.form ?? problem}
+          onSubmit={save}
+          onDiscard={discard}
+        >
+          <TextInput
+            label="Name"
+            value={values.name}
+            error={errors.fields.name}
+            onChange={(name) => change({ name })}
+          />
+          <GeneratedInput
+            label="Slug"
+            // Locked again once it's saved
+            key={product.slug}
+            value={values.slug}
+            error={errors.fields.slug}
+            onChange={(slug) => change({ slug })}
+            onRegenerate={() => change({ slug: slugOf(values.name) })}
+          />
+          <MarkdownInput
+            label="Description"
+            value={values.description ?? ''}
+            error={errors.fields.description}
+            onChange={(description) =>
+              change({ description: description || null })
+            }
+          />
+
+          <FormSection product={product} changes={changes} onChange={change} />
+        </PageForm>
+      </PageColumns>
+
+      {options.length > 0 && (
+        <VariantsEditor
+          options={options}
+          variants={variants}
+          slug={values.slug}
+          onCreate={edits.create}
+          onChange={edits.change}
+          onRemove={edits.remove}
+          moreFields={moreFields}
+        />
+      )}
+
+      <ProductSettings
+        active={values.active}
+        onActiveChange={(active) => change({ active })}
+        variant={only}
+        slug={values.slug}
+        errors={{ price: only?.price === null ? 'Enter a price.' : undefined }}
+        onVariantChange={(more) => edits.change([only!.id], more)}
+      >
+        {only && moreFields(only.id)}
+      </ProductSettings>
+
+      <OptionsView
+        shared={shared?.options ?? []}
+        options={edits.options}
+        onChange={edits.setOptions}
+      />
     </>
   );
 }
 
-function ProductForm({ product, routes, FormSection }: ProductFormProps) {
-  const { run, running } = useAction(routes.updateProduct);
-  const { changes, change, changed, errors, fail, reset } =
-    useForm<BaseProductChanges>();
-  const values = { ...product, ...changes };
+/** The product's own fields and its variants, which one button saves. */
+function useProductEdits(product: BaseProduct, routes: ShopAdminRoutes) {
+  const { run } = useAction(routes.updateProduct);
+  const form = useForm<BaseProductChanges>();
+  const edits = useVariantEdits(product, routes);
+  const { open } = useSidePanel();
+  const [problem, setProblem] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  /** Whether it worked. */
+  async function saveProduct(): Promise<boolean> {
+    if (!form.changed) {
+      return true;
+    }
+
+    const [, error] = await run({
+      params: { id: product.id },
+      body: form.changes,
+    });
+
+    if (error) {
+      form.fail(error, { slug: 'Another product has this slug.' });
+      return false;
+    }
+
+    form.reset();
+
+    return true;
+  }
+
+  async function saveVariants(): Promise<void> {
+    const refused = await edits.save(form.changes.slug ?? product.slug);
+
+    setProblem(refused);
+
+    // The only variant's fields are there
+    if (refused && edits.options.length === 0) {
+      open();
+    }
+  }
 
   async function save(): Promise<void> {
-    const [, error] = await run({ params: { id: product.id }, body: changes });
+    setSaving(true);
 
-    if (error) {
-      fail(error, { slug: 'Another product has this slug.' });
-    } else {
-      reset();
+    try {
+      if (await saveProduct()) {
+        await saveVariants();
+      }
+    } finally {
+      setSaving(false);
     }
   }
 
-  return (
-    <PageForm
-      submit="Save"
-      disabled={running}
-      changed={changed}
-      error={errors.form}
-      onSubmit={save}
-      onDiscard={reset}
-    >
-      <TextInput
-        label="Name"
-        value={values.name}
-        error={errors.fields.name}
-        onChange={(name) => change({ name })}
-      />
-      <GeneratedInput
-        label="Slug"
-        // Locked again once it's saved
-        key={product.slug}
-        value={values.slug}
-        error={errors.fields.slug}
-        onChange={(slug) => change({ slug })}
-        onRegenerate={() => change({ slug: slugOf(values.name) })}
-      />
-
-      <MarkdownInput
-        label="Description"
-        value={values.description ?? ''}
-        error={errors.fields.description}
-        onChange={(description) => change({ description: description || null })}
-      />
-
-      <FormSection product={product} changes={changes} onChange={change} />
-    </PageForm>
-  );
-}
-
-type ProductPanelProps = Pick<ProductFormProps, 'product' | 'routes'>;
-
-function ProductVisibility({ product, routes }: ProductPanelProps) {
-  const { id, active } = product;
-  const { errors, fail, reset } = useForm();
-  const { run, running } = useAction(routes.updateProduct);
-
-  async function save(shown: boolean): Promise<void> {
-    const [, error] = await run({ params: { id }, body: { active: shown } });
-
-    if (error) {
-      fail(error);
-    } else {
-      reset();
-    }
+  function discard(): void {
+    form.reset();
+    edits.discard();
+    setProblem(undefined);
   }
 
-  return (
-    <SidePanelGroup title="Visibility">
-      <Switch
-        label="Enabled"
-        checked={active}
-        disabled={running}
-        onChange={save}
-      />
-
-      {errors.form && <ErrorMessage message={errors.form} />}
-    </SidePanelGroup>
-  );
+  return { form, edits, problem, saving, save, discard };
 }
 
-function DeleteProduct({ product, routes }: ProductPanelProps) {
+function DeleteProduct({
+  product,
+  routes,
+}: Pick<ProductDetailProps, 'product' | 'routes'>) {
   const { navigate } = useAdmin();
   const { errors, fail } = useForm();
   const { run, running } = useAction(routes.deleteProduct, {
-    onSuccess: () => navigate('/products'),
+    onSuccess: () => navigate('/products', { force: true }),
   });
 
   async function remove(): Promise<void> {
@@ -172,18 +246,21 @@ function DeleteProduct({ product, routes }: ProductPanelProps) {
   }
 
   return (
-    <SidePanelGroup title="Delete">
-      {errors.form && <ErrorMessage message={errors.form} />}
-
-      <SidePanelActions>
+    <>
+      <PageActions>
         <ConfirmButton
+          icon={<Trash2Icon />}
+          question={`Delete "${product.name}"?`}
           confirm="Delete with its variants"
+          intent="danger"
           disabled={running}
           onConfirm={remove}
         >
-          Delete product
+          Delete
         </ConfirmButton>
-      </SidePanelActions>
-    </SidePanelGroup>
+      </PageActions>
+
+      {errors.form && <ErrorMessage message={errors.form} />}
+    </>
   );
 }

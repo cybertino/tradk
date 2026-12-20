@@ -30,7 +30,16 @@ interface VariantState {
   dot: string;
 }
 
-function stateOf({ stock, unavailable }: DraftVariant): VariantState {
+function stateOf({
+  stock,
+  reserved = 0,
+  unavailable,
+  active = true,
+}: DraftVariant): VariantState {
+  if (!active) {
+    return { text: 'hidden', dot: 'bg-muted-foreground/60' };
+  }
+
   if (unavailable) {
     return { text: 'unavailable', dot: 'bg-destructive' };
   }
@@ -39,7 +48,7 @@ function stateOf({ stock, unavailable }: DraftVariant): VariantState {
     return { text: 'not tracked', dot: 'bg-muted-foreground/60' };
   }
 
-  if (stock <= 0) {
+  if (stock <= reserved) {
     return { text: 'sold out', dot: 'bg-destructive' };
   }
 
