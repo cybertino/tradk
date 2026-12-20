@@ -109,6 +109,22 @@ describe('products', () => {
     expect(await names('nothing')).toEqual([]);
   });
 
+  it('are filtered by whether they are shown, and by whether they can be bought', async () => {
+    const filtered = async (query: { active?: boolean; soldOut?: boolean }) =>
+      (await shop.run((actions) => actions.listProducts(query))).products.map(
+        ({ name }) => name,
+      );
+
+    expect(await filtered({ active: false })).toEqual(['Secret']);
+    expect(await filtered({ active: true })).toEqual([
+      'Poster',
+      'Mug',
+      'Shirt',
+    ]);
+    expect(await filtered({ soldOut: true })).toEqual(['Poster']);
+    expect(await filtered({ soldOut: true, active: false })).toEqual([]);
+  });
+
   it('are given with their variants, options and all their values', async () => {
     const [listed] = (
       await shop.run((actions) => actions.listProducts({ search: 'shirt' }))

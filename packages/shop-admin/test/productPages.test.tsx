@@ -610,3 +610,51 @@ it("changes a product's images at once", async () => {
     ]),
   );
 });
+
+it('filters the list in the side panel', async () => {
+  await admin.tradk.run(async () => {
+    const { createProduct } = admin.tradk.actions;
+
+    await createProduct({
+      name: 'Filter lamp',
+      slug: 'filter-lamp',
+      variants: [{ sku: 'LAMP', price: 100, stock: 0 }],
+    });
+    await createProduct({
+      name: 'Filter draft',
+      slug: 'filter-draft',
+      active: false,
+      variants: [{ sku: 'DRAFT', price: 100 }],
+    });
+  });
+
+  const link = (name: string) => screen.findByRole('link', { name });
+  const isGone = (name: string) =>
+    waitFor(() => expect(screen.queryByRole('link', { name })).toBeNull());
+  const toggle = (name: string) =>
+    fireEvent.click(screen.getByRole('switch', { name }));
+
+  open('/products?search=filter');
+  await link('Filter lamp');
+  await link('Filter draft');
+
+  toggle('Sold out');
+  await isGone('Filter draft');
+  await link('Filter lamp');
+  expect(window.location.search).toBe('?search=filter&soldOut=true');
+
+  toggle('Disabled');
+  expect(await screen.findByText('No product matches.')).toBeTruthy();
+
+  toggle('Sold out');
+  await link('Filter draft');
+  await isGone('Filter lamp');
+
+  // It's emptied too, and doesn't search again
+  press('Clear filters');
+  await link('Filter lamp');
+  expect(valueOf('Search')).toBe('');
+  type('Search', 'lamp');
+  await isGone('Filter draft');
+  expect(window.location.search).toBe('?search=lamp');
+});

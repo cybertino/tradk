@@ -15,28 +15,6 @@ export function filterOf(query: Record<string, string>): FacetFilter {
   return { search: query.search ?? '', unused: query.unused === 'true' };
 }
 
-/** A path with the filter, so that it's kept when a facet is opened. */
-export function withFilter(
-  path: string,
-  { search, unused }: FacetFilter,
-): string {
-  const query = new URLSearchParams();
-
-  if (search) {
-    query.set('search', search);
-  }
-
-  if (unused) {
-    query.set('unused', 'true');
-  }
-
-  return query.size > 0 ? `${path}?${query}` : path;
-}
-
-export function filterCount({ search, unused }: FacetFilter): number {
-  return [search.trim() !== '', unused].filter(Boolean).length;
-}
-
 export function matchesFilter(
   facet: BaseListedFacet,
   { search, unused }: FacetFilter,

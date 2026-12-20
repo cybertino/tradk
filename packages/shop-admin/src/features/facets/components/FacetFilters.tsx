@@ -5,11 +5,8 @@ import {
   TextInput,
 } from '@tradk/admin-react';
 
-import {
-  type FacetFilter,
-  filterCount,
-  NO_FILTER,
-} from '../utils/facetFilter.js';
+import { filterCount } from '../../../utils/listFilter.js';
+import { type FacetFilter, NO_FILTER } from '../utils/facetFilter.js';
 
 interface FacetFiltersProps {
   filter: FacetFilter;

@@ -1,7 +1,7 @@
 import { dateTime, defineRoute } from '@tradk/api';
 import { z } from 'zod';
 
-import { ALREADY_EXISTS, ById, ListQuery } from '../../listing.routes.js';
+import { ALREADY_EXISTS, ById, Flag, ListQuery } from '../../listing.routes.js';
 import { fieldsOf } from '../../utils/routes.js';
 
 const OptionValue = z.object({
@@ -150,7 +150,12 @@ export function productRoutes<F extends ProductFields>(fields: F) {
     listProducts: defineRoute({
       method: 'get',
       path: '/products',
-      query: ListQuery,
+      query: ListQuery.extend({
+        /** Only those that are shown in the shop, or only those that aren't. */
+        active: Flag.optional(),
+        /** Only those without a variant that can be bought. */
+        soldOut: Flag.optional(),
+      }),
       response: {
         200: z.object({
           products: z.array(ListedProduct),

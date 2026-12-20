@@ -6,8 +6,6 @@ import {
   type Slot,
 } from '@tradk/admin-react';
 
-import { AddButton } from '../../components/AddButton.js';
-import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 import { CATALOG } from '../../utils/navigation.js';
@@ -16,6 +14,7 @@ import { listQueryOf } from '../../utils/routes.js';
 import { DefaultProductCard } from './components/ProductCard.js';
 import { ProductCreate } from './components/ProductCreate.js';
 import { ProductDetail } from './components/ProductDetail.js';
+import { ProductList } from './components/ProductList.js';
 import type {
   BaseProduct,
   BaseProductChanges,
@@ -25,6 +24,7 @@ import type {
   ProductPages,
   VariantFormSectionProps,
 } from './product.types.js';
+import { filterOf, queryOf } from './utils/productFilter.js';
 
 const PATH = '/products';
 
@@ -53,20 +53,24 @@ export function productPages<R extends AnyAdminRoutes>(
     path: PATH,
     nav: { section: CATALOG, title: 'Products' },
     source: routes.listProducts,
-    input: (location) => ({ query: listQueryOf(location) }),
-    transform: ({ data }, location) => ({ ...data, ...listQueryOf(location) }),
+    input: (location) => ({
+      query: {
+        ...queryOf(filterOf(location)),
+        page: listQueryOf(location).page,
+      },
+    }),
+    transform: ({ data }, location) => ({
+      ...data,
+      filter: filterOf(location),
+      page: listQueryOf(location).page,
+    }),
 
     component: ({ products, ...list }) => (
-      <ListPage
-        title="Products"
-        path={PATH}
-        actions={<AddButton path={`${PATH}/new`}>Add product</AddButton>}
-        {...list}
-      >
+      <ProductList path={PATH} {...list}>
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
-      </ListPage>
+      </ProductList>
     ),
   });
 

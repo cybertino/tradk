@@ -6,6 +6,9 @@ export const ListQuery = z.object({
   page: z.coerce.number<number>().int().positive().default(1),
 });
 
+/** Yes or no in a URL: `?soldOut=true`. */
+export const Flag = z.union([z.boolean(), z.stringbool()]);
+
 /** The code every action can refuse with when a unique value is taken. */
 export const ALREADY_EXISTS = {
   status: 409,

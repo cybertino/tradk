@@ -14,13 +14,9 @@ import type { ComponentType } from 'react';
 import { AddButton } from '../../../components/AddButton.js';
 import { useReorder } from '../../../hooks/useReorder.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
+import { filterCount, pathWith } from '../../../utils/listFilter.js';
 import type { BaseListedFacet, FacetCardProps } from '../facet.types.js';
-import {
-  type FacetFilter,
-  filterCount,
-  matchesFilter,
-  withFilter,
-} from '../utils/facetFilter.js';
+import { type FacetFilter, matchesFilter } from '../utils/facetFilter.js';
 import { DeleteFacet } from './DeleteFacet.js';
 import { FacetFilters } from './FacetFilters.js';
 import { FacetPanel } from './FacetPanel.js';
@@ -61,7 +57,7 @@ export function FacetList({
   const shown = items.filter((facet) => matchesFilter(facet, filter));
   const filtered = filterCount(filter) > 0;
   const sortable = !filtered && items.length > 1;
-  const listPath = withFilter(path, filter);
+  const listPath = pathWith(path, filter);
 
   function handleDeleted(id: string): void {
     reset();
@@ -84,16 +80,12 @@ export function FacetList({
           shown={shown.length}
           total={items.length}
           covered={openedId !== undefined}
-          onChange={(next) =>
-            navigate(withFilter(path, next), { replace: true })
-          }
+          onChange={(next) => navigate(pathWith(path, next), { replace: true })}
         />
       )}
 
       <PageActions>
-        <AddButton path={withFilter(`${path}/new`, filter)}>
-          Add facet
-        </AddButton>
+        <AddButton path={pathWith(`${path}/new`, filter)}>Add facet</AddButton>
       </PageActions>
 
       {errors.form && <ErrorMessage message={errors.form} />}
@@ -123,7 +115,7 @@ export function FacetList({
                   <div className="min-w-0 flex-1">
                     <FacetCard
                       facet={facet}
-                      path={withFilter(`${path}/${facet.id}`, filter)}
+                      path={pathWith(`${path}/${facet.id}`, filter)}
                       opened={facet.id === openedId}
                     />
                   </div>
