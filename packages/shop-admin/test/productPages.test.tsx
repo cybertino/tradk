@@ -628,6 +628,67 @@ it('changes the options of a product, as of a new one', async () => {
   expect(await variantOf('BELT')).toMatchObject({ price: 1500, stock: 2 });
 });
 
+it('describes a new product and one that exists by facets', async () => {
+  const { actions } = admin.tradk;
+
+  const { id: facetId } = await admin.tradk.run(() =>
+    actions.createFacet({
+      name: 'Material',
+      code: 'material',
+      values: [
+        { name: 'Cotton', code: 'cotton' },
+        { name: 'Wool', code: 'wool' },
+      ],
+    }),
+  );
+  const check = (name: string) =>
+    fireEvent.click(screen.getByRole('checkbox', { name }));
+  const addValue = (name: string) => {
+    press('Add value');
+    type('New value', name);
+    fireEvent.blur(screen.getByLabelText('New value'));
+  };
+  const valuesOfFacet = async () =>
+    (await admin.tradk.run(() => actions.getFacet(facetId))).values.map(
+      ({ name, productCount }) => `${name} ${productCount}`,
+    );
+
+  open('/products/new');
+  type(await screen.findByLabelText('Name'), 'Scarf');
+  type('Price', '20');
+  fireEvent.click(await screen.findByRole('button', { name: 'Material' }));
+  check('Cotton');
+
+  // One that's there already is only checked
+  addValue('wool, Silk');
+  expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(3);
+
+  addValue('!!!');
+  expect(screen.getByRole('alert').textContent).toMatch(/needs a name/);
+  type('New value', '');
+  fireEvent.blur(screen.getByLabelText('New value'));
+
+  // Nothing is added to the facet yet
+  expect(await valuesOfFacet()).toEqual(['Cotton 0', 'Wool 0']);
+
+  press('Create');
+  expect(await screen.findByRole('heading', { name: 'Scarf' })).toBeTruthy();
+  expect(await valuesOfFacet()).toEqual(['Cotton 1', 'Wool 1', 'Silk 1']);
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: /^Material.*Silk$/ }),
+  );
+  check('Cotton');
+  check('Silk');
+  press('Save');
+  await isSaved();
+  expect(await valuesOfFacet()).toEqual(['Cotton 0', 'Wool 1', 'Silk 0']);
+
+  check('Cotton');
+  press('Discard');
+  expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+});
+
 it('asks before the changes of a product are lost', async () => {
   open(`/products/${shirtId}`);
   await screen.findByLabelText('Price of Red');

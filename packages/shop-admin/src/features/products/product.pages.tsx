@@ -79,7 +79,7 @@ export function productPages<R extends AnyAdminRoutes>(
     source: routes.listProductOptions,
     transform: ({ data }) => data,
     component: ({ options }) => (
-      <ProductCreate options={options} route={routes.createProduct} />
+      <ProductCreate options={options} routes={routes} />
     ),
   });
 

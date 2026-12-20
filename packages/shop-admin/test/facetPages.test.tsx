@@ -41,7 +41,7 @@ beforeAll(async () => {
 
     await actions.setProductFacetValues({
       productId,
-      facetValueIds: [values[0]!.id],
+      facetValues: [{ id: values[0]!.id }],
     });
   });
 });

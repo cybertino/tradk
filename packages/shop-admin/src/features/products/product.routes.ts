@@ -68,11 +68,23 @@ const NewVariant = z.object({
   optionValueIds: z.array(z.uuid()).optional(),
 });
 
+const FacetValueChoice = z.union([
+  z.object({ id: z.uuid() }),
+  /** A new one, which is added to the facet. */
+  z.object({
+    facetId: z.uuid(),
+    code: z.string().min(1),
+    name: z.string().min(1),
+  }),
+]);
+
 const ProductInput = z.object({
   name: z.string().min(1),
   slug: z.string().min(1),
   description: z.string().nullish(),
   active: z.boolean().optional(),
+  /** All that it will have. */
+  facetValues: z.array(FacetValueChoice).optional(),
 });
 
 const ProductOptionChoice = z.union([
@@ -158,6 +170,8 @@ export function productRoutes<F extends ProductFields>(fields: F) {
     ...productFields,
     /** The first one stands for the product. */
     images: z.array(Image),
+    /** What describes it, for the catalog's filters. */
+    facetValues: z.array(z.object({ id: z.uuid() })),
     variants: z.array(Variant),
     /** What its variants differ by, with all values there are. */
     options: z.array(z.object({ option: Option })),

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { eq } from '@tradk/db';
 import { createTradk, type Tradk } from '@tradk/framework';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -194,7 +196,7 @@ describe('facets', () => {
     await run((actions) =>
       actions.setProductFacetValues({
         productId: product.id,
-        facetValueIds: [cotton!.id, wool!.id],
+        facetValues: [{ id: cotton!.id }, { id: wool!.id }],
       }),
     );
 
@@ -300,7 +302,7 @@ describe('facets', () => {
     await run((actions) =>
       actions.setProductFacetValues({
         productId: product.id,
-        facetValueIds: facet.values,
+        facetValues: facet.values.map((id) => ({ id })),
       }),
     );
     await run((actions) => actions.deleteFacet(facet.id));
@@ -486,7 +488,10 @@ describe('products', () => {
 
     const set = (facetValueIds: string[]) =>
       run((actions) =>
-        actions.setProductFacetValues({ productId, facetValueIds }),
+        actions.setProductFacetValues({
+          productId,
+          facetValues: facetValueIds.map((id) => ({ id })),
+        }),
       );
 
     await set([a, b]);
@@ -497,6 +502,48 @@ describe('products', () => {
     await set([]);
 
     expect((await readProduct(productId)).facetValues).toEqual([]);
+  });
+
+  it('add values to a facet that it lacks', async () => {
+    const { id: facetId, values } = await createFacet('A');
+    const { id: productId } = await run((actions) =>
+      actions.createProduct({
+        name: 'Bowl',
+        slug: 'bowl',
+        facetValues: [{ id: values[0]! }, { facetId, code: 'b', name: 'B' }],
+        variants: [{ sku: 'BOWL', price: 900 }],
+      }),
+    );
+
+    const namesOf = async () =>
+      (await run((actions) => actions.getProduct(productId))).facetValues.map(
+        ({ name }) => name,
+      );
+
+    expect(await namesOf()).toEqual(['A', 'B']);
+
+    // Someone has added it already
+    await run((actions) =>
+      actions.updateProduct({
+        id: productId,
+        facetValues: [
+          { facetId, code: 'b', name: 'Another B' },
+          { facetId, code: 'c', name: 'C' },
+        ],
+      }),
+    );
+
+    expect(await namesOf()).toEqual(['B', 'C']);
+    expect((await readFacet(facetId))!.values).toHaveLength(3);
+
+    await expect(
+      run((actions) =>
+        actions.updateProduct({
+          id: productId,
+          facetValues: [{ id: randomUUID() }],
+        }),
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('are deleted with their variants and images', async () => {

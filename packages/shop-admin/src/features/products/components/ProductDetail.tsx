@@ -26,8 +26,10 @@ import type {
   BaseProductChanges,
   ProductFormSectionProps,
 } from '../product.types.js';
+import { choicesOf } from '../utils/facetChoices.js';
 import { optionsWithValues } from '../utils/productDraft.js';
 import { changesOf } from '../utils/productEdits.js';
+import { FacetsView } from './FacetsView.js';
 import { OptionsView } from './OptionsView.js';
 import { ProductImages } from './ProductImages.js';
 import { ProductSettings } from './ProductSettings.js';
@@ -154,6 +156,12 @@ export function ProductDetail({
         shared={shared?.options ?? []}
         options={edits.options}
         onChange={edits.setOptions}
+      />
+
+      <FacetsView
+        route={routes.listFacets}
+        choices={changes.facetValues ?? choicesOf(product)}
+        onChange={(facetValues) => change({ facetValues })}
       />
     </>
   );

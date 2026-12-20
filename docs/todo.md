@@ -308,8 +308,7 @@ Cores and plugins have no HTTP: the server's handlers call the core's actions.
 Pages (`definePage()`) connect a route with a component, and any component made
 with `defineSlot()` can be replaced with `defineComponents()`.
 
-- [ ] **The rest of products**: categories, and which facet values a product has
-      (facets have their own pages already).
+- [ ] **The rest of products**: their categories.
 - [ ] **Options**: a page for the shared ones.
 - [ ] **What a variant has besides** its price, stock and SKU (a name, a price before
       a discount, not being shown): the contract has it, the admin has no inputs.

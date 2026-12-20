@@ -57,6 +57,7 @@ export type {
 export type { OwnOptionInput } from './features/productOptions/internal/saveOwnOption.js';
 export type { ProductOptionChoice } from './features/products/internal/addProductOptions.js';
 export type {
+  FacetValueChoice,
   NewProduct,
   NewProductImage,
   NewProductVariant,

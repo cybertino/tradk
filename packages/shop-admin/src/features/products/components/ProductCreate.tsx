@@ -28,6 +28,8 @@ import {
   withVariantsAt,
 } from '../utils/productDraft.js';
 import { slugOf } from '../../../utils/slugOf.js';
+import type { FacetChoice } from '../utils/facetChoices.js';
+import { FacetsView } from './FacetsView.js';
 import { ImagesPanel } from './ImagesPanel.js';
 import { ProductSettings } from './ProductSettings.js';
 import { OptionsView } from './OptionsView.js';
@@ -38,22 +40,28 @@ interface NewProductFields {
   slug: string;
   description: string;
   active: boolean;
+  facetValues: FacetChoice[];
 }
 
 interface ProductCreateProps {
   /** The shared ones. */
   options: BaseProductOption[];
-  route: ShopAdminRoutes['createProduct'];
+  routes: ShopAdminRoutes;
 }
 
 /** Asks for a product's name, what its variants differ by, and the variants. Nothing is stored before all of it is. */
-export function ProductCreate({ options: shared, route }: ProductCreateProps) {
+export function ProductCreate({ options: shared, routes }: ProductCreateProps) {
   const { navigate } = useAdmin();
-  const { run, running } = useAction(route, {
+  const { run, running } = useAction(routes.createProduct, {
     onSuccess: ({ id }) => navigate(`/products/${id}`),
   });
   const { changes, change, errors, fail } = useForm<NewProductFields>();
-  const { name = '', description = '', active = true } = changes;
+  const {
+    name = '',
+    description = '',
+    active = true,
+    facetValues = [],
+  } = changes;
   const slug = changes.slug ?? slugOf(name);
 
   const { images, ...editImages } = useDraftImages();
@@ -86,6 +94,7 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         slug,
         description: description || null,
         active,
+        facetValues,
         images: images.map(({ url, alt }) => ({ url, alt })),
         ...newProductOf(draft, slug),
       },
@@ -176,6 +185,12 @@ export function ProductCreate({ options: shared, route }: ProductCreateProps) {
         shared={shared}
         options={draft.options}
         onChange={edit.setOptions}
+      />
+
+      <FacetsView
+        route={routes.listFacets}
+        choices={facetValues}
+        onChange={(value) => change({ facetValues: value })}
       />
     </>
   );
