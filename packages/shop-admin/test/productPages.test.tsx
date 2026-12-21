@@ -217,6 +217,10 @@ it('changes the variants of one option in a list, until there is another option'
 
   expect(screen.getAllByText('unavailable')).toHaveLength(2);
 
+  // Each row has its own too
+  fireEvent.click(screen.getByRole('switch', { name: 'M available' }));
+  expect(screen.getAllByText('unavailable')).toHaveLength(1);
+
   addOwnOption('Fit', 'Slim, Regular');
 
   expect(screen.queryByLabelText('Price of M')).toBeNull();

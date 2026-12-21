@@ -1,5 +1,9 @@
 import { MoneyInput, TextInput } from '@tradk/admin-react';
-import { Button as IconButton, cn } from '@tradk/admin-react/primitives';
+import {
+  Button as IconButton,
+  cn,
+  Switch,
+} from '@tradk/admin-react/primitives';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { type MouseEvent, useState } from 'react';
 
@@ -129,6 +133,7 @@ function RowsTable({
             <th scope="col">SKU</th>
             <th scope="col">Price</th>
             <th scope="col">Stock</th>
+            <th scope="col">Available</th>
             <th scope="col">
               <span className="sr-only">Remove</span>
             </th>
@@ -225,6 +230,13 @@ function VariantRow({
           onChange={(stock) => onChange({ stock })}
         />
       </td>
+      <td className="w-16">
+        <Switch
+          aria-label={`${title} available`}
+          checked={!variant.unavailable}
+          onCheckedChange={(available) => onChange({ unavailable: !available })}
+        />
+      </td>
       <td className="w-12">
         {removable && (
           <IconButton
@@ -257,7 +269,7 @@ function EmptyRow({ title, onCreate }: { title: string; onCreate(): void }) {
       <th scope="row" className="h-12 px-3! text-left">
         {title}
       </th>
-      <td colSpan={4}>
+      <td colSpan={5}>
         <IconButton
           type="button"
           variant="ghost"
