@@ -1,11 +1,12 @@
 import { formatMoney } from '@tradk/admin-react';
 import {
+  Badge,
   Item,
   ItemActions,
   ItemContent,
-  ItemDescription,
   ItemTitle,
 } from '@tradk/admin-react/primitives';
+import { ImageIcon } from 'lucide-react';
 
 import { RowLink } from '../../../components/RowLink.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
@@ -13,26 +14,43 @@ import type { ListedProductOf } from '../product.types.js';
 
 type Product = ListedProductOf<ShopAdminRoutes>;
 
-/** A row that's a link as a whole. Under the name, the same for each product: whether it's enabled, and its variants. */
+/** A row that's a link as a whole. Under the name, the same tags for each product: whether it's enabled, and its variants. */
 export function DefaultProductCard({ product }: { product: Product }) {
   const { variants } = product;
 
   return (
     <Item className="relative">
+      <ImagePlaceholder />
+
       <ItemContent>
         <ItemTitle>
           <RowLink to={`/products/${product.id}`}>{product.name}</RowLink>
         </ItemTitle>
-        <ItemDescription>
-          {product.active ? 'Enabled' : 'Disabled'} ·{' '}
-          {variants.length === 1 ? '1 variant' : `${variants.length} variants`}
-        </ItemDescription>
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant={product.active ? 'secondary' : 'outline'}>
+            {product.active ? 'Enabled' : 'Disabled'}
+          </Badge>
+          <Badge variant="outline">
+            {variants.length === 1
+              ? '1 variant'
+              : `${variants.length} variants`}
+          </Badge>
+        </div>
       </ItemContent>
 
       <ItemActions>
         <span className="tabular-nums">{priceRange(product)}</span>
       </ItemActions>
     </Item>
+  );
+}
+
+/** Where the product's image will be. */
+function ImagePlaceholder() {
+  return (
+    <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+      <ImageIcon className="size-5" aria-hidden />
+    </div>
   );
 }
 

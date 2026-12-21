@@ -829,8 +829,8 @@ it('filters the list in the side panel', async () => {
   open('/products?search=filter');
   await link('Filter lamp');
   await link('Filter draft');
-  expect(screen.getByText('Enabled · 1 variant')).toBeTruthy();
-  expect(screen.getByText('Disabled · 1 variant')).toBeTruthy();
+  expect(tagsOf('Filter lamp')).toEqual(['Enabled', '1 variant']);
+  expect(tagsOf('Filter draft')).toEqual(['Disabled', '1 variant']);
 
   toggle('Sold out');
   await isGone('Filter draft');
@@ -908,3 +908,12 @@ it('filters the list by facets', async () => {
   press('Clear filters');
   await waitFor(() => expect(names()).toHaveLength(4));
 });
+
+/** Those under a product's name in the list. */
+function tagsOf(name: string) {
+  const row = screen.getByRole('link', { name }).closest('[data-slot="item"]');
+
+  return [...row!.querySelectorAll('[data-slot="badge"]')].map(
+    ({ textContent }) => textContent,
+  );
+}
