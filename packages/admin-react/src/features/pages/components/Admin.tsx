@@ -16,6 +16,7 @@ import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
 import type { Page, PageLocation, Pages } from '../page.types.js';
 import { navigationOf } from '../utils/navigation.js';
+import { useLastVisits } from '../hooks/useLastVisits.js';
 import { LeaveDialog } from './LeaveDialog.js';
 
 export interface AdminProps {
@@ -48,6 +49,7 @@ export function Admin({
   );
   const { location, href, navigate, leaving } = useRouter(basePath);
   const { keepUnsaved } = leaving;
+  const lastVisitOf = useLastVisits(location);
   const layout = useLayoutState();
 
   const context = useMemo(
@@ -60,6 +62,7 @@ export function Admin({
         navigation: navigationOf(pages, location.path),
         href,
         navigate,
+        lastVisitOf,
         keepUnsaved,
       },
     [
@@ -70,6 +73,7 @@ export function Admin({
       pages,
       href,
       navigate,
+      lastVisitOf,
       keepUnsaved,
     ],
   );

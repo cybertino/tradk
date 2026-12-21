@@ -24,6 +24,8 @@ export interface AdminContext {
   navigation: NavSection[];
   /** The URL of a page's path, which the browser shows. */
   href(path: string): string;
+  /** Where a page was last, with its query: `/customers?search=ada`. Its path if it wasn't visited. */
+  lastVisitOf(path: string): string;
   /** Goes to a page, by its path with the query: `/customers?search=ada`. */
   navigate(path: string, options?: NavigateOptions): void;
   /** For `useUnsavedChanges()`: there are some until the returned function is called. */

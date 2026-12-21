@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { defineSlot } from '../features/slots/utils/slots.js';
 import { useLayout } from '../hooks/useLayout.js';
 import { Link } from '../features/pages/components/Link.js';
+import { useAdmin } from '../hooks/useAdmin.js';
 import { usePagePlace } from '../hooks/usePagePlace.js';
 import { Breadcrumbs } from './Breadcrumbs.js';
 
@@ -38,9 +39,10 @@ export function DefaultPageTitle({ children }: PageTitleProps) {
   );
 }
 
-/** To the menu's page that this one is under, e.g. from an order to Orders. */
+/** To the menu's page that this one is under, e.g. from an order to Orders, as it was: a list with its filters and page. */
 function BackLink({ title }: { title: ReactNode }) {
   const place = usePagePlace(title);
+  const { lastVisitOf } = useAdmin();
 
   if (!place?.isUnderItem) {
     return null;
@@ -48,7 +50,7 @@ function BackLink({ title }: { title: ReactNode }) {
 
   return (
     <Link
-      to={place.item.path}
+      to={lastVisitOf(place.item.path)}
       aria-label={`Back to ${place.item.title}`}
       className="-ml-2 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/6 hover:text-foreground"
     >
