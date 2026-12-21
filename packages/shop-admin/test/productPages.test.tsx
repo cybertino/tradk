@@ -825,6 +825,8 @@ it('filters the list in the side panel', async () => {
   open('/products?search=filter');
   await link('Filter lamp');
   await link('Filter draft');
+  expect(screen.getByText('Enabled · 1 variant')).toBeTruthy();
+  expect(screen.getByText('Disabled · 1 variant')).toBeTruthy();
 
   toggle('Sold out');
   await isGone('Filter draft');

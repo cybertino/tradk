@@ -1,6 +1,5 @@
 import { formatMoney } from '@tradk/admin-react';
 import {
-  Badge,
   Item,
   ItemActions,
   ItemContent,
@@ -14,7 +13,7 @@ import type { ListedProductOf } from '../product.types.js';
 
 type Product = ListedProductOf<ShopAdminRoutes>;
 
-/** A row that's a link as a whole. */
+/** A row that's a link as a whole. Under the name, the same for each product: whether it's enabled, and its variants. */
 export function DefaultProductCard({ product }: { product: Product }) {
   const { variants } = product;
 
@@ -25,14 +24,12 @@ export function DefaultProductCard({ product }: { product: Product }) {
           <RowLink to={`/products/${product.id}`}>{product.name}</RowLink>
         </ItemTitle>
         <ItemDescription>
-          {variants.length === 1
-            ? variants[0]!.sku
-            : `${variants.length} variants`}
+          {product.active ? 'Enabled' : 'Disabled'} ·{' '}
+          {variants.length === 1 ? '1 variant' : `${variants.length} variants`}
         </ItemDescription>
       </ItemContent>
 
       <ItemActions>
-        {!product.active && <Badge variant="outline">Disabled</Badge>}
         <span className="tabular-nums">{priceRange(product)}</span>
       </ItemActions>
     </Item>
