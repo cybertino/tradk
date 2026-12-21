@@ -84,7 +84,7 @@ function Prices({ product: { variants } }: { product: Product }) {
 function PriceLine({ label, price }: { label: string; price: string }) {
   return (
     <>
-      <dt className="text-right text-[0.6875rem] text-muted-foreground">
+      <dt className="text-right text-[0.625rem] font-medium tracking-wider text-muted-foreground uppercase">
         {label}
       </dt>
       <dd className="text-right">{price}</dd>
