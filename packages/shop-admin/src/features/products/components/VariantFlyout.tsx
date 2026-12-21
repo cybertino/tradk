@@ -1,7 +1,6 @@
 import {
   Button,
   MoneyInput,
-  SidePanelActions,
   SidePanelFlyout,
   SidePanelGroup,
   Switch,
@@ -64,9 +63,17 @@ export function VariantFlyout({
       onClose={onClose}
       onClosed={onClosed}
       footer={
-        <Button intent="primary" onPress={onClose}>
-          Done
-        </Button>
+        <>
+          <Button intent="primary" onPress={onClose}>
+            Done
+          </Button>
+          {removable && selected.length > 0 && (
+            <Button intent="danger" onPress={onRemove}>
+              <Trash2Icon />
+              Remove
+            </Button>
+          )}
+        </>
       }
     >
       {/* Other variants, other inputs: a price that's half typed isn't theirs */}
@@ -75,9 +82,7 @@ export function VariantFlyout({
           key={selected.map(({ id }) => id).join()}
           selected={selected}
           sku={single && skuOf(single, options, slug)}
-          removable={removable}
           onChange={onChange}
-          onRemove={onRemove}
         >
           {single && moreFields?.(single.id)}
         </VariantFields>
@@ -88,7 +93,7 @@ export function VariantFlyout({
 
 interface VariantFieldsProps extends Pick<
   VariantFlyoutProps,
-  'selected' | 'removable' | 'onChange' | 'onRemove'
+  'selected' | 'onChange'
 > {
   /** Only for a single variant, as no two can have the same. */
   sku: string | undefined;
@@ -98,9 +103,7 @@ interface VariantFieldsProps extends Pick<
 function VariantFields({
   selected,
   sku,
-  removable,
   onChange,
-  onRemove,
   children,
 }: VariantFieldsProps) {
   const element = useFirstInputFocus();
@@ -119,15 +122,6 @@ function VariantFields({
         )}
 
         {children}
-
-        {removable && (
-          <SidePanelActions>
-            <Button onPress={onRemove}>
-              <Trash2Icon />
-              Remove
-            </Button>
-          </SidePanelActions>
-        )}
       </SidePanelGroup>
     </div>
   );
