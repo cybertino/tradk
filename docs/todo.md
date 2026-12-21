@@ -298,6 +298,12 @@ later, except a guest's cart that's joined with the customer's (`claimCart()`):
 - [ ] **Audit log**: who changed what, for all tables. Needs request data in the
       context.
 - [ ] **Discounts and taxes** per line item.
+- [ ] **Nested categories**: categories are a facet, and its values' `code` is
+      their slug in URLs. For a menu like "Clothing → Men → Shirts", give
+      `FacetValues` a `parentId` instead of adding collections as in Vendure.
+- [ ] **Curated product lists**: e.g. the products on the home page, in the
+      order the staff chose (a list with its own slug, and its products with a
+      `priority`). Not a property of products, so not a facet.
 
 ## Admin (prototype)
 
