@@ -120,7 +120,7 @@ it("shows where the page is, with a link to the menu's page it's under", () => {
 });
 
 it('has a link back to the list from a page under it, as the list was', () => {
-  open('/orders?search=ann&page=2');
+  open('/orders?search=ann');
 
   expect(screen.queryByRole('link', { name: 'Back to Orders' })).toBeNull();
 
@@ -128,7 +128,7 @@ it('has a link back to the list from a page under it, as the list was', () => {
   fireEvent.click(screen.getByRole('link', { name: 'Back to Orders' }));
 
   expect(screen.getByRole('heading', { name: 'All orders' })).toBeTruthy();
-  expect(window.location.search).toBe('?search=ann&page=2');
+  expect(window.location.search).toBe('?search=ann');
 });
 
 it('folds the menu away, and back', () => {

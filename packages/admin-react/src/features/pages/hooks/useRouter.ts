@@ -28,9 +28,12 @@ export function useRouter(basePath: string) {
 
   useLayoutEffect(() => setUrl(browserUrl()), []);
 
+  const scroll = useScrollPlaces(url);
+
   useEffect(() => {
     function handleBack(): void {
       if (!hasUnsaved()) {
+        scroll.restoreNext();
         setUrl(browserUrl());
         return;
       }
@@ -43,7 +46,7 @@ export function useRouter(basePath: string) {
     window.addEventListener('popstate', handleBack);
 
     return () => window.removeEventListener('popstate', handleBack);
-  }, [url, ask, hasUnsaved]);
+  }, [url, ask, hasUnsaved, scroll]);
 
   const location = useMemo(
     () => (url === undefined ? undefined : toLocation(url, basePath)),
@@ -54,11 +57,19 @@ export function useRouter(basePath: string) {
   const navigate = useCallback(
     (
       path: string,
-      { replace = false, force = false }: NavigateOptions = {},
+      {
+        replace = false,
+        force = false,
+        restoreScroll = false,
+      }: NavigateOptions = {},
     ) => {
       const next = href(path);
 
       function go(): void {
+        if (restoreScroll) {
+          scroll.restoreNext();
+        }
+
         window.history[replace ? 'replaceState' : 'pushState'](null, '', next);
         setUrl(browserUrl());
       }
@@ -73,7 +84,7 @@ export function useRouter(basePath: string) {
         ask(go);
       }
     },
-    [href, url, ask, hasUnsaved],
+    [href, url, ask, hasUnsaved, scroll],
   );
 
   return { location, href, navigate, leaving };
@@ -86,4 +97,43 @@ function toLocation(url: string, basePath: string): Location {
     path: pathname.slice(basePath.length) || '/',
     query: Object.fromEntries(new URLSearchParams(search)),
   };
+}
+
+/**
+ * Where the window is scrolled to on each URL, as it was last. Once asked to, it scrolls back there after the next
+ * URL's page has rendered, e.g. a list that's shown as it was.
+ */
+function useScrollPlaces(url: string | undefined) {
+  const [scroll] = useState(() => ({
+    places: new Map<string, number>(),
+    url,
+    restoring: false,
+    restoreNext() {
+      this.restoring = true;
+    },
+  }));
+
+  useEffect(() => {
+    const keep = () => {
+      if (scroll.url !== undefined) {
+        scroll.places.set(scroll.url, window.scrollY);
+      }
+    };
+
+    window.addEventListener('scroll', keep, { passive: true });
+
+    return () => window.removeEventListener('scroll', keep);
+  }, [scroll]);
+
+  // Once the page has rendered, before it's painted
+  useLayoutEffect(() => {
+    scroll.url = url;
+
+    if (url !== undefined && scroll.restoring) {
+      scroll.restoring = false;
+      window.scrollTo(0, scroll.places.get(url) ?? 0);
+    }
+  }, [url, scroll]);
+
+  return scroll;
 }

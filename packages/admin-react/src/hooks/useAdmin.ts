@@ -12,6 +12,8 @@ export interface NavigateOptions {
   replace?: boolean;
   /** Doesn't ask about unsaved changes, e.g. as they've just been saved. */
   force?: boolean;
+  /** Scrolls to where the page was when it was left, e.g. going back to a list. */
+  restoreScroll?: boolean;
 }
 
 export interface AdminContext {

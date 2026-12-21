@@ -12,11 +12,12 @@ import {
 } from '../../../hooks/useAdmin.js';
 import { LayoutContext, useLayoutState } from '../../../hooks/useLayout.js';
 import { useSource } from '../../../hooks/useSource.js';
+import { useSourcePages } from '../../../hooks/useSourcePages.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
-import type { Page, PageLocation, Pages } from '../page.types.js';
-import { navigationOf } from '../utils/navigation.js';
 import { useLastVisits } from '../hooks/useLastVisits.js';
+import type { MoreRows, Page, PageLocation, Pages } from '../page.types.js';
+import { navigationOf } from '../utils/navigation.js';
 import { LeaveDialog } from './LeaveDialog.js';
 
 export interface AdminProps {
@@ -139,32 +140,80 @@ interface PageContentProps {
 }
 
 function PageContent({ page, location }: PageContentProps) {
-  const { component: Component, source } = page;
+  const { component: Component, source, rows } = page;
 
   if (!source) {
     return <Component />;
   }
 
+  if (rows) {
+    return (
+      <ListContent
+        page={page}
+        source={source}
+        rows={rows}
+        location={location}
+      />
+    );
+  }
+
   return <SourceContent page={page} source={source} location={location} />;
 }
+
+/** There are none to load, for a page that isn't a list. */
+const NO_MORE: MoreRows = { load: () => {}, loading: false };
 
 function SourceContent({
   page,
   source,
   location,
 }: PageContentProps & { source: Route }) {
-  const { component: Component, transform } = page;
-  const { data, loaded, error } = useSource(
-    source,
-    page.input?.(location) ?? {},
+  const loading = useSource(source, page.input?.(location) ?? {});
+
+  return (
+    <LoadedContent
+      page={page}
+      location={location}
+      {...loading}
+      more={NO_MORE}
+    />
   );
+}
+
+function ListContent({
+  page,
+  source,
+  rows,
+  location,
+}: PageContentProps & { source: Route; rows: string }) {
+  const loading = useSourcePages(source, page.input?.(location) ?? {}, rows);
+
+  return <LoadedContent page={page} location={location} {...loading} />;
+}
+
+interface LoadedContentProps extends PageContentProps {
+  data: unknown;
+  loaded: boolean;
+  error: { message: string } | null;
+  more: MoreRows;
+}
+
+function LoadedContent({
+  page,
+  location,
+  data,
+  loaded,
+  error,
+  more,
+}: LoadedContentProps) {
+  const { component: Component, transform } = page;
 
   if (error) {
     return <ErrorMessage message={error.message} />;
   }
 
   return loaded ? (
-    <Component {...transform!({ data }, location)} />
+    <Component {...transform!({ data, more }, location)} />
   ) : (
     <Skeleton className="h-14" aria-busy="true" />
   );

@@ -10,9 +10,17 @@ export interface LinkProps extends Omit<
   /** A page's path, e.g. `/customers`. */
   to: string;
   current?: boolean;
+  /** Scrolls to where the page was when it was left. */
+  restoreScroll?: boolean;
 }
 
-export function Link({ to, current, className, ...props }: LinkProps) {
+export function Link({
+  to,
+  current,
+  restoreScroll,
+  className,
+  ...props
+}: LinkProps) {
   const { href, navigate } = useAdmin();
 
   function follow(event: MouseEvent): void {
@@ -22,7 +30,7 @@ export function Link({ to, current, className, ...props }: LinkProps) {
     }
 
     event.preventDefault();
-    navigate(to);
+    navigate(to, { restoreScroll });
   }
 
   return (

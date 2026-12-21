@@ -31,11 +31,32 @@ type Input<R extends Route> =
     ? { input?(location: PageLocation): RequestOf<R> }
     : { input(location: PageLocation): RequestOf<R> };
 
+/** For a list that shows more rows as asked: loads the next page of them. */
+export interface MoreRows {
+  load(): void;
+  /** While the next page loads. */
+  loading: boolean;
+}
+
+/** The names of a response's arrays. */
+type RowsOf<T> = {
+  [K in keyof T]: T[K] extends unknown[] ? K : never;
+}[keyof T] &
+  string;
+
 export type SourcePage<R extends Route, P extends object> = PageBase & {
   /** The route that has the page's data. */
   source: R;
-  /** The response as the component's props. */
-  transform(response: { data: ResponseOf<R> }, location: PageLocation): P;
+  /**
+   * For a list, whose route takes `query.page` and says if it `hasMore`: the rows, which grow by a page each time
+   * `more.load()` is called.
+   */
+  rows?: RowsOf<ResponseOf<R>>;
+  /** The response as the component's props. `more` loads more `rows`, for a list. */
+  transform(
+    response: { data: ResponseOf<R>; more: MoreRows },
+    location: PageLocation,
+  ): P;
   component: ComponentType<NoInfer<P>>;
 } & Input<R>;
 
@@ -46,8 +67,12 @@ export interface StaticPage extends PageBase {
 /** A page as `<Admin>` renders it. */
 export interface Page extends PageBase {
   source?: Route;
+  rows?: string;
   input?(location: PageLocation): object;
-  transform?(response: { data: any }, location: PageLocation): object;
+  transform?(
+    response: { data: any; more: MoreRows },
+    location: PageLocation,
+  ): object;
   component: ComponentType<any>;
 }
 

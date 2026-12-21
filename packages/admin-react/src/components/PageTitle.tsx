@@ -51,6 +51,7 @@ function BackLink({ title }: { title: ReactNode }) {
   return (
     <Link
       to={lastVisitOf(place.item.path)}
+      restoreScroll
       aria-label={`Back to ${place.item.title}`}
       className="-ml-2 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/6 hover:text-foreground"
     >

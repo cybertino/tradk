@@ -11,6 +11,7 @@ export { useSidePanel } from './hooks/useLayout.js';
 export { Admin, type AdminProps } from './features/pages/components/Admin.js';
 export { Link, type LinkProps } from './features/pages/components/Link.js';
 export type {
+  MoreRows,
   NavIcon,
   NavItem,
   NavSection,
