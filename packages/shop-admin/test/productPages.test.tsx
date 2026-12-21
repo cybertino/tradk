@@ -909,6 +909,42 @@ it('filters the list by facets', async () => {
   await waitFor(() => expect(names()).toHaveLength(4));
 });
 
+it('shows the lowest price of a product above the highest', async () => {
+  await admin.tradk.run(async () => {
+    const { createProductOption, createProduct } = admin.tradk.actions;
+    const { id: optionId } = await createProductOption({
+      code: 'width',
+      name: 'Width',
+      values: [
+        { code: 'narrow', name: 'Narrow' },
+        { code: 'wide', name: 'Wide' },
+      ],
+    });
+
+    await createProduct({
+      name: 'Range rug',
+      slug: 'range-rug',
+      options: [{ optionId }],
+      variants: [
+        { sku: 'RUG-W', price: 2500, options: { width: 'wide' } },
+        { sku: 'RUG-N', price: 1000, options: { width: 'narrow' } },
+      ],
+    });
+  });
+
+  open('/products?search=range');
+
+  const row = (await screen.findByRole('link', { name: 'Range rug' })).closest(
+    '[data-slot="item"]',
+  )!;
+
+  expect(
+    [...row.querySelectorAll('.tabular-nums > span')].map(
+      ({ textContent }) => textContent,
+    ),
+  ).toEqual(['10.00', '25.00']);
+});
+
 /** Those under a product's name in the list. */
 function tagsOf(name: string) {
   const row = screen.getByRole('link', { name }).closest('[data-slot="item"]');

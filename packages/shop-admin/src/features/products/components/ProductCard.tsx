@@ -47,7 +47,7 @@ export function DefaultProductCard({ product }: { product: Product }) {
       </ItemContent>
 
       <ItemActions>
-        <span className="tabular-nums">{priceRange(product)}</span>
+        <Prices product={product} />
       </ItemActions>
     </Item>
   );
@@ -62,11 +62,17 @@ function ImagePlaceholder() {
   );
 }
 
-function priceRange({ variants }: Product): string {
+/** The lowest above the highest, if they differ. */
+function Prices({ product: { variants } }: { product: Product }) {
   const prices = variants.map(({ price }) => price);
   const [lowest, highest] = [Math.min(...prices), Math.max(...prices)].map(
     formatMoney,
   );
 
-  return lowest === highest ? lowest! : `${lowest} – ${highest}`;
+  return (
+    <div className="flex flex-col items-end tabular-nums">
+      <span>{lowest}</span>
+      {highest !== lowest && <span>{highest}</span>}
+    </div>
+  );
 }
