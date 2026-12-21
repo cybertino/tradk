@@ -939,10 +939,8 @@ it('shows the lowest price of a product above the highest', async () => {
   )!;
 
   expect(
-    [...row.querySelectorAll('.tabular-nums > span')].map(
-      ({ textContent }) => textContent,
-    ),
-  ).toEqual(['10.00', '25.00']);
+    [...row.querySelectorAll('dt, dd')].map(({ textContent }) => textContent),
+  ).toEqual(['min', '10.00', 'max', '25.00']);
 });
 
 /** Those under a product's name in the list. */

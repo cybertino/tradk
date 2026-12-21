@@ -62,17 +62,32 @@ function ImagePlaceholder() {
   );
 }
 
-/** The lowest above the highest, if they differ. */
+/** The lowest above the highest, with small labels, if they differ. */
 function Prices({ product: { variants } }: { product: Product }) {
   const prices = variants.map(({ price }) => price);
   const [lowest, highest] = [Math.min(...prices), Math.max(...prices)].map(
     formatMoney,
   );
 
+  if (highest === lowest) {
+    return <span className="tabular-nums">{lowest}</span>;
+  }
+
   return (
-    <div className="flex flex-col items-end tabular-nums">
-      <span>{lowest}</span>
-      {highest !== lowest && <span>{highest}</span>}
-    </div>
+    <dl className="grid grid-cols-[auto_auto] items-baseline gap-x-1.5 tabular-nums">
+      <PriceLine label="min" price={lowest!} />
+      <PriceLine label="max" price={highest!} />
+    </dl>
+  );
+}
+
+function PriceLine({ label, price }: { label: string; price: string }) {
+  return (
+    <>
+      <dt className="text-right text-[0.6875rem] text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="text-right">{price}</dd>
+    </>
   );
 }
