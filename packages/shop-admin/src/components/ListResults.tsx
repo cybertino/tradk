@@ -1,5 +1,6 @@
-import { Button, type MoreRows } from '@tradk/admin-react';
+import type { MoreRows } from '@tradk/admin-react';
 import { ItemGroup } from '@tradk/admin-react/primitives';
+import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface ListResultsProps {
@@ -11,7 +12,7 @@ interface ListResultsProps {
   children: ReactNode[];
 }
 
-/** The rows of a list that are loaded, with a button for more. */
+/** The rows of a list that are loaded, and a last one that loads more. */
 export function ListResults({
   hasMore,
   more,
@@ -19,19 +20,27 @@ export function ListResults({
   children,
 }: ListResultsProps) {
   return (
-    <div className="grid gap-5">
-      <ItemGroup>
-        {children}
-        {children.length === 0 && (
-          <p className="p-4 text-muted-foreground">{emptyText}</p>
-        )}
-      </ItemGroup>
-
-      {hasMore && (
-        <Button disabled={more.loading} onPress={more.load}>
-          {more.loading ? 'Loading…' : 'Show more'}
-        </Button>
+    <ItemGroup>
+      {children}
+      {children.length === 0 && (
+        <p className="p-4 text-muted-foreground">{emptyText}</p>
       )}
-    </div>
+      {hasMore && <ShowMoreRow more={more} />}
+    </ItemGroup>
+  );
+}
+
+/** Where the next rows will be. */
+function ShowMoreRow({ more }: { more: MoreRows }) {
+  return (
+    <button
+      type="button"
+      disabled={more.loading}
+      className="flex min-h-12 w-full items-center justify-center gap-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-foreground/4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset disabled:pointer-events-none"
+      onClick={more.load}
+    >
+      {more.loading ? 'Loading…' : 'Show more'}
+      {!more.loading && <ChevronDownIcon className="size-4" />}
+    </button>
   );
 }
