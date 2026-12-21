@@ -119,6 +119,17 @@ it("shows where the page is, with a link to the menu's page it's under", () => {
   expect(screen.getByRole('heading', { name: 'All orders' })).toBeTruthy();
 });
 
+it('has a link back to the list from a page under it', () => {
+  open('/orders');
+
+  expect(screen.queryByRole('link', { name: 'Back to Orders' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('link', { name: 'The first one' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Orders' }));
+
+  expect(screen.getByRole('heading', { name: 'All orders' })).toBeTruthy();
+});
+
 it('folds the menu away, and back', () => {
   open('/orders');
 
