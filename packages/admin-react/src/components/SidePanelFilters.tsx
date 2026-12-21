@@ -66,7 +66,7 @@ export function SidePanelFilters({
           !open && 'max-lg:invisible max-lg:translate-x-full',
         )}
       >
-        <div className="flex h-(--header-height,4.5rem) shrink-0 items-center justify-between border-b bg-card pl-5">
+        <div className="flex h-(--header-height) shrink-0 items-center justify-between border-b bg-card pl-5">
           <h2 className="truncate text-base font-semibold">Filters</h2>
 
           <HeaderButton

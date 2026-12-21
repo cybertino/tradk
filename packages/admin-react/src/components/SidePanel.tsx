@@ -94,7 +94,7 @@ function SidePanelNav() {
   return (
     <nav
       aria-label="Views"
-      className="flex w-18 shrink-0 flex-col overflow-y-auto overscroll-contain border-l bg-card"
+      className="flex w-18 shrink-0 flex-col max-sm:w-12 overflow-y-auto overscroll-contain border-l bg-card"
     >
       {views.includes(DETAILS) && (
         <ViewButton title={DETAILS} icon={<InfoIcon />} />
@@ -114,7 +114,7 @@ function ViewButton({
   return (
     <HeaderButton
       className={cn(
-        'h-auto min-h-18 w-full min-w-0 px-1 whitespace-normal has-[>svg]:px-1',
+        'h-auto min-h-18 w-full min-w-0 px-1 whitespace-normal has-[>svg]:px-1 max-sm:h-12 max-sm:min-h-12',
         shown ? 'bg-foreground/6' : 'text-muted-foreground',
       )}
       aria-current={shown}

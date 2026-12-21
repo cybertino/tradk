@@ -63,7 +63,7 @@ export function SlidingPanel({
             className,
           )}
         >
-          <div className="flex h-(--header-height,4.5rem) shrink-0 items-center justify-between border-b bg-card pl-5">
+          <div className="flex h-(--header-height) shrink-0 items-center justify-between border-b bg-card pl-5">
             <Dialog.Title className="truncate text-base font-semibold">
               {title}
             </Dialog.Title>

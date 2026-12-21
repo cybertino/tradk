@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import type { NavSection } from '../features/pages/page.types.js';
 import { defineSlot } from '../features/slots/utils/slots.js';
@@ -31,10 +31,7 @@ export function DefaultLayout({ title, navigation, children }: LayoutProps) {
   const { hasRoom } = useLayout();
 
   return (
-    <SidebarProvider
-      className="bg-background font-sans text-sm text-foreground"
-      style={{ '--header-height': '4.5rem' } as CSSProperties}
-    >
+    <SidebarProvider className="bg-background font-sans text-sm text-foreground">
       <Menu title={title} navigation={navigation} />
 
       <div className={cn('flex min-w-0 flex-1', hasRoom && 'lg:pr-96')}>
