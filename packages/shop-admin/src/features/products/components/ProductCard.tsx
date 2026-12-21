@@ -1,6 +1,7 @@
 import { formatMoney } from '@tradk/admin-react';
 import {
   Badge,
+  cn,
   Item,
   ItemActions,
   ItemContent,
@@ -27,7 +28,14 @@ export function DefaultProductCard({ product }: { product: Product }) {
           <RowLink to={`/products/${product.id}`}>{product.name}</RowLink>
         </ItemTitle>
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant={product.active ? 'secondary' : 'outline'}>
+          <Badge variant="outline">
+            <span
+              className={cn(
+                'size-1.5 rounded-full',
+                product.active ? 'bg-success' : 'bg-muted-foreground/60',
+              )}
+              aria-hidden
+            />
             {product.active ? 'Enabled' : 'Disabled'}
           </Badge>
           <Badge variant="outline">
