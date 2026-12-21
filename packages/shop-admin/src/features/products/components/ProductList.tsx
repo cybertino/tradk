@@ -1,4 +1,5 @@
 import {
+  type MoreRows,
   PageActions,
   PageTitle,
   SidePanelFilters,
@@ -20,8 +21,8 @@ interface ProductListProps {
   path: string;
   facetsRoute: ShopAdminRoutes['listFacets'];
   filter: ProductFilter;
-  page: number;
   hasMore: boolean;
+  more: MoreRows;
   /** A card for each product. */
   children: ReactNode[];
 }
@@ -31,8 +32,8 @@ export function ProductList({
   path,
   facetsRoute,
   filter,
-  page,
   hasMore,
+  more,
   children,
 }: ProductListProps) {
   const { navigate } = useAdmin();
@@ -52,12 +53,11 @@ export function ProductList({
       </PageActions>
 
       <ListResults
-        page={page}
         hasMore={hasMore}
+        more={more}
         emptyText={
           filterCount(filter) > 0 ? 'No product matches.' : 'No products yet.'
         }
-        onPageChange={(number) => navigate(pathWith(path, filter, number))}
       >
         {children}
       </ListResults>

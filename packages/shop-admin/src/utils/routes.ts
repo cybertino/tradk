@@ -1,8 +1,6 @@
 import type { PageLocation } from '@tradk/admin-react';
 import type { z } from 'zod';
 
-import type { ListQuery } from '../listing.routes.js';
-
 /** The fields `K` that the app adds, e.g. of its plugins: `{ loyalty: z.object({ points: z.int() }) }`. */
 export type FieldsOf<S, K extends string> = S extends {
   [X in K]: infer T extends z.ZodRawShape;
@@ -25,17 +23,19 @@ export function fieldsOf<S extends object, K extends string>(
   return (given ?? {}) as FieldsOf<S, K>;
 }
 
-/** A list's `ListQuery`, with all of it there: what the list shows. */
-export type ListQueryValue = Required<z.output<typeof ListQuery>>;
+/** What a list shows, which is in its page's URL. The route's `page` isn't: the list shows more of them as asked. */
+export interface ListQueryValue {
+  search: string;
+}
 
 /**
- * The query of the list a page shows, from the page's URL, where it's kept so
- * the list can be shared and gone back to: `/customers?search=ann&page=2` is
- * `{ search: 'ann', page: 2 }`.
+ * The search of the list a page shows, from the page's URL, where it's kept so
+ * the list can be shared and gone back to: `/customers?search=ann` is
+ * `{ search: 'ann' }`.
  *
  * A page sends it to the list's route and gives it to `ListPage`, which puts
- * it back in the URL as the search or the page changes.
+ * it back in the URL as the search changes.
  */
 export function listQueryOf({ query }: PageLocation): ListQueryValue {
-  return { search: query.search ?? '', page: Number(query.page ?? 1) };
+  return { search: query.search ?? '' };
 }

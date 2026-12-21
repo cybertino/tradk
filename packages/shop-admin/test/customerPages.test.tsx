@@ -112,16 +112,14 @@ it('lists customers with the replaced card, whose data is loaded in one call', a
   ).toBe('page');
 });
 
-it('goes to the next page and back', async () => {
+it('shows more as asked', async () => {
   open('/customers');
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
 
   expect(await screen.findByText('Ada: 0 points')).toBeTruthy();
-  expect(window.location.search).toBe('?page=2');
-
-  fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
-
-  expect(await screen.findByText('Bob 21: 0 points')).toBeTruthy();
+  expect(screen.getByText('Bob 21: 0 points')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  expect(window.location.search).toBe('');
 });
 
 it('searches while typing', async () => {

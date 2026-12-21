@@ -10,7 +10,6 @@ import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 import { CATALOG } from '../../utils/navigation.js';
 import { pluginFormSectionProps } from '../../utils/plugins.js';
-import { listQueryOf } from '../../utils/routes.js';
 import { DefaultProductCard } from './components/ProductCard.js';
 import { ProductCreate } from './components/ProductCreate.js';
 import { ProductDetail } from './components/ProductDetail.js';
@@ -53,16 +52,12 @@ export function productPages<R extends AnyAdminRoutes>(
     path: PATH,
     nav: { section: CATALOG, title: 'Products' },
     source: routes.listProducts,
-    input: (location) => ({
-      query: {
-        ...queryOf(filterOf(location)),
-        page: listQueryOf(location).page,
-      },
-    }),
-    transform: ({ data }, location) => ({
+    rows: 'products',
+    input: (location) => ({ query: queryOf(filterOf(location)) }),
+    transform: ({ data, more }, location) => ({
       ...data,
       filter: filterOf(location),
-      page: listQueryOf(location).page,
+      more,
     }),
 
     component: ({ products, ...list }) => (

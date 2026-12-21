@@ -42,8 +42,13 @@ export function customerPages<R extends AnyAdminRoutes>(
     path: PATH,
     nav: { section: SALES, title: 'Customers' },
     source: routes.listCustomers,
+    rows: 'customers',
     input: (location) => ({ query: listQueryOf(location) }),
-    transform: ({ data }, location) => ({ ...data, ...listQueryOf(location) }),
+    transform: ({ data, more }, location) => ({
+      ...data,
+      ...listQueryOf(location),
+      more,
+    }),
 
     component: ({ customers, ...list }) => (
       <ListPage title="Customers" path={PATH} {...list}>

@@ -943,6 +943,29 @@ it('shows the lowest price of a product above the highest', async () => {
   ).toEqual(['min', '10.00', 'max', '25.00']);
 });
 
+it('shows as many products as before on the way back to the list', async () => {
+  await admin.tradk.run(async () => {
+    for (let number = 1; number <= 21; number++) {
+      await admin.tradk.actions.createProduct({
+        name: `Many ${number}`,
+        slug: `many-${number}`,
+        variants: [{ sku: `MANY-${number}`, price: 100 }],
+      });
+    }
+  });
+
+  open('/products?search=many');
+  fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'Many 1' }));
+  fireEvent.click(
+    await screen.findByRole('link', { name: 'Back to Products' }),
+  );
+
+  expect(await screen.findByRole('link', { name: 'Many 1' })).toBeTruthy();
+  expect(screen.getAllByRole('link', { name: /^Many/ })).toHaveLength(21);
+  expect(window.location.search).toBe('?search=many');
+});
+
 /** Those under a product's name in the list. */
 function tagsOf(name: string) {
   const row = screen.getByRole('link', { name }).closest('[data-slot="item"]');

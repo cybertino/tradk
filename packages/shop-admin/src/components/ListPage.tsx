@@ -1,4 +1,4 @@
-import { PageTitle, Select, useAdmin } from '@tradk/admin-react';
+import { type MoreRows, PageTitle, Select, useAdmin } from '@tradk/admin-react';
 import { cn } from '@tradk/admin-react/primitives';
 import type { ReactNode } from 'react';
 
@@ -22,23 +22,22 @@ interface ListPageProps extends ListQueryValue {
   /** The page's own path, e.g. `/customers`. */
   path: string;
   hasMore: boolean;
+  more: MoreRows;
   filter?: ListFilter;
   children: ReactNode[];
 }
 
-/** A list with a search and pages. */
+/** A list with a search, which shows more as asked. */
 export function ListPage({
   title,
   path,
   search,
-  page,
   hasMore,
+  more,
   filter,
   children,
 }: ListPageProps) {
   const { navigate } = useAdmin();
-  const goTo = (number: number) =>
-    navigate(listPath(path, { search, page: number, filter }));
 
   return (
     <>
@@ -48,7 +47,7 @@ export function ListPage({
         <SearchInput
           value={search}
           onSearch={(text) =>
-            navigate(listPath(path, { search: text, page: 1, filter }), {
+            navigate(listPath(path, { search: text, filter }), {
               replace: true,
             })
           }
@@ -57,10 +56,9 @@ export function ListPage({
       </div>
 
       <ListResults
-        page={page}
         hasMore={hasMore}
+        more={more}
         emptyText={emptyText(search, filter)}
-        onPageChange={goTo}
       >
         {children}
       </ListResults>
@@ -95,7 +93,7 @@ function Filter({ path, search, filter }: FilterProps) {
   function choose(chosen: string): void {
     const value = chosen === ALL ? undefined : chosen;
 
-    navigate(listPath(path, { search, page: 1, filter: { ...filter, value } }));
+    navigate(listPath(path, { search, filter: { ...filter, value } }));
   }
 
   return (
@@ -110,7 +108,7 @@ function Filter({ path, search, filter }: FilterProps) {
 
 function listPath(
   path: string,
-  { search, page, filter }: ListQueryValue & { filter?: ListFilter },
+  { search, filter }: ListQueryValue & { filter?: ListFilter },
 ): string {
   const query = new URLSearchParams();
 
@@ -120,10 +118,6 @@ function listPath(
 
   if (search) {
     query.set('search', search);
-  }
-
-  if (page > 1) {
-    query.set('page', String(page));
   }
 
   return query.size > 0 ? `${path}?${query}` : path;

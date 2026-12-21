@@ -37,13 +37,15 @@ export function orderPages<R extends AnyAdminRoutes>(
     path: PATH,
     nav: { section: SALES, title: 'Orders' },
     source: routes.listOrders,
+    rows: 'orders',
     input: (location) => ({
       query: { ...listQueryOf(location), status: statusIn(location) },
     }),
-    transform: ({ data }, location) => ({
+    transform: ({ data, more }, location) => ({
       ...data,
       ...listQueryOf(location),
       status: statusIn(location),
+      more,
     }),
 
     component: ({ orders, status, ...list }) => (

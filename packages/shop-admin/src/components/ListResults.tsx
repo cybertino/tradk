@@ -1,23 +1,21 @@
-import { Button } from '@tradk/admin-react';
+import { Button, type MoreRows } from '@tradk/admin-react';
 import { ItemGroup } from '@tradk/admin-react/primitives';
 import type { ReactNode } from 'react';
 
 interface ListResultsProps {
-  page: number;
   hasMore: boolean;
+  more: MoreRows;
   /** Instead of the rows, if there are none. */
   emptyText: string;
-  onPageChange(page: number): void;
   /** The rows. */
   children: ReactNode[];
 }
 
-/** One page of a list, with buttons for the others. */
+/** The rows of a list that are loaded, with a button for more. */
 export function ListResults({
-  page,
   hasMore,
+  more,
   emptyText,
-  onPageChange,
   children,
 }: ListResultsProps) {
   return (
@@ -29,14 +27,11 @@ export function ListResults({
         )}
       </ItemGroup>
 
-      <div className="flex items-center gap-2">
-        <Button disabled={page === 1} onPress={() => onPageChange(page - 1)}>
-          Previous
+      {hasMore && (
+        <Button disabled={more.loading} onPress={more.load}>
+          {more.loading ? 'Loading…' : 'Show more'}
         </Button>
-        <Button disabled={!hasMore} onPress={() => onPageChange(page + 1)}>
-          Next
-        </Button>
-      </div>
+      )}
     </div>
   );
 }
