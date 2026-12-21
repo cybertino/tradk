@@ -9,7 +9,7 @@ import {
 import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
-import { SALES } from '../../utils/navigation.js';
+import { CUSTOMERS } from '../../utils/navigation.js';
 import { pluginFormSectionProps } from '../../utils/plugins.js';
 import { listQueryOf } from '../../utils/routes.js';
 import { DefaultCustomerCard } from './components/CustomerCard.js';
@@ -40,7 +40,7 @@ export function customerPages<R extends AnyAdminRoutes>(
 
   const customerList = definePage({
     path: PATH,
-    nav: { section: SALES, title: 'Customers' },
+    nav: { section: CUSTOMERS, title: 'Customers' },
     source: routes.listCustomers,
     rows: 'customers',
     input: (location) => ({ query: listQueryOf(location) }),

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { Link } from '../features/pages/components/Link.js';
+import { isSinglePage } from '../features/pages/utils/navigation.js';
 import { usePagePlace } from '../hooks/usePagePlace.js';
 import {
   Breadcrumb,
@@ -20,12 +21,22 @@ export function Breadcrumbs({ children }: { children: ReactNode }) {
   }
 
   const { section, item, isUnderItem } = place;
+  const single = isSinglePage(section);
+
+  // It would only say what the title says
+  if (single && !isUnderItem) {
+    return null;
+  }
 
   return (
     <Breadcrumb className="max-sm:hidden">
       <BreadcrumbList className="flex-nowrap overflow-hidden whitespace-nowrap">
-        <BreadcrumbItem>{section.title}</BreadcrumbItem>
-        <BreadcrumbSeparator />
+        {!single && (
+          <>
+            <BreadcrumbItem>{section.title}</BreadcrumbItem>
+            <BreadcrumbSeparator />
+          </>
+        )}
 
         {isUnderItem && (
           <>

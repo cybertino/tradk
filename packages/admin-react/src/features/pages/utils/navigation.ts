@@ -36,3 +36,8 @@ export function currentPlace(
 
   return undefined;
 }
+
+/** A section that is a page of its own, e.g. Customers: it's shown as the page, without folding. */
+export function isSinglePage({ title, items }: NavSection): boolean {
+  return items.length === 1 && items[0]!.title === title;
+}

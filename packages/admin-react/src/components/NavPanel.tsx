@@ -2,7 +2,10 @@ import { useState } from 'react';
 
 import { Link } from '../features/pages/components/Link.js';
 import type { NavSection } from '../features/pages/page.types.js';
-import { currentPlace } from '../features/pages/utils/navigation.js';
+import {
+  currentPlace,
+  isSinglePage,
+} from '../features/pages/utils/navigation.js';
 import { defineSlot } from '../features/slots/utils/slots.js';
 import {
   Accordion,
@@ -52,6 +55,10 @@ export function DefaultNavPanel({ navigation }: NavPanelProps) {
 export const NavPanel = defineSlot('NavPanel', DefaultNavPanel);
 
 function NavPanelSection({ section }: { section: NavSection }) {
+  if (isSinglePage(section)) {
+    return <NavPanelPage section={section} />;
+  }
+
   const { title, icon: Icon, items } = section;
 
   return (
@@ -85,6 +92,29 @@ function NavPanelSection({ section }: { section: NavSection }) {
         </SidebarMenuSub>
       </AccordionContent>
     </AccordionItem>
+  );
+}
+
+/** A section that is one page: a link to it, in place of a section's button. */
+function NavPanelPage({ section }: { section: NavSection }) {
+  const { icon: Icon, items } = section;
+  const [item] = items as [NavSection['items'][number]];
+
+  return (
+    <SidebarMenuItem>
+      <Link
+        to={item.path}
+        current={item.active}
+        className={cn(
+          sidebarMenuButtonVariants(),
+          'hover:no-underline',
+          item.active && 'bg-sidebar-accent text-sidebar-accent-foreground',
+        )}
+      >
+        {Icon && <Icon />}
+        {item.title}
+      </Link>
+    </SidebarMenuItem>
   );
 }
 

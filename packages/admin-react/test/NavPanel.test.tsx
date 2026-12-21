@@ -18,6 +18,12 @@ const pages = {
     nav: { section: 'Sales', title: 'Orders' },
     component: () => <p>No orders</p>,
   }),
+
+  customers: definePage({
+    path: '/customers',
+    nav: { section: 'Customers', title: 'Customers' },
+    component: () => <p>No customers</p>,
+  }),
 };
 
 function open(path: string): void {
@@ -60,4 +66,13 @@ it('opens the section of the page a link goes to', async () => {
   expect(
     screen.getByRole('link', { name: 'Orders' }).getAttribute('aria-current'),
   ).toBe('page');
+});
+
+it('shows a section of one page with its name as a link to it', () => {
+  open('/customers');
+
+  const link = screen.getByRole('link', { name: 'Customers' });
+
+  expect(link.getAttribute('aria-current')).toBe('page');
+  expect(screen.queryByRole('button', { name: 'Customers' })).toBeNull();
 });
