@@ -5,6 +5,8 @@ const config: NextConfig = {
   // repository, `next build` bundles them anyway, which works too.
   serverExternalPackages: [
     '@tradk/db',
+    '@tradk/email',
+    '@tradk/email-smtp',
     '@tradk/framework',
     '@tradk/loyalty',
     '@tradk/postgres',

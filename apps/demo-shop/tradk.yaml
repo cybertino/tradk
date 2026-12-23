@@ -2,6 +2,8 @@
 # The file with the app's createTradk(): its core, and its plugins with their keys.
 # Node.js runs TypeScript itself, so it doesn't have to be built.
 app: src/server/tradk.ts
+# The file with its createMailer(), for `tradk email dev`.
+emails: src/server/mailer.ts
 
 profile: local
 

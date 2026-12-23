@@ -1,0 +1,227 @@
+import { string, Table, uuid, defineMigration, eq } from '@tradk/db';
+import {
+  createTradk,
+  defineCore,
+  enqueue,
+  type Job,
+  type Tradk,
+} from '@tradk/framework';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
+
+import { testMigrations } from '../../framework/test/fixtures/migrations.js';
+import {
+  createTestDb,
+  type TestDb,
+} from '../../postgres/test/helpers/testDb.js';
+import {
+  createMailer,
+  defineEmail,
+  logEmails,
+  type EmailMessage,
+} from '../src/index.js';
+
+class Users extends Table('users') {
+  id = uuid().primaryKey();
+  name = string().notNull();
+  email = string();
+}
+
+const createTables = defineMigration({
+  id: '20261223000000_create_tables',
+  version: null,
+
+  up: (ctx) =>
+    ctx.createTable('users', {
+      columns: [
+        { name: 'id', type: { kind: 'uuid' }, notNull: true },
+        { name: 'name', type: { kind: 'string' }, notNull: true },
+        { name: 'email', type: { kind: 'string' } },
+      ],
+      primaryKey: { name: 'users_pkey', columns: ['id'] },
+    }),
+});
+
+const club = defineCore({
+  name: 'club',
+  tables: { Users },
+  actions: {},
+  migrations: testMigrations('@test/club', [createTables]),
+});
+
+const welcome = defineEmail({
+  load: async ({ db }, { userId }: { userId: string }) =>
+    db
+      .query(Users)
+      .where((u) => eq(u.id, userId))
+      .first(),
+  to: (user) => user.email,
+  subject: (user) => `Welcome, ${user.name}`,
+  template: () => import('./fixtures/Welcome.js'),
+  job: { attempts: 2, backoff: () => 0 },
+});
+
+/** What was sent, and how often sending fails before that. */
+const sent: EmailMessage[] = [];
+const tried: string[] = [];
+let failures = 0;
+
+const mailer = createMailer({
+  from: 'Club <club@example.com>',
+  transport: {
+    name: 'test',
+
+    async send(message) {
+      tried.push(message.id);
+
+      if (failures > 0) {
+        failures--;
+
+        throw new Error('The mail server is down');
+      }
+
+      sent.push(message);
+    },
+  },
+  emails: { welcome },
+});
+
+const ADA = '00000000-0000-4000-8000-000000000001';
+const GUEST = '00000000-0000-4000-8000-000000000002';
+const UNKNOWN = '00000000-0000-4000-8000-000000000003';
+
+let testDb: TestDb;
+let tradk: Tradk<typeof club, {}>;
+
+beforeAll(async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+
+  testDb = await createTestDb([]);
+  tradk = createTradk({
+    db: testDb.driver,
+    core: club,
+    jobs: { ...mailer.jobs },
+  });
+
+  await tradk.start();
+  await testDb.db.insert(Users).values([
+    { id: ADA, name: 'Ada', email: 'ada@example.com' },
+    { id: GUEST, name: 'Guest' },
+  ]);
+});
+
+afterAll(async () => {
+  await testDb?.drop();
+});
+
+beforeEach(() => {
+  sent.length = 0;
+  tried.length = 0;
+  failures = 0;
+});
+
+/** Runs a worker until no job is left. */
+async function work(): Promise<void> {
+  const controller = new AbortController();
+  const working = tradk.work({ signal: controller.signal, pollInterval: 10 });
+
+  try {
+    await vi.waitFor(async () =>
+      expect(await testDb.sql('select id from tradk.jobs')).toEqual([]),
+    );
+  } finally {
+    controller.abort();
+
+    await working;
+  }
+}
+
+const send = (userId: string) =>
+  tradk.run(() => enqueue(mailer.jobs.welcome, { userId }));
+
+describe('an email', () => {
+  it('is loaded, rendered and sent by the worker', async () => {
+    await send(ADA);
+    await work();
+
+    expect(sent).toEqual([
+      {
+        id: expect.any(String),
+        from: 'Club <club@example.com>',
+        to: 'ada@example.com',
+        subject: 'Welcome, Ada',
+        html: expect.stringContaining('<!DOCTYPE html'),
+        text: expect.stringContaining('Hello Ada!'),
+      },
+    ]);
+    expect(sent[0]!.text).toContain('https://example.com/start');
+  });
+
+  it('has the same id when it is sent again', async () => {
+    failures = 1;
+
+    await send(ADA);
+    await work();
+
+    expect(sent).toHaveLength(1);
+    expect(tried).toEqual([sent[0]!.id, sent[0]!.id]);
+  });
+
+  it("isn't sent without an address, or data", async () => {
+    await send(GUEST);
+    await send(UNKNOWN);
+    await work();
+
+    expect(tried).toEqual([]);
+  });
+
+  it('takes the payload of its load()', () => {
+    expectTypeOf(mailer.jobs.welcome).toEqualTypeOf<Job<{ userId: string }>>();
+  });
+});
+
+describe('logEmails', () => {
+  it('logs the text', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await logEmails().send({
+      id: '1',
+      from: 'a@example.com',
+      to: 'b@example.com',
+      subject: 'Hi',
+      html: '<p>Hello</p>',
+      text: 'Hello',
+    });
+
+    expect(log).toHaveBeenCalledWith('Email to b@example.com: Hi\n\nHello\n');
+  });
+});
+
+describe('defineEmail', () => {
+  it('checks the template and the samples against the data', () => {
+    defineEmail({
+      // @ts-expect-error The template needs a name
+      load: async (_context, _payload: { id: string }) => ({ title: 'Hi' }),
+      to: () => 'ada@example.com',
+      subject: () => 'Hi',
+      template: () => import('./fixtures/Welcome.js'),
+    });
+
+    defineEmail({
+      load: async (_context, _payload: { id: string }) => ({ name: 'Ada' }),
+      to: () => 'ada@example.com',
+      subject: ({ name }) => name,
+      template: () => import('./fixtures/Welcome.js'),
+      // @ts-expect-error A sample without the name
+      samples: { empty: {} },
+    });
+  });
+});

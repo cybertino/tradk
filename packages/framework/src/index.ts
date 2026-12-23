@@ -12,6 +12,7 @@ export {
   type JobHandler,
   type JobOptions,
   type JobPayload,
+  type JobRun,
 } from './jobs/job.js';
 export type { JobQueue, QueuedJob, ReceivedJob } from './jobs/queue.js';
 export type { WorkOptions } from './jobs/worker.js';

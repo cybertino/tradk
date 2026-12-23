@@ -303,7 +303,7 @@ later, except a guest's cart that's joined with the customer's (`claimCart()`):
 
 - [x] **Events**: `orderPlaced`, `orderCompleted` and `orderCancelled`, each
       with the `orderId`, emitted once per order. The core has no jobs: it
-      doesn't send mail, the app does (the demo shop's `orderMails.ts`).
+      doesn't send mail, the app does (see [emails](emails.md)).
 - [ ] **`Payments`** (parked): a row per attempt, belonging to the quote; unique by
       provider and its id. Once captured, the order is placed in the same
       transaction, also if the quote has ended (`orderFromQuote()` is for that).

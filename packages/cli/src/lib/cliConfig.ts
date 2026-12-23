@@ -6,7 +6,8 @@ import { parse } from 'yaml';
  * `tradk.yaml`: settings for CLI commands that work against an
  * environment (local, test, dev, ...). Profiles hold sections (`db`, ...);
  * each command reads the sections it needs. `app` is the
- * built file that exports the app's `createTradk()` as `tradk`.
+ * built file that exports the app's `createTradk()` as `tradk`, and `emails` the
+ * source file that exports its `createMailer()` as `mailer`.
  *
  *   app: dist/tradk.js
  *   profile: local
@@ -58,9 +59,30 @@ export interface LoadCliConfigOptions {
 
 interface ConfigFile {
   app?: string;
+  emails?: string;
   profile?: string;
   defaults?: Record<string, Section>;
   profiles?: Record<string, Record<string, Section>>;
+}
+
+/** The app's files, relative to the project. */
+export interface AppFiles {
+  /** Exports `tradk`. */
+  app?: string;
+  /** Exports `mailer`. */
+  emails?: string;
+}
+
+/**
+ * The files `tradk.yaml` names, for commands that run the app's own code, with
+ * its own settings: the project's `.env` is loaded, and no profile is used.
+ */
+export function loadAppFiles(cwd: string): AppFiles {
+  const { app, emails } = readConfigFile(cwd);
+
+  loadEnvFile(cwd);
+
+  return { app, emails };
 }
 
 /** Reads `tradk.yaml`, picks the profile, applies `--set` and fills in `${VAR}`s. */
@@ -120,7 +142,7 @@ function readConfigFile(cwd: string): ConfigFile {
 
   if (parsed !== null && !isObject(parsed)) {
     throw new Error(
-      `${CONFIG_FILE} must be a mapping (app, profile, defaults, profiles).`,
+      `${CONFIG_FILE} must be a mapping (app, emails, profile, defaults, profiles).`,
     );
   }
 

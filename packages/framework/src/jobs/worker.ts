@@ -1,6 +1,6 @@
 import type { DbContext } from '@tradk/db';
 
-import type { Job } from './job.js';
+import type { Job, JobRun } from './job.js';
 import type { Outbox } from './outbox.js';
 import type { JobQueue, ReceivedJob } from './queue.js';
 import { TableQueue } from './tableQueue.js';
@@ -25,7 +25,7 @@ export interface Worker {
   outbox: Outbox;
   jobs: ReadonlyMap<string, Job>;
   /** Runs the job's handler in a context, as `tradk.run` does. */
-  runJob(job: Job, payload: unknown): Promise<void>;
+  runJob(job: Job, payload: unknown, run: JobRun): Promise<void>;
 }
 
 /** Takes jobs from the queue and runs them, until the signal aborts. */
@@ -87,7 +87,9 @@ async function runReceived(
   }
 
   try {
-    await worker.runJob(job, received.payload);
+    const { id, attempt } = received;
+
+    await worker.runJob(job, received.payload, { id, attempt });
   } catch (error) {
     await failed(job, received, error);
 

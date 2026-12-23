@@ -39,7 +39,8 @@ it's written right away.
 
 The handler gets a context like an action's, outside a transaction (the
 actions it calls open their own). It can run more than once (see Retries), so
-it has to be idempotent.
+it has to be idempotent. Its third argument has the job's `id`, which is the
+same on each attempt, for a service that ignores repeated requests.
 
 ## Queues
 

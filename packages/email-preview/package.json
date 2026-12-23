@@ -1,0 +1,32 @@
+{
+  "name": "@tradk/email-preview",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server/index.js",
+  "types": "./dist/server/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "vite": "^8.4.2"
+  },
+  "devDependencies": {
+    "@tradk/email": "workspace:*",
+    "@tradk/framework": "workspace:*",
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@tradk/email": "workspace:*"
+  }
+}

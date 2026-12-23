@@ -1,0 +1,261 @@
+:root {
+  color-scheme: light dark;
+  --line: light-dark(#ddd, #3a3a42);
+  --panel: light-dark(#fafafa, #1c1c21);
+  --page: light-dark(#ececef, #111114);
+  --muted: light-dark(#666, #a0a0aa);
+  --accent: light-dark(#6d3fd1, #a987f5);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: flex;
+  height: 100vh;
+  margin: 0;
+}
+
+aside {
+  flex: 0 0 320px;
+  overflow: auto;
+  padding: 16px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--page);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+aside > section,
+aside > form {
+  margin-top: 24px;
+}
+
+aside header,
+.row,
+.toolbar,
+.toolbar form,
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+aside header {
+  justify-content: space-between;
+}
+
+.row {
+  margin: 8px 0;
+}
+
+input:not([type='checkbox']),
+textarea,
+select,
+button {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: light-dark(#fff, #26262d);
+  color: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+button.open {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+aside textarea,
+aside select,
+.field input:not([type='checkbox']),
+.field textarea {
+  width: 100%;
+}
+
+textarea,
+pre,
+code {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+textarea:invalid {
+  border-color: #d33;
+}
+
+.toggle {
+  display: flex;
+}
+
+.toggle button {
+  border-radius: 0;
+}
+
+.toggle button + button {
+  margin-left: -1px;
+}
+
+.toggle button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.toggle button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.toggle .open {
+  position: relative;
+}
+
+nav {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+nav button {
+  text-align: left;
+}
+
+.field {
+  display: block;
+  margin: 8px 0;
+}
+
+.field span {
+  color: var(--muted);
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+details {
+  margin: 8px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.item-actions button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+aside form p {
+  margin: 6px 0;
+  color: var(--muted);
+}
+
+.problem,
+aside form .problem {
+  color: light-dark(#b3261e, #ff8a80);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0 16px 12px;
+}
+
+dt,
+#notice {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+#notice {
+  margin: 0;
+  padding: 0 16px 12px;
+}
+
+#notice:empty {
+  display: none;
+}
+
+.toolbar {
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+
+.toolbar form {
+  margin-left: auto;
+}
+
+#addresses {
+  width: 260px;
+}
+
+pre {
+  flex: 0 1 auto;
+  margin: 0 16px 16px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
+
+iframe.phone {
+  align-self: center;
+  width: 375px;
+}
+
+iframe.dark {
+  background: #121212;
+}
+
+iframe.recoloured {
+  background: #000;
+}

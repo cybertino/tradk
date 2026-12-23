@@ -1,10 +1,22 @@
 import type { ActionContext } from '../context.js';
 import { currentExecution } from '../context.js';
 
+/** The job in the queue that a handler runs for. */
+export interface JobRun {
+  /**
+   * The same on each attempt, e.g. for a service that ignores a request it
+   * already had.
+   */
+  id: string;
+  /** 1 the first time. */
+  attempt: number;
+}
+
 /** Runs a job in the worker, outside a transaction. It can run more than once. */
 export type JobHandler<TPayload = any> = (
   context: ActionContext,
   payload: TPayload,
+  run: JobRun,
 ) => Promise<void> | void;
 
 export interface JobOptions {

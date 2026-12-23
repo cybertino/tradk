@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import { previewEmails } from './commands/email/dev.js';
 import { generateMigration } from './commands/migration/generate.js';
 import { diffMigrations } from './commands/migration/diff.js';
 import { unreleasedMigrations } from './commands/migration/unreleased.js';
@@ -76,6 +77,22 @@ const commands: Record<string, Command> = {
     run: (options, args) =>
       removePlugin(args[0], { ...app(options), yes: options.yes === true }),
   },
+  'email dev': {
+    description: "Shows the app's emails, with data that can be changed.",
+    usage:
+      'tradk email dev [--port <port>] [--cwd <path>]\n\n' +
+      '  Shows them again when their files change. `emails` in tradk.yaml is the source\n' +
+      '  file that exports `const mailer = createMailer(...)`. Tests are sent with its\n' +
+      "  transport, and real data comes from the app's own database (`app`), not from a\n" +
+      '  profile. Needs @tradk/email-preview in the project.\n\n' +
+      '  --port      Port of the page (default: 3200)\n' +
+      '  --cwd       Project directory (default: the current directory)',
+    run: (options) =>
+      previewEmails({
+        cwd: cwd(options),
+        port: options.port as string | undefined,
+      }),
+  },
   'migration generate': {
     description:
       'Generates a new (unreleased) migration for the core or plugin.',
@@ -150,6 +167,7 @@ async function main(argv: string[]): Promise<number> {
       cwd: { type: 'string' },
       profile: { type: 'string', short: 'p' },
       set: { type: 'string', multiple: true },
+      port: { type: 'string' },
       yes: { type: 'boolean', short: 'y' },
       help: { type: 'boolean', short: 'h' },
     },

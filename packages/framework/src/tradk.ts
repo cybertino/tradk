@@ -150,8 +150,8 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
         queue: this.options.queue,
         outbox: this.outbox,
         jobs: this.jobs,
-        runJob: (job, payload) =>
-          this.run(async () => job.handler(currentContext(), payload)),
+        runJob: (job, payload, run) =>
+          this.run(async () => job.handler(currentContext(), payload, run)),
       },
       options,
     );

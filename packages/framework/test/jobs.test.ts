@@ -22,6 +22,7 @@ import {
   definePlugin,
   enqueue,
   type JobQueue,
+  type JobRun,
   type QueuedJob,
   type ReceivedJob,
   type Tradk,
@@ -34,10 +35,12 @@ class Mails extends Table('mails') {
 }
 
 /** What the handlers do, set by the tests. */
-const behaviour = { failures: 0 };
+const behaviour = { failures: 0, runs: [] as JobRun[] };
 
 const sendMail = defineJob(
-  async ({ db }, { text }: { text: string }) => {
+  async ({ db }, { text }: { text: string }, run) => {
+    behaviour.runs.push(run);
+
     if (behaviour.failures > 0) {
       behaviour.failures--;
 
@@ -144,6 +147,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   behaviour.failures = 0;
+  behaviour.runs = [];
   errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 
   await testDb.sql('delete from shop.mails; delete from tradk.jobs');
@@ -261,6 +265,11 @@ describe('the worker, with the table', () => {
 
     expect(await mails()).toEqual(['order of Ada']);
     expect(errors).not.toHaveBeenCalled();
+
+    const [first, second] = behaviour.runs;
+
+    expect(first).toEqual({ id: expect.any(String), attempt: 1 });
+    expect(second).toEqual({ id: first!.id, attempt: 2 });
   });
 
   it('fails a job after its last attempt, and keeps it', async () => {

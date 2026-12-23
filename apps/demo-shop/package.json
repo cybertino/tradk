@@ -9,7 +9,8 @@
     "start": "next start --port 3100",
     "typecheck": "next typegen && tsc --noEmit",
     "db": "node --env-file-if-exists=.env scripts/prepareDb.ts",
-    "worker": "node --env-file-if-exists=.env scripts/worker.ts",
+    "worker": "tsx --env-file-if-exists=.env scripts/worker.ts",
+    "emails": "tradk email dev",
     "migrate": "tradk migration apply"
   },
   "dependencies": {
@@ -17,6 +18,8 @@
     "@tradk/admin-react": "workspace:*",
     "@tradk/api": "workspace:*",
     "@tradk/db": "workspace:*",
+    "@tradk/email": "workspace:*",
+    "@tradk/email-smtp": "workspace:*",
     "@tradk/framework": "workspace:*",
     "@tradk/loyalty": "workspace:*",
     "@tradk/next": "workspace:*",
@@ -26,13 +29,16 @@
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-email": "^6.11.21",
     "react-markdown": "^10.1.0",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/react": "^16.3.3",
     "@tradk/cli": "workspace:*",
+    "@tradk/email-preview": "workspace:*",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "jsdom": "^31.3.0",

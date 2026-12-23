@@ -1,8 +1,6 @@
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import type { CreateDriver, DbConnectionOptions, DbDriver } from '@tradk/db';
 import { CONFIG_FILE, configSection, type CliConfig } from './cliConfig.js';
+import { importInstalled } from './importInstalled.js';
 
 /**
  * The project's database driver, from the profile's `db` section:
@@ -31,20 +29,10 @@ async function loadCreateDriver(
   projectDir: string,
   packageName: string,
 ): Promise<CreateDriver> {
-  const require = createRequire(join(projectDir, 'package.json'));
-  let path: string;
-
-  try {
-    path = require.resolve(packageName);
-  } catch {
-    throw new Error(
-      `${packageName} isn't installed in ${projectDir}. Add it as a dependency.`,
-    );
-  }
-
-  const loaded = (await import(pathToFileURL(path).href)) as {
-    createDriver?: CreateDriver;
-  };
+  const loaded = await importInstalled<{ createDriver?: CreateDriver }>(
+    projectDir,
+    packageName,
+  );
 
   if (typeof loaded.createDriver !== 'function') {
     throw new Error(`${packageName} doesn't export createDriver(options).`);
