@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -70,6 +71,16 @@ const pages = {
   }),
 };
 
+/** The email is about an order, which its path doesn't say. */
+const pagesWithEmail = {
+  ...pages,
+  email: definePage({
+    path: '/emails/:id',
+    parent: ({ query }) => query.from,
+    component: () => <PageTitle>Thank you</PageTitle>,
+  }),
+};
+
 /** The layout has no button for the menu, so the app brings one. */
 const components = defineComponents(baseSlots, {
   HeaderActions: () => <SidebarTrigger />,
@@ -80,7 +91,7 @@ function open(path: string): void {
   render(
     <Admin
       title="Ann's shop"
-      pages={pages}
+      pages={pagesWithEmail}
       components={components}
       apiUrl="/api"
     />,
@@ -129,6 +140,30 @@ it('has a link back to the list from a page under it, as the list was', () => {
 
   expect(screen.getByRole('heading', { name: 'All orders' })).toBeTruthy();
   expect(window.location.search).toBe('?search=ann');
+});
+
+it('has a page that says so under its parent, in the menu too', () => {
+  open('/emails/1?from=/orders/1');
+
+  // Its title isn't known yet
+  expect(steps()).toEqual(['Sales', 'Orders', 'Thank you']);
+  expect(
+    within(screen.getByRole('navigation', { name: 'Menu' }))
+      .getByRole('link', { name: 'Orders' })
+      .getAttribute('aria-current'),
+  ).toBe('page');
+
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+
+  expect(steps()).toEqual(['Sales', 'Orders', 'Order #1']);
+
+  act(() => {
+    window.history.pushState(null, '', '/emails/1?from=/orders/1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  expect(steps()).toEqual(['Sales', 'Orders', 'Order #1', 'Thank you']);
+  expect(screen.getByRole('link', { name: 'Back to Order #1' })).toBeTruthy();
 });
 
 it('folds the menu away, and back', () => {

@@ -1,9 +1,10 @@
-import type { MoreRows } from '@tradk/admin-react';
-import { ItemGroup } from '@tradk/admin-react/primitives';
 import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-interface ListResultsProps {
+import type { MoreRows } from '../features/pages/page.types.js';
+import { ItemGroup } from '../primitives/Item.js';
+
+export interface ListResultsProps {
   hasMore: boolean;
   more: MoreRows;
   /** Instead of the rows, if there are none. */

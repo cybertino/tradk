@@ -1,4 +1,4 @@
-import { formatMoney } from '@tradk/admin-react';
+import { formatMoney, RowLink } from '@tradk/admin-react';
 import {
   Badge,
   cn,
@@ -9,7 +9,6 @@ import {
 } from '@tradk/admin-react/primitives';
 import { ImageIcon } from 'lucide-react';
 
-import { RowLink } from '../../../components/RowLink.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import type { ListedProductOf } from '../product.types.js';
 

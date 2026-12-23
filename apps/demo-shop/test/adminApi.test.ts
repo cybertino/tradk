@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import * as adminRouteFile from '../src/app/api/admin/[...path]/route';
 import { adminRoutes } from '../src/contract/admin';
+import { sentEmails } from '../src/server/mailer';
 import { tradk } from '../src/server/tradk';
 import { dropTestDbs, routeFilesFetch } from './helpers/testTradk';
 
@@ -199,5 +200,52 @@ describe('orders', () => {
     expect((await client.cancelOrder({ params: { id } }))[1]?.code).toBe(
       'ORDER_COMPLETED',
     );
+  });
+});
+
+describe('sent emails', () => {
+  beforeAll(async () => {
+    await tradk.run(() =>
+      sentEmails.save({
+        id: 'sent',
+        name: 'orderConfirmation',
+        payload: { orderId: '1' },
+        reference: 'order:1',
+        keepContent: undefined,
+        message: {
+          id: 'sent',
+          from: 'orders@example.com',
+          to: 'ada@example.com',
+          subject: 'Your order #1',
+          html: '<p>Thanks</p>',
+          text: 'Thanks',
+        },
+      }),
+    );
+  });
+
+  it('are listed, and given with what they said', async () => {
+    const [list] = await client.listSentEmails({
+      query: { reference: 'order:1' },
+    });
+    const [email] = await client.getSentEmail({ params: { id: 'sent' } });
+
+    expect(list!.emails).toMatchObject([{ subject: 'Your order #1' }]);
+    expect(email!.content).toEqual({ html: '<p>Thanks</p>' });
+  });
+
+  it('are sent again, unless what they said is gone', async () => {
+    const body = { to: 'ada@example.com' };
+    const [, error] = await client.resendEmail({
+      params: { id: 'sent' },
+      body,
+    });
+    const [, unknown] = await client.resendEmail({
+      params: { id: 'unknown' },
+      body,
+    });
+
+    expect(error).toBeUndefined();
+    expect(unknown?.code).toBe('EMAIL_NOT_KEPT');
   });
 });

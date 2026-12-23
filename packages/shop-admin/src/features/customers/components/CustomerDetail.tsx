@@ -22,12 +22,14 @@ export interface CustomerDetailProps {
   FormSection: ComponentType<
     CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>
   >;
+  Section: ComponentType<{ customer: BaseCustomer }>;
 }
 
 export function CustomerDetail({
   customer,
   routes,
   FormSection,
+  Section,
 }: CustomerDetailProps) {
   const { run, running } = useAction(routes.updateCustomer);
   const { changes, change, changed, errors, fail, reset } =
@@ -86,6 +88,8 @@ export function CustomerDetail({
             onChange={change}
           />
         </PageForm>
+
+        <Section customer={customer} />
       </PageFrame>
 
       <SidePanelGroup title="Customer">

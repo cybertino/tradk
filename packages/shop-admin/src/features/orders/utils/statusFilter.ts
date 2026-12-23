@@ -1,6 +1,5 @@
-import type { PageLocation } from '@tradk/admin-react';
+import type { ListFilter, PageLocation } from '@tradk/admin-react';
 
-import type { ListFilter } from '../../../components/ListPage.js';
 import type { BaseOrder } from '../order.types.js';
 import { isStatus, STATUS_LABELS } from './orderTexts.js';
 

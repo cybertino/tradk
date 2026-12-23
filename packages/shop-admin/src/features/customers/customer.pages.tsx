@@ -2,16 +2,19 @@ import {
   definePage,
   defineSectionSlot,
   defineSlot,
+  ListPage,
+  listQueryOf,
   type SectionSlot,
   type Slot,
 } from '@tradk/admin-react';
 
-import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 import { CUSTOMERS } from '../../utils/navigation.js';
-import { pluginFormSectionProps } from '../../utils/plugins.js';
-import { listQueryOf } from '../../utils/routes.js';
+import {
+  pluginFormSectionProps,
+  pluginSectionProps,
+} from '../../utils/plugins.js';
 import { DefaultCustomerCard } from './components/CustomerCard.js';
 import { CustomerDetail } from './components/CustomerDetail.js';
 import type {
@@ -36,6 +39,11 @@ export function customerPages<R extends AnyAdminRoutes>(
     CustomerFormSectionProps<BaseCustomer, BaseCustomerChanges>
   >('CustomerFormSection', ({ customer, ...form }, key) =>
     pluginFormSectionProps(customer, form, key),
+  );
+
+  const CustomerSection = defineSectionSlot<{ customer: BaseCustomer }>(
+    'CustomerSection',
+    ({ customer }, key) => pluginSectionProps(customer, key),
   );
 
   const customerList = definePage({
@@ -69,6 +77,7 @@ export function customerPages<R extends AnyAdminRoutes>(
         customer={customer}
         routes={routes}
         FormSection={CustomerFormSection}
+        Section={CustomerSection}
       />
     ),
   });
@@ -78,6 +87,7 @@ export function customerPages<R extends AnyAdminRoutes>(
     slots: {
       CustomerCard: CustomerCard as Slot,
       CustomerFormSection: CustomerFormSection as SectionSlot,
+      CustomerSection: CustomerSection as SectionSlot,
     },
   };
 }

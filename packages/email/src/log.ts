@@ -17,8 +17,21 @@ export interface SentEmail {
   keepContent: KeepContent | undefined;
 }
 
-/** Remembers the emails that were sent, e.g. `@tradk/email-log`. Both run in a context. */
+/** An email that the log has, with what it said. */
+export interface LoggedEmail {
+  name: string;
+  payload: unknown;
+  reference: string | undefined;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+/** Remembers the emails that were sent, e.g. `@tradk/email-log`. Runs in a context. */
 export interface EmailLog {
   wasSent(id: string): Promise<boolean>;
   save(email: SentEmail): Promise<void>;
+  /** For sending it again. `undefined` if it doesn't have the email, or not what it said. */
+  load(id: string): Promise<LoggedEmail | undefined>;
 }

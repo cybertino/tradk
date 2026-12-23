@@ -64,6 +64,22 @@ it("saves what a plugin's own component changes, with the shop's fields", async 
   });
 });
 
+it('has a place below the form of a customer', async () => {
+  window.history.replaceState(null, '', `/admin/customers/${id}`);
+  render(
+    <Admin
+      pages={shop.pages}
+      components={defineComponents(slots, {
+        CustomerSection: ({ customer }) => <p>About {customer.id}</p>,
+      })}
+      apiUrl={admin.apiUrl}
+      basePath="/admin"
+    />,
+  );
+
+  expect((await screen.findByText(`About ${id}`)).closest('form')).toBeNull();
+});
+
 it("only takes plugins that the contract has for the form's table", () => {
   defineComponents(slots, {
     // @ts-expect-error The contract has no such plugin

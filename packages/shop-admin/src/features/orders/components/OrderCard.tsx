@@ -1,3 +1,4 @@
+import { RowLink } from '@tradk/admin-react';
 import {
   Item,
   ItemActions,
@@ -6,7 +7,6 @@ import {
   ItemTitle,
 } from '@tradk/admin-react/primitives';
 
-import { RowLink } from '../../../components/RowLink.js';
 import type { BaseListedOrder } from '../order.types.js';
 import { customerOf, placedAt, totalOf } from '../utils/orderTexts.js';
 import { StatusBadge } from './StatusBadge.js';

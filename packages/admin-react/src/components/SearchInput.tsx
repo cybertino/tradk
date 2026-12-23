@@ -1,10 +1,11 @@
-import { TextInput } from '@tradk/admin-react';
 import { useEffect, useState } from 'react';
+
+import { TextInput } from './TextInput.js';
 
 /** How long to wait for the next letter before searching. */
 const SEARCH_DELAY = 250;
 
-interface SearchInputProps {
+export interface SearchInputProps {
   /** What the list is searched by now. */
   value: string;
   placeholder?: string;

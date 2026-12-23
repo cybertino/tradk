@@ -1,6 +1,6 @@
-import { Link } from '@tradk/admin-react';
+import { Link } from '../features/pages/components/Link.js';
 
-interface RowLinkProps {
+export interface RowLinkProps {
   to: string;
   /** Whether what it opens is shown. */
   current?: boolean;

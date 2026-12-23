@@ -130,6 +130,51 @@ describe('save()', () => {
   });
 });
 
+describe('search', () => {
+  const found = async (search: string) =>
+    (await list({ search })).emails.map(({ id }) => id);
+
+  it('finds emails by a part of the address or the subject', async () => {
+    await save(email('1'));
+
+    expect(await found('ADA@')).toEqual(['1']);
+    expect(await found('elcom')).toEqual(['1']);
+    expect(await found('bob')).toEqual([]);
+  });
+
+  it('takes % and _ as they are', async () => {
+    await save(email('1'));
+
+    expect(await found('%')).toEqual([]);
+    expect(await found('a_a')).toEqual([]);
+  });
+});
+
+describe('load()', () => {
+  const load = (id: string) => tradk.run(() => log.load(id));
+
+  it('gives what it takes to send an email again', async () => {
+    await save(email('1'));
+
+    expect(await load('1')).toEqual({
+      name: 'welcome',
+      payload: { userId: 7 },
+      reference: 'user:7',
+      to: 'ada@example.com',
+      subject: 'Welcome',
+      html: '<p>Hello</p>',
+      text: 'Hello',
+    });
+  });
+
+  it("gives nothing if the content isn't there", async () => {
+    await save(email('1', { keepContent: false }));
+
+    expect(await load('1')).toBeUndefined();
+    expect(await load('unknown')).toBeUndefined();
+  });
+});
+
 describe('expiry', () => {
   /** Saving another email removes what expired. */
   const saveNext = (options?: EmailLogOptions) => save(email('next'), options);
@@ -153,7 +198,7 @@ describe('expiry', () => {
     await pass(335);
     await saveNext();
 
-    expect(await get('1')).toBeUndefined();
+    await expect(get('1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it.each<[string, KeepContent | undefined, KeepContent, boolean]>([
@@ -179,7 +224,7 @@ describe('expiry', () => {
     await testDb.sql("delete from mails.emails where id = 'next'");
     await saveNext({ keepEntries: { days: 7 } });
 
-    expect(await get('1')).toBeUndefined();
+    await expect(get('1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(
       await testDb.sql(
         "select * from mails.email_contents where email_id = '1'",

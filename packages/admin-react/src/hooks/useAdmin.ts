@@ -23,6 +23,10 @@ export interface AdminContext {
   uploadFile?: UploadFile;
   components: AdminComponents;
   location: Location;
+  /** The path of the page that the current one is under, if the page says so. */
+  parent?: string;
+  /** The titles of the pages that were visited, by their paths. */
+  titles: Map<string, string>;
   navigation: NavSection[];
   /** The URL of a page's path, which the browser shows. */
   href(path: string): string;

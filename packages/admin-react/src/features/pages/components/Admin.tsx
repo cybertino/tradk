@@ -1,4 +1,4 @@
-import { comparePatterns, matchPath, type Route } from '@tradk/api';
+import type { Route } from '@tradk/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useMemo, useState } from 'react';
 
@@ -15,8 +15,10 @@ import { useSource } from '../../../hooks/useSource.js';
 import { useSourcePages } from '../../../hooks/useSourcePages.js';
 import type { AdminComponents } from '../../slots/slot.types.js';
 import { useRouter } from '../hooks/useRouter.js';
+import { usePageTitles } from '../hooks/usePageTitles.js';
 import { useLastVisits } from '../hooks/useLastVisits.js';
 import type { MoreRows, Page, PageLocation, Pages } from '../page.types.js';
+import { findPage, type FoundPage } from '../utils/findPage.js';
 import { navigationOf } from '../utils/navigation.js';
 import { LeaveDialog } from './LeaveDialog.js';
 
@@ -51,7 +53,14 @@ export function Admin({
   const { location, href, navigate, leaving } = useRouter(basePath);
   const { keepUnsaved } = leaving;
   const lastVisitOf = useLastVisits(location);
+  const titles = usePageTitles();
   const layout = useLayoutState();
+
+  const found = useMemo(
+    () => location && findPage(pages, location),
+    [pages, location],
+  );
+  const parent = found?.page.parent?.(found.location);
 
   const context = useMemo(
     () =>
@@ -60,7 +69,9 @@ export function Admin({
         uploadFile,
         components,
         location,
-        navigation: navigationOf(pages, location.path),
+        parent,
+        titles,
+        navigation: navigationOf(pages, parent ?? location.path),
         href,
         navigate,
         lastVisitOf,
@@ -71,6 +82,8 @@ export function Admin({
       uploadFile,
       components,
       location,
+      parent,
+      titles,
       pages,
       href,
       navigate,
@@ -88,7 +101,7 @@ export function Admin({
       <AdminContext value={context}>
         <LayoutContext value={layout}>
           <Layout title={title} navigation={context.navigation}>
-            <CurrentPage pages={pages} />
+            <CurrentPage found={found} />
           </Layout>
           <LeaveDialog
             open={leaving.asking}
@@ -102,36 +115,14 @@ export function Admin({
   );
 }
 
-function CurrentPage({ pages }: { pages: Pages }) {
-  const { location } = useAdmin();
-  const places = useMemo(() => placesOf(pages), [pages]);
-
-  for (const { name, page, path } of places) {
-    const params = matchPath(path, location.path);
-
-    if (params) {
-      return (
-        <PageContent
-          key={name + JSON.stringify(matchPath(page.path, location.path))}
-          page={page}
-          location={{ params, query: location.query }}
-        />
-      );
-    }
+function CurrentPage({ found }: { found: FoundPage | undefined }) {
+  if (!found) {
+    return <ErrorMessage message="Page not found" />;
   }
 
-  return <ErrorMessage message="Page not found" />;
-}
+  const { key, page, location } = found;
 
-/** Each path a page is for, the closest match first. */
-function placesOf(pages: Pages) {
-  return Object.entries(pages)
-    .flatMap(([name, page]) =>
-      [page.path, page.itemPath]
-        .filter((path) => path !== undefined)
-        .map((path) => ({ name, page, path })),
-    )
-    .sort((a, b) => comparePatterns(a.path, b.path));
+  return <PageContent key={key} page={page} location={location} />;
 }
 
 interface PageContentProps {

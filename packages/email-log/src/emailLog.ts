@@ -4,6 +4,7 @@ import { definePlugin } from '@tradk/framework';
 import { getSentEmail } from './actions/getSentEmail.js';
 import { listSentEmails } from './actions/listSentEmails.js';
 import { isSaved } from './internal/isSaved.js';
+import { loadEmail } from './internal/loadEmail.js';
 import { removeExpired, type KeepEntries } from './internal/removeExpired.js';
 import { saveEmail } from './internal/saveEmail.js';
 import migrations from './migrations/index.js';
@@ -46,6 +47,7 @@ export function emailLog({
 }: EmailLogOptions = {}): typeof plugin & EmailLog {
   const log: EmailLog = {
     wasSent: (id) => isSaved(id),
+    load: (id) => loadEmail(id),
 
     async save(email) {
       await saveEmail({

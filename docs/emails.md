@@ -96,6 +96,37 @@ and how long to keep its content with `keepContent`. It has to be `false` for an
 - "Sent" means the mail server took it, not that it arrived. Emails that couldn't be
   sent are failed jobs in `tradk.jobs`. Tests sent from the preview aren't in the log.
 
+### In the admin
+
+`<SentEmails>` lists the emails about something (`reference`) or to an address
+(`recipient`). Each opens on a page of its own, which shows what it said and can send
+it again. `emailLogPages()` has that page, and one in the menu with all emails, which
+finds them by address or subject. The app's server decides who may see them:
+
+```tsx
+// The contract, and the admin's CSS: @import '@tradk/email-log/styles.css';
+export const adminRoutes = { ...shopAdminRoutes(), ...emailLogRoutes };
+
+// The server
+listSentEmails: ({ query }) => tradk.plugins.emailLog.actions.listSentEmails(query),
+getSentEmail: ({ params }) => tradk.plugins.emailLog.actions.getSentEmail(params.id),
+resendEmail: ({ params, body }) => mailer.resend({ emailId: params.id, to: body.to }),
+
+// The admin: the pages, then the components
+<Admin pages={{ ...shop.pages, ...emailLogPages(adminRoutes) }} ... />
+
+OrderSection: ({ order }) => (
+  <SentEmails routes={adminRoutes} reference={`order:${order.id}`} />
+),
+CustomerSection: ({ customer }) => (
+  <SentEmails routes={adminRoutes} recipient={customer.email} />
+),
+```
+
+`mailer.resend()` queues what the log has, so the email is as it was, even if the
+order or the template has changed since. It's a new email with an entry of its own.
+Without its content it can't be sent again (`EMAIL_NOT_KEPT`).
+
 An email like the demo shop's takes about 0.5 KB for a year and 2.7 KB more for 30
 days on Postgres, so 10,000 of them a month settle at about 90 MB.
 

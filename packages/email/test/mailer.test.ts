@@ -93,6 +93,19 @@ const log: EmailLog = {
     checkLog();
     saved.push(email);
   },
+
+  async load(id) {
+    const email = saved.find((item) => item.id === id);
+
+    if (!email || email.keepContent === false) {
+      return undefined;
+    }
+
+    const { name, payload, reference, message } = email;
+    const { to, subject, html, text } = message;
+
+    return { name, payload, reference, to, subject, html, text };
+  },
 };
 
 function checkLog(): void {
@@ -258,6 +271,71 @@ describe('an email', () => {
 
   it('takes the payload of its load()', () => {
     expectTypeOf(mailer.jobs.welcome).toEqualTypeOf<Job<{ userId: string }>>();
+  });
+});
+
+describe('resend()', () => {
+  const old: SentEmail = {
+    id: 'old',
+    name: 'welcome',
+    payload: { userId: ADA },
+    reference: `user:${ADA}`,
+    keepContent: undefined,
+    message: {
+      id: 'old',
+      from: 'old@example.com',
+      to: 'typo@example.com',
+      subject: 'As it was',
+      html: '<p>Old</p>',
+      text: 'Old',
+    },
+  };
+
+  const resend = (emailId: string, to?: string) =>
+    tradk.run(() => mailer.resend({ emailId, to }));
+
+  it('sends what the log has, and saves that too', async () => {
+    saved.push(old);
+
+    await resend('old', 'ada@example.com');
+    await work();
+
+    expect(sent).toEqual([
+      {
+        id: expect.not.stringMatching('old'),
+        from: 'Club <club@example.com>',
+        to: 'ada@example.com',
+        subject: 'As it was',
+        html: '<p>Old</p>',
+        text: 'Old',
+      },
+    ]);
+    expect(saved[1]).toMatchObject({
+      id: sent[0]!.id,
+      name: 'welcome',
+      payload: { userId: ADA },
+      reference: `user:${ADA}`,
+    });
+  });
+
+  it('goes to the same address by default', async () => {
+    saved.push(old);
+
+    await resend('old');
+    await work();
+
+    expect(sent).toMatchObject([{ to: 'typo@example.com' }]);
+  });
+
+  it("refuses if the log doesn't have what it said", async () => {
+    saved.push({ ...old, keepContent: false });
+
+    await expect(resend('old')).rejects.toMatchObject({
+      code: 'EMAIL_NOT_KEPT',
+    });
+    await expect(resend('unknown')).rejects.toMatchObject({
+      code: 'EMAIL_NOT_KEPT',
+    });
   });
 });
 

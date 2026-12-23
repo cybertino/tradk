@@ -1,12 +1,15 @@
 import {
+  ActionError,
   defineAction,
   defineJob,
+  enqueue,
   type Job,
   type JobRun,
 } from '@tradk/framework';
 
+import { deliver, deliverAgain } from './deliver.js';
 import type { Email, EmailPayload } from './email.js';
-import type { EmailLog, SentEmail } from './log.js';
+import type { EmailLog } from './log.js';
 import { renderEmail, type RenderedEmail } from './render.js';
 import type { EmailMessage, EmailTransport } from './transport.js';
 
@@ -26,15 +29,27 @@ export type EmailJobs<E extends Emails> = {
   [K in keyof E]: Job<EmailPayload<E[K]>>;
 };
 
+export interface ResendEmailInput {
+  /** Of the email in the log. */
+  emailId: string;
+  /** Its own address by default. */
+  to?: string;
+}
+
 export interface Mailer<E extends Emails = Emails> {
   readonly emails: E;
   readonly transport: EmailTransport;
   /** For the app's `createTradk({ jobs })`. */
-  readonly jobs: EmailJobs<E>;
+  readonly jobs: EmailJobs<E> & { resendEmail: Job<ResendEmailInput> };
   /** What the email's template shows for a payload. Call it in a context. */
   load(name: keyof E, payload: unknown): Promise<object | undefined>;
   render(name: keyof E, data: object): Promise<RenderedEmail>;
   send(message: Omit<EmailMessage, 'from'>): Promise<void>;
+  /**
+   * Queues an email that the log has, to be sent again as it was. Call it in a
+   * context. Fails with `EMAIL_NOT_KEPT` if the log doesn't have what it said.
+   */
+  resend(input: ResendEmailInput): Promise<void>;
 }
 
 /** As an action, for the context, which `load` takes as actions do. */
@@ -62,19 +77,45 @@ const loadEmail = defineAction(
 export function createMailer<E extends Emails>(
   options: MailerOptions<E>,
 ): Mailer<E> {
-  const { from, transport, emails } = options;
+  const { from, transport, emails, log } = options;
+
+  checkNames(emails);
+
   const mailer: Mailer<E> = {
     emails,
     transport,
-    jobs: emailJobs(emails, (name, payload, run) =>
-      deliver(options, mailer, name, payload, run),
-    ),
+    jobs: {
+      ...emailJobs(emails, (name, payload, run) =>
+        deliver(options, mailer, name, payload, run),
+      ),
+      resendEmail: defineJob((_context, input: ResendEmailInput, run) =>
+        deliverAgain(options, input, run),
+      ),
+    },
     load: (name, payload) => loadEmail({ email: emails[name]!, payload }),
     render: (name, data) => renderEmail(emails[name]!, data),
     send: (message) => transport.send({ ...message, from }),
+
+    async resend(input) {
+      if (!(await log?.load(input.emailId))) {
+        throw new ActionError(
+          'EMAIL_NOT_KEPT',
+          `The log doesn't have what the email "${input.emailId}" said.`,
+        );
+      }
+
+      await enqueue(mailer.jobs.resendEmail, input);
+    },
   };
 
   return mailer;
+}
+
+/** The jobs are named as the emails, next to the mailer's own. */
+function checkNames(emails: Emails): void {
+  if (Object.hasOwn(emails, 'resendEmail')) {
+    throw new Error('An email can\'t be named "resendEmail".');
+  }
 }
 
 function emailJobs<E extends Emails>(
@@ -90,69 +131,4 @@ function emailJobs<E extends Emails>(
   ]);
 
   return Object.fromEntries(jobs) as EmailJobs<E>;
-}
-
-async function deliver(
-  { from, transport, emails, log }: MailerOptions<Emails>,
-  mailer: Mailer<any>,
-  name: string,
-  payload: unknown,
-  { id }: JobRun,
-): Promise<void> {
-  if (log && (await wasSent(log, id))) {
-    return;
-  }
-
-  const data = await mailer.load(name, payload);
-
-  if (!data) {
-    return;
-  }
-
-  const { to, ...content } = await mailer.render(name, data);
-
-  if (!to) {
-    return;
-  }
-
-  const message = { id, from, to, ...content };
-  const { keepContent } = emails[name]!;
-  // Before it's sent: if this fails, the email isn't sent twice
-  const reference = emails[name]!.reference?.(payload);
-
-  await transport.send(message);
-
-  if (log) {
-    await save(log, {
-      id,
-      name,
-      payload,
-      message,
-      reference,
-      keepContent,
-    });
-  }
-}
-
-/** If the log can't tell, the email is sent: once more is better than never. */
-async function wasSent(log: EmailLog, id: string): Promise<boolean> {
-  try {
-    return await log.wasSent(id);
-  } catch (error) {
-    console.error(`The email log can't tell if ${id} was sent.`, error);
-
-    return false;
-  }
-}
-
-/** The email has left, so a failure here must not send it again. */
-async function save(log: EmailLog, email: SentEmail): Promise<void> {
-  try {
-    await log.save(email);
-  } catch (error) {
-    console.error(
-      `The email "${email.name}" (${email.id}) was sent, but not saved in the log.`,
-      error,
-    );
-  }
 }

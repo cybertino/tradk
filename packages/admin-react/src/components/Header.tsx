@@ -8,7 +8,10 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center border-b bg-card pl-4 lg:pl-8">
-      <div ref={setTitleOutlet} className="mr-4 min-w-0 flex-1" />
+      <div
+        ref={setTitleOutlet}
+        className="mr-4 h-full min-w-0 flex-1 content-center"
+      />
       <div
         ref={setActionsOutlet}
         className="flex h-full shrink-0 empty:hidden"

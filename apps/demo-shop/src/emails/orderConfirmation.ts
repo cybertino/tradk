@@ -3,6 +3,7 @@ import shop from '@tradk/shop';
 
 import type { OrderConfirmationProps } from './OrderConfirmation.tsx';
 import { orderConfirmationSamples } from './orderConfirmation.samples.ts';
+import { orderReference } from './references.ts';
 
 const siteUrl = process.env.SITE_URL ?? 'http://localhost:3100';
 
@@ -18,5 +19,5 @@ export const orderConfirmation = defineEmail({
   subject: ({ order }) => `Your order #${order.number}`,
   template: () => import('./OrderConfirmation.tsx'),
   samples: orderConfirmationSamples,
-  reference: ({ orderId }) => `order:${orderId}`,
+  reference: ({ orderId }) => orderReference(orderId),
 });

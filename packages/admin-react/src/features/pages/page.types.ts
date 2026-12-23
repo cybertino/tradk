@@ -18,6 +18,11 @@ interface PageBase {
    * shows it in a `<SidePanelItem>`. The page stays as it is when going from one to the other.
    */
   itemPath?: string;
+  /**
+   * The path of the page that this one is under, if its own path doesn't say it: `/orders/1` for an email about the
+   * order. It's then in the menu and the breadcrumbs as if it were there, and goes back to it.
+   */
+  parent?(location: PageLocation): string | undefined;
   /** Its place in the navigation. Without it the page is only linked to. */
   nav?: {
     /** Pages with the same section title are together. One of them gives the icon. */

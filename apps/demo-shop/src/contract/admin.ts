@@ -1,3 +1,4 @@
+import { emailLogRoutes } from '@tradk/email-log/routes';
 import { shopAdminRoutes } from '@tradk/shop-admin/routes';
 import { z } from 'zod';
 
@@ -10,4 +11,5 @@ export const adminRoutes = {
       loyalty: z.object({ points: z.int().nonnegative() }).optional(),
     },
   }),
+  ...emailLogRoutes,
 };

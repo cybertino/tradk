@@ -2,16 +2,16 @@ import {
   definePage,
   defineSectionSlot,
   defineSlot,
+  ListPage,
+  listQueryOf,
   type SectionSlot,
   type Slot,
 } from '@tradk/admin-react';
 
-import { ListPage } from '../../components/ListPage.js';
 import type { AnyAdminRoutes } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 import { SALES } from '../../utils/navigation.js';
 import { pluginSectionProps } from '../../utils/plugins.js';
-import { listQueryOf } from '../../utils/routes.js';
 import { DefaultOrderCard } from './components/OrderCard.js';
 import { OrderDetail } from './components/OrderDetail.js';
 import type { BaseOrder, OrderPages } from './order.types.js';

@@ -1,12 +1,17 @@
 import { baseSlots, defineComponents } from '@tradk/admin-react';
+import { emailLogPages } from '@tradk/email-log/react';
 import { LoyaltyFormSection } from '@tradk/loyalty/react';
 import { createShopAdmin } from '@tradk/shop-admin/react';
 
 import { adminRoutes } from '../contract/admin';
 import { CustomerCard } from './components/CustomerCard';
+import { CustomerEmails } from './components/CustomerEmails';
+import { OrderEmails } from './components/OrderEmails';
 import { fetchLastVisits } from './data/fetchLastVisits';
 
 export const shop = createShopAdmin(adminRoutes);
+
+export const pages = { ...shop.pages, ...emailLogPages(adminRoutes) };
 
 export const components = defineComponents(
   { ...baseSlots, ...shop.slots },
@@ -26,6 +31,9 @@ export const components = defineComponents(
         });
       },
     },
+
+    CustomerSection: CustomerEmails,
+    OrderSection: OrderEmails,
 
     // By the plugins' keys in `server/tradk.ts`
     CustomerFormSection: { loyalty: LoyaltyFormSection },

@@ -12,7 +12,16 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./routes": {
+      "types": "./dist/routes.d.ts",
+      "default": "./dist/routes.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./styles.css": "./src/styles.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -20,16 +29,37 @@
     "prepack": "tradk migration diff && tradk migration unreleased"
   },
   "dependencies": {
-    "@tradk/db": "workspace:*"
+    "@tradk/api": "workspace:*",
+    "@tradk/db": "workspace:*",
+    "lucide-react": "~1.90.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@tradk/admin-react": "workspace:*",
     "@tradk/cli": "workspace:*",
     "@tradk/email": "workspace:*",
+    "@tradk/fastify": "workspace:*",
     "@tradk/framework": "workspace:*",
+    "@types/react": "^19.3.4",
+    "fastify": "^5.12.8",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
+    "@tradk/admin-react": "workspace:*",
     "@tradk/email": "workspace:*",
-    "@tradk/framework": "workspace:*"
+    "@tradk/framework": "workspace:*",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tradk/admin-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
   }
 }

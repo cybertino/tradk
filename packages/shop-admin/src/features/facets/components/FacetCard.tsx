@@ -1,6 +1,6 @@
+import { RowLink } from '@tradk/admin-react';
 import { useEffect, useRef } from 'react';
 
-import { RowLink } from '../../../components/RowLink.js';
 import type { FacetCardProps } from '../facet.types.js';
 
 /** A row that's a link as a whole. */

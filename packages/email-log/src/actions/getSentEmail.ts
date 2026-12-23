@@ -1,12 +1,9 @@
 import { eq } from '@tradk/db';
-import { defineAction } from '@tradk/framework';
+import { ActionError, defineAction } from '@tradk/framework';
 
 import { EmailContents, SentEmails } from '../tables/index.js';
 
-/**
- * With its `content`, or `missingReason` if there's none. `undefined` if the
- * log doesn't have the email (anymore).
- */
+/** With its `content`, or `missingReason` if there's none. */
 export const getSentEmail = defineAction(async ({ db }, id: string) => {
   const email = await db
     .query(SentEmails)
@@ -14,7 +11,10 @@ export const getSentEmail = defineAction(async ({ db }, id: string) => {
     .first();
 
   if (!email) {
-    return undefined;
+    throw new ActionError('NOT_FOUND', `The log has no email "${id}".`, {
+      entity: SentEmails.tableName,
+      id,
+    });
   }
 
   const content = await db

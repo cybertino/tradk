@@ -1,7 +1,9 @@
 import {
+  ListResults,
   type MoreRows,
   PageActions,
   PageTitle,
+  SearchInput,
   SidePanelFilters,
   SidePanelGroup,
   Switch,
@@ -10,8 +12,6 @@ import {
 import type { ReactNode } from 'react';
 
 import { AddButton } from '../../../components/AddButton.js';
-import { ListResults } from '../../../components/ListResults.js';
-import { SearchInput } from '../../../components/SearchInput.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
 import { filterCount, pathWith } from '../../../utils/listFilter.js';
 import { NO_FILTER, type ProductFilter } from '../utils/productFilter.js';

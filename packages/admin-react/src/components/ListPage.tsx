@@ -1,10 +1,13 @@
-import { type MoreRows, PageTitle, Select, useAdmin } from '@tradk/admin-react';
-import { cn } from '@tradk/admin-react/primitives';
 import type { ReactNode } from 'react';
 
-import type { ListQueryValue } from '../utils/routes.js';
+import type { MoreRows } from '../features/pages/page.types.js';
+import { useAdmin } from '../hooks/useAdmin.js';
+import { cn } from '../utils/cn.js';
+import type { ListQueryValue } from '../utils/listQuery.js';
 import { ListResults } from './ListResults.js';
+import { PageTitle } from './PageTitle.js';
 import { SearchInput } from './SearchInput.js';
+import { Select } from './Select.js';
 
 /** Shows only some of a list. It's in the URL too. */
 export interface ListFilter {
@@ -17,7 +20,7 @@ export interface ListFilter {
   options: Record<string, string>;
 }
 
-interface ListPageProps extends ListQueryValue {
+export interface ListPageProps extends ListQueryValue {
   title: string;
   /** The page's own path, e.g. `/customers`. */
   path: string;

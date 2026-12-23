@@ -6,6 +6,7 @@ import type {
   BodyOf,
   FormSectionProps,
   PluginFormSections,
+  PluginSections,
 } from '../../contract.types.js';
 import type { ShopAdminRoutes } from '../../routes.js';
 
@@ -42,6 +43,11 @@ export interface CustomerPages<R extends AnyAdminRoutes> {
         CustomerChangesOf<R>,
         BaseCustomerChanges
       >
+    >;
+    /** More about a customer, below the form. Empty in the shop. */
+    CustomerSection: SectionSlot<
+      { customer: CustomerOf<R> },
+      PluginSections<CustomerOf<R>, BaseCustomer>
     >;
   };
 }
