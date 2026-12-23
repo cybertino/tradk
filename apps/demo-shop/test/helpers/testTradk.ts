@@ -3,6 +3,7 @@ import loyalty from '@tradk/loyalty';
 import shop from '@tradk/shop';
 
 import { mailer, sentEmails } from '../../src/server/mailer';
+import { sentSms, texter } from '../../src/server/texter';
 import {
   createTestDb,
   type TestDb,
@@ -24,8 +25,8 @@ export async function testTradkModule() {
     tradk: createTradk({
       db: testDb.driver,
       core: shop,
-      plugins: { loyalty, emailLog: sentEmails },
-      jobs: { ...mailer.jobs },
+      plugins: { loyalty, emailLog: sentEmails, smsLog: sentSms },
+      jobs: { ...mailer.jobs, ...texter.jobs },
     }),
   };
 }

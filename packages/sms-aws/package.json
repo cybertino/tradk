@@ -1,0 +1,28 @@
+{
+  "name": "@tradk/sms-aws",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "@aws-sdk/client-pinpoint-sms-voice-v2": "^3.1186.0"
+  },
+  "devDependencies": {
+    "@tradk/sms": "workspace:*",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@tradk/sms": "workspace:*"
+  }
+}

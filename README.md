@@ -15,6 +15,8 @@ serves its own endpoints with its own framework.
 - `@tradk/email-log` — a plugin that remembers the emails that were sent
 - `@tradk/email` — the app's emails, sent by its worker ([docs](docs/emails.md)); `@tradk/email-smtp` sends them
   through a mail server, `@tradk/email-ses` with Amazon SES, and `@tradk/email-preview` is the page of `tradk email dev`
+- `@tradk/sms` — the app's SMS, sent by its worker ([docs](docs/sms.md)); `@tradk/sms-aws` sends them with AWS,
+  and `@tradk/sms-log` is a plugin that remembers them
 - `@tradk/shop` — the shop core
 - `@tradk/admin-react` — the admin's UI: pages, navigation and the app's components for its slots (prototype)
 - `@tradk/shop-admin` — the admin's pages for the shop (prototype: products, orders and customers) in `/react`,

@@ -13,6 +13,9 @@ const config: NextConfig = {
     '@tradk/loyalty',
     '@tradk/postgres',
     '@tradk/shop',
+    '@tradk/sms',
+    '@tradk/sms-aws',
+    '@tradk/sms-log',
   ],
   // Next.js would write an AGENTS.md here
   agentRules: false,

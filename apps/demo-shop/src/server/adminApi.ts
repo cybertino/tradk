@@ -3,6 +3,7 @@ import { createApi } from '@tradk/api/server';
 import { adminRoutes } from '../contract/admin';
 import { customerHandlers } from './admin/customers';
 import { emailHandlers } from './admin/emails';
+import { smsHandlers } from './admin/sms';
 import { facetHandlers } from './admin/facets';
 import { orderHandlers } from './admin/orders';
 import { productHandlers } from './admin/products';
@@ -15,6 +16,7 @@ export const adminApi = createApi(
     ...facetHandlers,
     ...orderHandlers,
     ...emailHandlers,
+    ...smsHandlers,
   },
   {
     // There's no sign-in in this example, so it only works in development

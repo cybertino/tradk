@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as adminRouteFile from '../src/app/api/admin/[...path]/route';
 import { adminRoutes } from '../src/contract/admin';
 import { sentEmails } from '../src/server/mailer';
+import { sentSms } from '../src/server/texter';
 import { tradk } from '../src/server/tradk';
 import { dropTestDbs, routeFilesFetch } from './helpers/testTradk';
 
@@ -248,5 +249,41 @@ describe('sent emails', () => {
 
     expect(error).toBeUndefined();
     expect(unknown?.code).toBe('EMAIL_NOT_KEPT');
+  });
+});
+
+describe('sent SMS', () => {
+  beforeAll(async () => {
+    await tradk.run(() =>
+      sentSms.save({
+        id: 'sent',
+        name: 'orderReceived',
+        message: {
+          id: 'sent',
+          from: undefined,
+          to: '+61491570156',
+          text: 'Thanks',
+        },
+        parts: 1,
+        providerId: undefined,
+        reference: 'order:1',
+        keepText: undefined,
+      }),
+    );
+  });
+
+  const textsTo = async (recipient: string) => {
+    const [list] = await client.listSentSms({ query: { recipient } });
+
+    return list!.messages.map(({ text }) => text);
+  };
+
+  it("are found by a phone as it's written", async () => {
+    expect(await textsTo('0491 570 156')).toEqual(['Thanks']);
+    expect(await textsTo('0491 570 157')).toEqual([]);
+  });
+
+  it("aren't everyone's if the phone isn't a mobile one", async () => {
+    expect(await textsTo('call me')).toEqual([]);
   });
 });

@@ -5,8 +5,8 @@ import { createShopAdmin } from '@tradk/shop-admin/react';
 
 import { adminRoutes } from '../contract/admin';
 import { CustomerCard } from './components/CustomerCard';
-import { CustomerEmails } from './components/CustomerEmails';
-import { OrderEmails } from './components/OrderEmails';
+import { CustomerMessages } from './components/CustomerMessages';
+import { OrderMessages } from './components/OrderMessages';
 import { fetchLastVisits } from './data/fetchLastVisits';
 
 export const shop = createShopAdmin(adminRoutes);
@@ -32,8 +32,8 @@ export const components = defineComponents(
       },
     },
 
-    CustomerSection: CustomerEmails,
-    OrderSection: OrderEmails,
+    CustomerSection: CustomerMessages,
+    OrderSection: OrderMessages,
 
     // By the plugins' keys in `server/tradk.ts`
     CustomerFormSection: { loyalty: LoyaltyFormSection },

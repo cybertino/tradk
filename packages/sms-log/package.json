@@ -1,0 +1,64 @@
+{
+  "name": "@tradk/sms-log",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "tradk": {
+    "core": false
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./routes": {
+      "types": "./dist/routes.d.ts",
+      "default": "./dist/routes.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "prepack": "tradk migration diff && tradk migration unreleased"
+  },
+  "dependencies": {
+    "@tradk/api": "workspace:*",
+    "@tradk/db": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@tradk/admin-react": "workspace:*",
+    "@tradk/cli": "workspace:*",
+    "@tradk/fastify": "workspace:*",
+    "@tradk/framework": "workspace:*",
+    "@tradk/sms": "workspace:*",
+    "@types/react": "^19.3.4",
+    "fastify": "^5.12.8",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@tradk/admin-react": "workspace:*",
+    "@tradk/framework": "workspace:*",
+    "@tradk/sms": "workspace:*",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@tradk/admin-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

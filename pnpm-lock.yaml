@@ -65,6 +65,15 @@ importers:
       '@tradk/shop-admin':
         specifier: workspace:*
         version: link:../../packages/shop-admin
+      '@tradk/sms':
+        specifier: workspace:*
+        version: link:../../packages/sms
+      '@tradk/sms-aws':
+        specifier: workspace:*
+        version: link:../../packages/sms-aws
+      '@tradk/sms-log':
+        specifier: workspace:*
+        version: link:../../packages/sms-log
       next:
         specifier: ^16.5.2
         version: 16.5.2(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -545,11 +554,90 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/sms:
+    dependencies:
+      libphonenumber-js:
+        specifier: ^1.13.17
+        version: 1.13.19
+    devDependencies:
+      '@tradk/framework':
+        specifier: workspace:*
+        version: link:../framework
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/sms-aws:
+    dependencies:
+      '@aws-sdk/client-pinpoint-sms-voice-v2':
+        specifier: ^3.1186.0
+        version: 3.1195.0
+    devDependencies:
+      '@tradk/sms':
+        specifier: workspace:*
+        version: link:../sms
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/sms-log:
+    dependencies:
+      '@tradk/api':
+        specifier: workspace:*
+        version: link:../api
+      '@tradk/db':
+        specifier: workspace:*
+        version: link:../db
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tradk/admin-react':
+        specifier: workspace:*
+        version: link:../admin-react
+      '@tradk/cli':
+        specifier: workspace:*
+        version: link:../cli
+      '@tradk/fastify':
+        specifier: workspace:*
+        version: link:../fastify
+      '@tradk/framework':
+        specifier: workspace:*
+        version: link:../framework
+      '@tradk/sms':
+        specifier: workspace:*
+        version: link:../sms
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      fastify:
+        specifier: ^5.12.8
+        version: 5.12.8
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
 packages:
 
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
+
+  '@aws-sdk/client-pinpoint-sms-voice-v2@3.1195.0':
+    resolution: {integrity: sha512-Uw30NxfeQZPQtMcRHO0E5ef2tgS/RgoSO/+Ubupqh/ijinL+tFD/bgIlxGv9bOunAftPpyHkeSOS5BoT+uSj/A==}
+    engines: {node: '>=20.0.0'}
 
   '@aws-sdk/client-sesv2@3.1195.0':
     resolution: {integrity: sha512-KKBdre2+IRNQ3EHr4lIvKcL/GEjnxyB7Zayri902Exhc2j6FpMAENU8pJhAeZ+r3Pun8W24mu5yg5qNdvHnCNA==}
@@ -2171,6 +2259,9 @@ packages:
     resolution: {integrity: sha512-2mbKYlwUP2mWys7kUE0MBHNdOndOe++8TIdmGXtt/hMYWSgbjHkSIXyC4jCpVSc/sAox3GSxWn1dSmyiQimLNA==}
     engines: {node: '>=20.0.0'}
 
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
+
   libqp@3.0.2:
     resolution: {integrity: sha512-24oL5vCMpFd6lGLbD3vPrmcAEGFScDPX9eARY8TXsRVBSde93xP2iG7+8pg5M56Yiu9Uy14hCVN1E+yj5LMtyQ==}
     engines: {node: '>=20.0.0'}
@@ -3108,6 +3199,17 @@ packages:
 snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
+
+  '@aws-sdk/client-pinpoint-sms-voice-v2@3.1195.0':
+    dependencies:
+      '@aws-sdk/core': 3.982.2
+      '@aws-sdk/credential-provider-node': 3.973.2
+      '@aws-sdk/types': 3.975.2
+      '@smithy/core': 3.43.3
+      '@smithy/fetch-http-handler': 5.8.1
+      '@smithy/node-http-handler': 4.14.2
+      '@smithy/types': 4.21.0
+      tslib: 2.9.1
 
   '@aws-sdk/client-sesv2@3.1195.0':
     dependencies:
@@ -4618,6 +4720,8 @@ snapshots:
       iconv-lite: 0.7.3
       libbase64: 1.4.1
       libqp: 3.0.2
+
+  libphonenumber-js@1.13.19: {}
 
   libqp@3.0.2: {}
 

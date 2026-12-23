@@ -2,6 +2,7 @@
 @import '@tradk/admin-react/styles.css';
 @import '@tradk/shop-admin/styles.css';
 @import '@tradk/email-log/styles.css';
+@import '@tradk/sms-log/styles.css';
 
 /* The page's own scrollbar is outside of the dark admin */
 html:has(.dark) {
