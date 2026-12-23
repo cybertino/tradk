@@ -7,6 +7,8 @@ import type {
 import type { ActionInput, ActionResult, AnyAction } from './action.js';
 import type { ActionContext } from './context.js';
 import type { Core } from './core.js';
+import type { EventHandler } from './event.js';
+import type { Job } from './jobs/job.js';
 import type { Schema } from './schema.js';
 
 /** What a plugin adds to one of the core's actions. */
@@ -63,6 +65,8 @@ export interface PluginDefinition<C extends Core = any> {
   tables?: Record<string, AnyTableClass>;
   /** The plugin's own actions: `tradk.plugins.<key>.actions`. */
   actions?: Record<string, AnyAction>;
+  /** Its jobs: `<key>.<name>` in the queue. */
+  jobs?: Record<string, Job>;
   migrations?: MigrationList;
   /** What it adds to the core. */
   extend?: {
@@ -74,7 +78,16 @@ export interface PluginDefinition<C extends Core = any> {
     };
     actions?: { [K in keyof C['actions']]?: ActionExtension<C['actions'][K]> };
   };
+  /** Handlers of the core's events. */
+  on?: EventHandlers<C>;
 }
+
+/** Handlers of a core's events, by the event's name in `defineCore({ events })`. */
+export type EventHandlers<C extends Core> = {
+  [K in keyof NonNullable<C['events']>]?: EventHandler<
+    NonNullable<C['events']>[K]
+  >;
+};
 
 /** A plugin, as the app takes it: it's given the core when the app is created. */
 export type Plugin<
@@ -95,6 +108,10 @@ export type Plugin<
  *       actions: {
  *         createOrder: extendAction(core.actions.createOrder, { input: DeliveryInput, before: ..., after: ... }),
  *       },
+ *     },
+ *
+ *     on: {
+ *       orderPlaced: async ({ db }, { orderId }) => { ... },
  *     },
  *   }));
  *

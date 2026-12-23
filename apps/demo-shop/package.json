@@ -9,6 +9,7 @@
     "start": "next start --port 3100",
     "typecheck": "next typegen && tsc --noEmit",
     "db": "node --env-file-if-exists=.env scripts/prepareDb.ts",
+    "worker": "node --env-file-if-exists=.env scripts/worker.ts",
     "migrate": "tradk migration apply"
   },
   "dependencies": {

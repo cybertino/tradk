@@ -1,16 +1,17 @@
 import { and, eq, type DbContext } from '@tradk/db';
-import { defineAction } from '@tradk/framework';
+import { defineAction, emit } from '@tradk/framework';
 
 import { found } from '../../../shared/utils/found.js';
 import { shopError } from '../../../shared/utils/shopError.js';
+import { orderCancelled, orderCompleted } from '../events.js';
 import { Orders, type OrderStatus } from '../tables/index.js';
 
 type ClosedStatus = Exclude<OrderStatus, 'open'>;
 
 /**
- * Closes an open order. Returns its quote's id, or `undefined` if it had the
- * status already, so there's nothing left to do. Fails if it's closed with the
- * other one.
+ * Closes an open order, and emits `orderCompleted` or `orderCancelled`.
+ * Returns its quote's id, or `undefined` if it had the status already, so
+ * there's nothing left to do. Fails if it's closed with the other one.
  */
 export const closeOrder = defineAction(
   async ({ db }, { id, status }: { id: string; status: ClosedStatus }) => {
@@ -22,6 +23,10 @@ export const closeOrder = defineAction(
       .returning((t) => ({ quoteId: t.quoteId }));
 
     if (closed) {
+      await emit(status === 'completed' ? orderCompleted : orderCancelled, {
+        orderId: id,
+      });
+
       return closed.quoteId;
     }
 

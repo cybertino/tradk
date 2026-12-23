@@ -5,6 +5,7 @@ import {
   getTableConfig,
   getTableName,
   snakeCase,
+  TRADK_NAMESPACE,
   type AnyTableClass,
   type AnyTableExtension,
   type ColumnGroup,
@@ -14,9 +15,24 @@ import {
 } from '@tradk/db';
 
 import type { AnyAction } from './action.js';
-import { runExecution, type InstalledExtension } from './context.js';
+import {
+  currentExecution,
+  runExecution,
+  type InstalledExtension,
+  type InstalledHandler,
+} from './context.js';
 import type { Core } from './core.js';
-import type { ActionExtension, PluginDefinition } from './plugin.js';
+import type { Event, EventHandler } from './event.js';
+import type { Job } from './jobs/job.js';
+import { systemMigrations } from './jobs/jobsTable.js';
+import { Outbox } from './jobs/outbox.js';
+import type { JobQueue } from './jobs/queue.js';
+import { work, type WorkOptions } from './jobs/worker.js';
+import type {
+  ActionExtension,
+  EventHandlers,
+  PluginDefinition,
+} from './plugin.js';
 import type { AppActions, AppPlugins, AppTables, Plugins } from './types.js';
 
 export interface TradkOptions<C extends Core, P extends Plugins<C>> {
@@ -24,6 +40,12 @@ export interface TradkOptions<C extends Core, P extends Plugins<C>> {
   core: C;
   /** By the key the app uses for each: in code (`order.delivery`) and in the database. */
   plugins?: P;
+  /** The app's handlers of the core's events, which run after the plugins'. */
+  on?: EventHandlers<C>;
+  /** The app's own jobs, by their names in the queue. */
+  jobs?: Record<string, Job>;
+  /** Where jobs go to the workers. The table `tradk.jobs` by default. */
+  queue?: JobQueue;
 }
 
 /** A plugin's definition, with the app's key for it. */
@@ -43,6 +65,12 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
 
   private readonly installed: InstalledPlugin[];
   private readonly extensions: Map<AnyAction, InstalledExtension[]>;
+  private readonly handlers: Map<Event, InstalledHandler[]>;
+  /** Each job by its name in the queue. */
+  private readonly jobs: Map<string, Job>;
+  private readonly jobNames: Map<Job, string>;
+  private readonly outbox: Outbox;
+  private resentAtStart = false;
   /** The app's tables in place of the core's, in the actions' queries. */
   private readonly appTables: Map<AnyTableClass, AnyTableClass>;
 
@@ -54,10 +82,18 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
 
     bindNamespaces(core, this.installed);
     checkPlugins(core, this.installed);
+    checkHandlers(core, 'The app', appHandlers(options));
 
     this.tables = appTables(core, this.installed) as AppTables<C, P>;
     this.appTables = replacedTables(core.tables, this.tables);
     this.extensions = actionExtensions(core, this.installed);
+    this.handlers = eventHandlers(core, this.installed, appHandlers(options));
+    this.jobs = jobsByName(core, this.installed, options.jobs ?? {});
+    this.jobNames = new Map([...this.jobs].map(([name, job]) => [job, name]));
+    this.outbox = new Outbox(
+      () => this.options.db.createContext(),
+      options.queue,
+    );
     this.actions = core.actions as AppActions<C, P>;
     this.plugins = ownParts(this.installed) as AppPlugins<P>;
   }
@@ -68,17 +104,21 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
    */
   connect(): void {
     this.options.db.connect();
+    this.resendAtStart();
   }
 
   /** Connects to the database and applies the pending migrations of the core and the plugins. */
   async start(): Promise<void> {
     const { db } = this.options;
 
-    this.connect();
+    db.connect();
 
     for (const migration of await db.applyMigrations(this.migrations())) {
       console.log(`Applied ${migration.package}/${migration.id}`);
     }
+
+    // The outbox is a table of the migrations
+    this.resendAtStart();
   }
 
   /** Disconnects from the database. Stop the server first, so no request needs it. */
@@ -91,9 +131,63 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
     const execution = {
       context: { db: this.options.db.createContext(this.appTables) },
       extensionsOf: (action: AnyAction) => this.extensions.get(action) ?? [],
+      handlersOf: (event: Event) => this.handlers.get(event) ?? [],
+      jobName: (job: Job) => this.jobName(job),
+      outbox: this.outbox,
     };
 
     return runExecution(execution, fn);
+  }
+
+  /**
+   * Runs as a worker: takes the jobs that actions enqueued and runs them,
+   * until `signal` aborts. Connect (or start) first.
+   */
+  work(options: WorkOptions): Promise<void> {
+    return work(
+      {
+        db: this.options.db.createContext(),
+        queue: this.options.queue,
+        outbox: this.outbox,
+        jobs: this.jobs,
+        runJob: (job, payload) =>
+          this.run(async () => job.handler(currentContext(), payload)),
+      },
+      options,
+    );
+  }
+
+  /**
+   * Sends what's left in the outbox to the external queue: jobs that a
+   * crash or a failed send left there. Returns how many. The app does it when
+   * it connects, now and then as it sends jobs, and the worker all along;
+   * call it on a schedule if the app can be idle long and jobs must go.
+   */
+  resendJobs(): Promise<number> {
+    return this.outbox.resend();
+  }
+
+  /** Once per process, in the background: what a crash left in the outbox. */
+  private resendAtStart(): void {
+    if (this.resentAtStart || !this.options.queue) {
+      return;
+    }
+
+    this.resentAtStart = true;
+
+    void this.outbox.resendInPassing();
+  }
+
+  private jobName(job: Job): string {
+    const name = this.jobNames.get(job);
+
+    if (!name) {
+      throw new Error(
+        "The job isn't listed in the `jobs` of the core, a plugin or the app.",
+      );
+    }
+
+    return name;
   }
 
   /**
@@ -112,12 +206,12 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
         : [],
     );
 
-    return [...own, ...plugins];
+    return [systemPackage(), ...own, ...plugins];
   }
 }
 
 /**
- *   export const tradk = createTradk({ db: usePostgres({ ... }), core: shop, plugins: { delivery } });
+ *   export const tradk = createTradk({ db: usePostgres({ ... }), core: shop, plugins: { delivery }, on: { ... } });
  *
  *   await tradk.start();
  */
@@ -127,9 +221,22 @@ export function createTradk<C extends Core, P extends Plugins<C> = {}>(
   return new Tradk(options);
 }
 
+function currentContext() {
+  return currentExecution().context;
+}
+
 // ---------------------------------------------------------------------------
 // Assembling
 // ---------------------------------------------------------------------------
+
+/** The framework's own tables (the job queue's). */
+function systemPackage(): PackageMigrations {
+  return {
+    ...systemMigrations,
+    namespace: TRADK_NAMESPACE,
+    system: true,
+  };
+}
 
 function definePlugins(core: Core, plugins: Plugins): InstalledPlugin[] {
   return Object.entries(plugins).map(([key, plugin]) => ({
@@ -198,6 +305,64 @@ function actionExtensions(
   return extensions;
 }
 
+/** Each event's handlers: the plugins', in the app's order, then the app's. */
+function eventHandlers(
+  core: Core,
+  plugins: InstalledPlugin[],
+  app: Record<string, EventHandler | undefined>,
+): Map<Event, InstalledHandler[]> {
+  const owners = [
+    ...plugins.map(({ key, definition }) => ({
+      owner: `The plugin "${key}"`,
+      on: handlersOf(definition),
+    })),
+    { owner: 'The app', on: app },
+  ];
+  const handlers = new Map<Event, InstalledHandler[]>();
+
+  for (const [name, event] of Object.entries(core.events ?? {})) {
+    const installed = owners.flatMap(({ owner, on }) => {
+      const handler = on[name];
+
+      return handler ? [{ event: name, owner, handler }] : [];
+    });
+
+    handlers.set(event, installed);
+  }
+
+  return handlers;
+}
+
+/** Each job by its name: `<core>.<name>`, `<key>.<name>` for plugins, `<name>` for the app. */
+function jobsByName(
+  core: Core,
+  plugins: InstalledPlugin[],
+  app: Record<string, Job>,
+): Map<string, Job> {
+  const named = [
+    ...prefixed(core.name, core.jobs ?? {}),
+    ...plugins.flatMap(({ key, definition }) =>
+      prefixed(key, definition.jobs ?? {}),
+    ),
+    ...Object.entries(app),
+  ];
+  const jobs = new Map<string, Job>();
+
+  for (const [name, job] of named) {
+    if (jobs.has(name)) {
+      throw new Error(`Two jobs are named "${name}".`);
+    }
+
+    jobs.set(name, job);
+  }
+
+  return jobs;
+}
+
+function prefixed(prefix: string, jobs: Record<string, Job>): [string, Job][] {
+  return Object.entries(jobs).map(([name, job]) => [`${prefix}.${name}`, job]);
+}
+
 function ownParts(plugins: InstalledPlugin[]): Record<string, unknown> {
   return Object.fromEntries(
     plugins.map(({ key, definition: { tables = {}, actions = {} } }) => [
@@ -224,6 +389,18 @@ function extendedActions(
   definition: PluginDefinition,
 ): Record<string, ActionExtension | undefined> {
   return definition.extend?.actions ?? {};
+}
+
+function appHandlers(
+  options: TradkOptions<Core, Plugins>,
+): Record<string, EventHandler | undefined> {
+  return (options.on ?? {}) as Record<string, EventHandler | undefined>;
+}
+
+function handlersOf(
+  definition: PluginDefinition,
+): Record<string, EventHandler | undefined> {
+  return (definition.on ?? {}) as Record<string, EventHandler | undefined>;
 }
 
 // ---------------------------------------------------------------------------
@@ -254,6 +431,22 @@ function checkExtendedParts(
     if (!core.actions[name]) {
       throw new Error(
         `The plugin "${key}" extends the action "${name}", which "${core.name}" doesn't have.`,
+      );
+    }
+  }
+
+  checkHandlers(core, `The plugin "${key}"`, handlersOf(definition));
+}
+
+function checkHandlers(
+  core: Core,
+  owner: string,
+  on: Record<string, EventHandler | undefined>,
+): void {
+  for (const name of Object.keys(on)) {
+    if (!core.events?.[name]) {
+      throw new Error(
+        `${owner} handles the event "${name}", which "${core.name}" doesn't have.`,
       );
     }
   }

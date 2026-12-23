@@ -159,6 +159,21 @@ export function or(
   );
 }
 
+/**
+ * The database's current time, `ms` later: for times that several processes
+ * compare, whose clocks may differ.
+ *
+ *   db.update(Jobs).set({ lockedUntil: databaseTime(60_000) })
+ *   lte(jobs.runAt, databaseTime())
+ */
+export function databaseTime(ms = 0): SqlExpression<Date> {
+  if (!Number.isFinite(ms)) {
+    throw new Error(`Not a number of milliseconds: ${ms}.`);
+  }
+
+  return new SqlExpression((_eb, ctx) => ctx.dialect.timeAfter(ms));
+}
+
 /** Negates a condition. */
 export function not(condition: SqlExpression<boolean>): SqlExpression<boolean> {
   return new SqlExpression((eb, ctx) => eb.not(condition.build(eb, ctx)));

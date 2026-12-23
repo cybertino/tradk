@@ -8,7 +8,11 @@ export * from './constraints.js';
 export * from './dbContext.js';
 export * from './dbDriver.js';
 export * from './dialect.js';
-export { bindNamespace, type QualifiedName } from './namespaces.js';
+export {
+  bindNamespace,
+  TRADK_NAMESPACE,
+  type QualifiedName,
+} from './namespaces.js';
 export {
   now,
   randomUuid,

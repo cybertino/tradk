@@ -1,8 +1,9 @@
 import { eq, type RowOf } from '@tradk/db';
-import { defineAction } from '@tradk/framework';
+import { defineAction, emit } from '@tradk/framework';
 
 import { checkOutCart } from '../../carts/internal/checkOutCart.js';
 import { LineItems, type Quotes } from '../../quotes/tables/index.js';
+import { orderPlaced } from '../events.js';
 import { Orders } from '../tables/index.js';
 import { reserveItems } from './stock.js';
 
@@ -27,6 +28,8 @@ export const orderFromQuote = defineAction(
       .insert(Orders)
       .values({ quoteId: quote.id })
       .returning((t) => ({ id: t.id, number: t.number }));
+
+    await emit(orderPlaced, { orderId: order!.id });
 
     return order!;
   },

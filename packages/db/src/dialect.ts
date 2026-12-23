@@ -44,6 +44,16 @@ export interface Dialect {
   constraintViolation(error: unknown): ConstraintViolation | undefined;
   /** What to end a select with to lock its rows, e.g. `for update`. */
   readonly rowLock: string;
+  /**
+   * What to add to `rowLock` to skip rows that others have locked, e.g.
+   * `skip locked`. Absent if the database can't: rows are waited for then.
+   */
+  readonly skipLocked?: string;
+  /**
+   * The database's current time, `ms` later (0: now). Machines' clocks may
+   * differ, so times that several processes compare come from the database.
+   */
+  timeAfter(ms: number): RawBuilder<Date>;
   /** The SQL expression for a generated default, e.g. `'uuid'` → `gen_random_uuid()`. */
   generatedDefault(value: GeneratedValue): string;
   /**

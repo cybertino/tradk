@@ -1,12 +1,11 @@
 import { withConstraintErrors } from './constraintErrors.js';
 import {
   currentExecution,
-  runExecution,
   type ActionContext,
-  type Execution,
   type InstalledExtension,
 } from './context.js';
 import { parseWith } from './schema.js';
+import { inTransaction } from './transaction.js';
 
 /**
  * An action as its core or plugin calls it: one input at most. The app's
@@ -33,8 +32,9 @@ type PluginData = Record<string, unknown>;
  *
  *   export const createOrder = defineAction(async ({ db }, order: NewOrder) => { ... });
  *
- * It runs in a transaction, together with the actions it calls and what
- * plugins do after it: all of it is saved, or nothing. A change that breaks a
+ * It runs in a transaction, together with the actions it calls, what
+ * plugins do after it and the handlers of the events it emits: all of it is
+ * saved, or nothing (a failed handler only undoes its own changes). A change that breaks a
  * constraint of the database fails with an `ActionError`, e.g. `ALREADY_EXISTS`.
  */
 export function defineAction<TArgs extends ActionArgs, TResult>(
@@ -93,18 +93,6 @@ async function parseData(
   }
 
   return parsed;
-}
-
-/** A nested action joins the transaction of the one that called it. */
-function inTransaction<R>(
-  execution: Execution,
-  fn: (context: ActionContext) => Promise<R>,
-): Promise<R> {
-  return execution.context.db.transaction((db) => {
-    const context = { ...execution.context, db };
-
-    return runExecution({ ...execution, context }, () => fn(context));
-  });
 }
 
 /** Runs the plugins' `before`, in the order of the app's `plugins`. */

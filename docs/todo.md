@@ -236,7 +236,8 @@ dependency. Plugins don't depend on each other.
 
 Actions are defined with `defineAction((context, input) => ...)` and called
 without the context, which comes from `AsyncLocalStorage`. Each runs in a
-transaction with the actions it calls and the plugins' `before` and `after`.
+transaction with the actions it calls and the plugins' `before` and `after`,
+and the handlers of the events it emits.
 
 There's no HTTP: the app serves its own endpoints, shaped for its front end,
 with its own framework. `createTradk({ db, core, plugins })` assembles them, and
@@ -263,6 +264,22 @@ own package that does this for every request (`@tradk/fastify`).
 - [x] **Constraints**: a taken value or a missing reference is a
       `ConstraintError` of the db package, and actions refuse with
       `ALREADY_EXISTS`, `NOT_FOUND` or `IN_USE`.
+- [x] **Events**: a core lists its events in `defineCore({ events })`
+      (`defineEvent<Payload>()`), and its actions `emit()` them. Plugins
+      handle them in `on: { ... }`, the app in `createTradk({ on })`, after
+      the plugins. Handlers run when the first action is done, in its
+      transaction, each in a savepoint: a failed one undoes only its own
+      changes and is logged. If the action fails, its events aren't handled.
+      Emitted outside an action (a route, a job, a script), an event is
+      handled at once, each handler in a transaction of its own.
+- [x] **Jobs**: work for another process (e.g. sending emails), through a
+      queue that anyone can implement, the table by default. See
+      [jobs.md](jobs.md), and its "Later" for what's left.
+- [ ] **Handlers after commit**: an explicit opt-in for best-effort work
+      (cache, metrics, notifications) that can be lost, if needed.
+- [ ] **Savepoints on other engines**: `DbContext.savepoint()` writes
+      `SAVEPOINT` SQL, which SQL Server spells `SAVE TRANSACTION`. On MySQL a
+      deadlock rolls the whole transaction back, not just the savepoint.
 - [ ] **Endpoint scaffolding**: generate an app's endpoints from actions for
       its framework, so they aren't all written by hand.
 
@@ -284,6 +301,9 @@ later, except a guest's cart that's joined with the customer's (`claimCart()`):
    shares the quote's `LineItems`, and reserves stock until it's completed or
    cancelled.
 
+- [x] **Events**: `orderPlaced`, `orderCompleted` and `orderCancelled`, each
+      with the `orderId`, emitted once per order. The core has no jobs: it
+      doesn't send mail, the app does (the demo shop's `orderMails.ts`).
 - [ ] **`Payments`** (parked): a row per attempt, belonging to the quote; unique by
       provider and its id. Once captured, the order is placed in the same
       transaction, also if the quote has ended (`orderFromQuote()` is for that).

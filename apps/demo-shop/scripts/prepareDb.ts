@@ -4,14 +4,18 @@ import { databaseUrl, tradk } from '../src/server/tradk.ts';
 
 const CUSTOMERS = 25;
 
-/** Creates the example's database if it doesn't exist, applies the migrations and adds customers, products and facets, if they aren't there. */
+/**
+ * Creates the example's database if it doesn't exist, applies the migrations
+ * and adds the customers, products and facets that aren't there. Each is
+ * checked on its own, so it also fills a database that has only some of them.
+ */
 async function prepare(): Promise<void> {
   await createDatabase();
   await tradk.start();
 
   await tradk.run(createCustomers);
-  await tradk.run(createProducts).catch(ignoreExisting);
-  await tradk.run(createFacets).catch(ignoreExisting);
+  await tradk.run(createProducts);
+  await tradk.run(createFacets);
 
   await tradk.stop();
 
@@ -38,7 +42,7 @@ async function createProducts(): Promise<void> {
     name: 'Mug',
     slug: 'mug',
     variants: [{ sku: 'MUG', price: 1250, stock: 40 }],
-  });
+  }).catch(ignoreExisting);
 
   // Its sizes are its own, so other products can't have them
   await createProduct({
@@ -58,7 +62,7 @@ async function createProducts(): Promise<void> {
       { sku: 'RING-16', price: 9900, stock: 3, options: { size: '16' } },
       { sku: 'RING-17', price: 9900, stock: 2, options: { size: '17' } },
     ],
-  });
+  }).catch(ignoreExisting);
 
   await createProduct({
     name: 'T-shirt',
@@ -85,7 +89,7 @@ async function createProducts(): Promise<void> {
         options: { color: 'blue', size: 'l' },
       },
     ],
-  });
+  }).catch(ignoreExisting);
 }
 
 async function createFacets(): Promise<void> {
@@ -115,17 +119,34 @@ async function describeProduct(slug: string, codes: string[]): Promise<void> {
 
 /** The codes are the names in lower case. */
 async function createFacet(name: string, values: string[]): Promise<void> {
-  await tradk.actions.createFacet({
-    code: name.toLowerCase(),
-    name,
-    values: values.map((value) => ({ code: value.toLowerCase(), name: value })),
-  });
+  await tradk.actions
+    .createFacet({
+      code: name.toLowerCase(),
+      name,
+      values: values.map((value) => ({
+        code: value.toLowerCase(),
+        name: value,
+      })),
+    })
+    .catch(ignoreExisting);
 }
 
-/** An option that any product can have. Its values' codes are their names in lower case. */
+/**
+ * An option that any product can have, or the one with its code if it's
+ * there. Its values' codes are their names in lower case. Returns its id.
+ */
 async function createOption(name: string, values: string[]): Promise<string> {
+  const code = name.toLowerCase();
+  const existing = (await tradk.actions.listProductOptions()).find(
+    (option) => option.code === code,
+  );
+
+  if (existing) {
+    return existing.id;
+  }
+
   const { id } = await tradk.actions.createProductOption({
-    code: name.toLowerCase(),
+    code,
     name,
     values: values.map((value) => ({ code: value.toLowerCase(), name: value })),
   });

@@ -18,6 +18,7 @@ export * from './features/customers/tables/index.js';
 export * from './features/facets/tables/index.js';
 export * from './features/productOptions/tables/index.js';
 export * from './features/orders/tables/index.js';
+export * from './features/orders/events.js';
 export * from './features/products/tables/index.js';
 export * from './features/quotes/tables/index.js';
 export type {
@@ -98,6 +99,9 @@ const shop = defineCore({
     ...orders.actions,
     ...products.actions,
     ...quotes.actions,
+  },
+  events: {
+    ...orders.events,
   },
   migrations,
 });

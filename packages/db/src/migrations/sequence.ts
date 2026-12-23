@@ -1,5 +1,5 @@
 import type { Migration } from '../migration.js';
-import { checkNamespace } from '../namespaces.js';
+import { checkNamespace, TRADK_NAMESPACE } from '../namespaces.js';
 
 /**
  * One installed package's migrations, as passed to `DbDriver.applyMigrations()`:
@@ -22,6 +22,11 @@ export interface PackageMigrations {
    * unreleased migrations was published without `tradk version bump`.
    */
   local?: boolean;
+  /**
+   * The framework's own tables (e.g. the job queue's): neither the core nor a
+   * plugin. Its migrations run first and don't depend on the core.
+   */
+  system?: true;
 }
 
 /** A migration in the overall sequence. */
@@ -39,7 +44,16 @@ export function migrationKey(pkg: string, id: string): string {
 export function coreOf(
   packages: PackageMigrations[],
 ): PackageMigrations | undefined {
-  return packages.find((pkg) => pkg.key === undefined);
+  return packages.find(isCore);
+}
+
+function isCore(pkg: PackageMigrations): boolean {
+  return pkg.key === undefined && !pkg.system;
+}
+
+/** The packages of the core's plugins. */
+export function pluginsOf(packages: PackageMigrations[]): PackageMigrations[] {
+  return packages.filter((pkg) => pkg.key !== undefined);
 }
 
 // ---------------------------------------------------------------------------
@@ -57,12 +71,13 @@ export function buildMigrationSequence(
 ): SequencedMigration[] {
   checkPackages(packages);
 
-  const core = coreOf(packages);
+  const system = packages
+    .filter((pkg) => pkg.system)
+    .flatMap(({ name, migrations }) =>
+      migrations.map((migration) => ({ package: name, migration })),
+    );
 
-  return orderMigrations(
-    core,
-    packages.filter((pkg) => pkg !== core),
-  );
+  return [...system, ...orderMigrations(coreOf(packages), pluginsOf(packages))];
 }
 
 /** What ordering needs to know about a package. */
@@ -140,7 +155,9 @@ function checkPackages(packages: PackageMigrations[]): void {
 
     if (names.has(name)) throw new Error(`Package "${name}" is listed twice.`);
 
-    checkNamespace(namespace, name);
+    if (!pkg.system || namespace !== TRADK_NAMESPACE) {
+      checkNamespace(namespace, name);
+    }
 
     if (other)
       throw new Error(
@@ -156,7 +173,7 @@ function checkPackages(packages: PackageMigrations[]): void {
 }
 
 function checkOneCore(packages: PackageMigrations[]): void {
-  const cores = packages.filter((pkg) => pkg.key === undefined);
+  const cores = packages.filter(isCore);
 
   if (cores.length > 1) {
     throw new Error(

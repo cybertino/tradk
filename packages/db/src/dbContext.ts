@@ -1,4 +1,4 @@
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 import type { DbRuntime, Dialect } from './dialect.js';
 import { DeleteBuilder } from './queryBuilders/deleteQuery.js';
 import { InsertBuilder, UpsertBuilder } from './queryBuilders/insertQuery.js';
@@ -15,6 +15,9 @@ import {
   type TableOf,
   type TableSource,
 } from './tableClass.js';
+
+/** Gives each savepoint a name of its own. */
+let savepoints = 0;
 
 /** Table classes, and the classes that stand for them in a context. */
 export type TableReplacements = ReadonlyMap<AnyTableClass, AnyTableClass>;
@@ -97,6 +100,35 @@ export class DbContext {
     return executor
       .transaction()
       .execute((trx) => fn(new DbContext(trx, dialect, this.tables)));
+  }
+
+  /**
+   * Runs `fn` in a savepoint of this transaction: if it throws, only what
+   * `fn` changed is undone, and the error is thrown on. Outside a
+   * transaction, `fn` runs in a transaction of its own.
+   */
+  async savepoint<T>(fn: (tx: DbContext) => Promise<T>): Promise<T> {
+    const { executor } = this.runtime;
+
+    if (!executor.isTransaction) {
+      return this.transaction(fn);
+    }
+
+    const name = sql.id(`tradk_savepoint_${++savepoints}`);
+
+    await sql`savepoint ${name}`.execute(executor);
+
+    try {
+      const result = await fn(this);
+
+      await sql`release savepoint ${name}`.execute(executor);
+
+      return result;
+    } catch (error) {
+      await sql`rollback to savepoint ${name}`.execute(executor);
+
+      throw error;
+    }
   }
 
   /** The class that stands for `source` here, typed as `source`. */

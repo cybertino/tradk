@@ -5,6 +5,7 @@ import { extensionColumnName, snakeCase } from './internal/databaseNames.js';
 import {
   buildMigrationSequence,
   coreOf,
+  pluginsOf,
   migrationKey,
   type PackageMigrations,
   type SequencedMigration,
@@ -371,7 +372,7 @@ export abstract class DbDriver {
 
     const core = coreOf(packages);
 
-    for (const plugin of packages.filter((pkg) => pkg !== core)) {
+    for (const plugin of pluginsOf(packages)) {
       await checkCoreTableChanges(core, plugin);
     }
 
@@ -481,7 +482,7 @@ export abstract class DbDriver {
   ): Promise<CoreRename[]> {
     const core = coreOf(packages);
 
-    if (!core || item.package === core.name) return [];
+    if (!core || !packageNamed(packages, item.package).key) return [];
 
     const sequence = this.buildMigrationSequence(packages);
     const position = sequence.findIndex(

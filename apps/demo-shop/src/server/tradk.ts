@@ -3,6 +3,8 @@ import loyalty from '@tradk/loyalty';
 import { usePostgres } from '@tradk/postgres';
 import shop from '@tradk/shop';
 
+import { onOrderPlaced, sendOrderConfirmation } from './orderMails.ts';
+
 /** By default, in the Postgres for tests (`pnpm test:db`), which forgets everything when it stops. */
 export const databaseUrl =
   process.env.DATABASE_URL ?? 'postgres://tradk:tradk@localhost:5433/demo_shop';
@@ -12,6 +14,8 @@ function create() {
     db: usePostgres({ connectionString: databaseUrl }),
     core: shop,
     plugins: { loyalty },
+    jobs: { sendOrderConfirmation },
+    on: { orderPlaced: onOrderPlaced },
   });
 }
 

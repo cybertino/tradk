@@ -113,4 +113,30 @@ describe('buildMigrationSequence()', () => {
       '@test/shop and @test/marketplace',
     );
   });
+
+  it("runs the framework's own migrations first, apart from the core and its plugins", () => {
+    const system: PackageMigrations = {
+      name: '@test/framework',
+      version: '1.0.0',
+      namespace: 'tradk',
+      migrations: [migration('9_jobs', null)],
+      local: true,
+      system: true,
+    };
+    const core = shop([migration('2_first', '1.0.0')]);
+
+    expect(
+      order([
+        core,
+        plugin('reviews', [migration('1_reviews', null, '1.0.0')]),
+        system,
+      ]),
+    ).toEqual(['9_jobs', '2_first', '1_reviews']);
+  });
+
+  it('keeps the namespace "tradk" for the framework\'s own migrations', () => {
+    expect(() => order([{ ...shop([]), namespace: 'tradk' }])).toThrow(
+      'the namespace "tradk" is reserved',
+    );
+  });
 });

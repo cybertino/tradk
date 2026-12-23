@@ -1,4 +1,4 @@
-import type { Expression, RawBuilder } from 'kysely';
+import { sql, type Expression, type RawBuilder } from 'kysely';
 import { jsonArrayFrom, jsonObjectFrom } from 'kysely/helpers/postgres';
 import type {
   ColumnType,
@@ -68,7 +68,14 @@ export const postgresDialect: Dialect = {
   },
 
   /** Other transactions can still refer to the rows: `for update` would block inserts with a foreign key to them. */
+  timeAfter(ms: number): RawBuilder<Date> {
+    return ms === 0
+      ? sql<Date>`now()`
+      : sql<Date>`now() + ${ms} * interval '1 millisecond'`;
+  },
+
   rowLock: 'for no key update',
+  skipLocked: 'skip locked',
 
   constraintViolation(error: unknown): ConstraintViolation | undefined {
     if (!isConstraintError(error)) {

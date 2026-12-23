@@ -1,5 +1,10 @@
 import type { DbContext } from '@tradk/db';
-import { createTradk, defineAction, type Tradk } from '@tradk/framework';
+import {
+  createTradk,
+  defineAction,
+  type EventHandlers,
+  type Tradk,
+} from '@tradk/framework';
 import { vi } from 'vitest';
 
 import { createTestDb } from '../../../postgres/test/helpers/testDb.js';
@@ -16,8 +21,10 @@ export interface TestShop {
   drop(): Promise<void>;
 }
 
-/** A shop without plugins, in a database of its own. */
-export async function createTestShop(): Promise<TestShop> {
+/** A shop without plugins, in a database of its own; `on` handles its events, as an app would. */
+export async function createTestShop(
+  on: EventHandlers<Shop> = {},
+): Promise<TestShop> {
   vi.spyOn(console, 'log').mockImplementation(() => {});
 
   const testDb = await createTestDb([]);
@@ -25,6 +32,7 @@ export async function createTestShop(): Promise<TestShop> {
     db: testDb.driver,
     core: shop,
     plugins: {},
+    on,
   });
 
   await tradk.start();

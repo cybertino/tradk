@@ -5,13 +5,31 @@ export {
   type AnyAction,
 } from './action.js';
 export { ActionError } from './actionError.js';
+export {
+  defineJob,
+  enqueue,
+  type Job,
+  type JobHandler,
+  type JobOptions,
+  type JobPayload,
+} from './jobs/job.js';
+export type { JobQueue, QueuedJob, ReceivedJob } from './jobs/queue.js';
+export type { WorkOptions } from './jobs/worker.js';
 export type { ConstraintErrorCode } from './constraintErrors.js';
 export type { ActionContext } from './context.js';
 export { defineCore, type Core } from './core.js';
 export {
+  defineEvent,
+  emit,
+  type Event,
+  type EventHandler,
+  type EventPayload,
+} from './event.js';
+export {
   definePlugin,
   extendAction,
   type ActionExtension,
+  type EventHandlers,
   type Plugin,
   type PluginDefinition,
 } from './plugin.js';

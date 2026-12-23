@@ -195,7 +195,7 @@ export interface QueryConfig {
   limit?: number;
   offset?: number;
   /** Set by `forUpdate()`. */
-  lock?: boolean;
+  lock?: { skipLocked?: boolean };
 }
 
 function addSource(
@@ -351,10 +351,20 @@ export class Query<
    * wait, and get them as they are then. Use it before a change that depends on
    * what was read. Sort by id when locking several rows, so transactions don't
    * wait for each other forever.
+   *
+   * With `skipLocked`, rows that others have locked are left out instead of
+   * waited for: e.g. for workers that each take other rows of a queue. Where
+   * the database can't, they're waited for, so it only saves time.
    */
-  forUpdate(): this {
-    this.config.lock = true;
+  forUpdate(options: { skipLocked?: boolean } = {}): this {
+    this.config.lock = options;
     return this;
+  }
+
+  private rowLock({ skipLocked }: { skipLocked?: boolean }): string {
+    const { rowLock, skipLocked: skip } = this.runtime.dialect;
+
+    return skipLocked && skip ? `${rowLock} ${skip}` : rowLock;
   }
 
   /** Runs the query for one row: the first match, or `undefined`. */
@@ -536,8 +546,9 @@ export class Query<
     }
     if (limit !== undefined) query = query.limit(limit);
     if (offset !== undefined) query = query.offset(offset);
-    if (this.config.lock)
-      query = query.modifyEnd(kyselySql.raw(this.runtime.dialect.rowLock));
+    if (this.config.lock) {
+      query = query.modifyEnd(kyselySql.raw(this.rowLock(this.config.lock)));
+    }
 
     return { query, fields };
   }
