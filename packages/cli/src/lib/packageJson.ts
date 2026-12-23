@@ -8,7 +8,10 @@ export interface PackageJson {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
-  /** `core`: the package is a core, which plugins extend. */
+  /**
+   * `core`: `true` if the package is a core, which plugins extend; `false` if
+   * it's a plugin that uses nothing of its core, so it works with any.
+   */
   tradk?: { core?: boolean };
   [key: string]: unknown;
 }

@@ -1,6 +1,8 @@
 import type { ActionContext, JobOptions } from '@tradk/framework';
 import type { ComponentType } from 'react';
 
+import type { KeepContent } from './log.js';
+
 /** A module whose default export is the template: a component that takes the email's data. */
 export interface EmailTemplate<TData> {
   default: ComponentType<TData>;
@@ -22,6 +24,13 @@ export interface Email<TPayload = any, TData extends object = any> {
   template(): Promise<EmailTemplate<TData>>;
   /** Data by name, for the preview (`tradk email dev`). */
   samples?: Record<string, NoInfer<TData>>;
+  /** What it's about, to find it in the log: e.g. `order:42`. */
+  reference?(payload: TPayload): string;
+  /**
+   * How long the log keeps what it said, instead of the log's own setting.
+   * `false` for emails with secrets, e.g. a link to set a new password.
+   */
+  keepContent?: KeepContent;
   /** How its job is retried. */
   job?: JobOptions;
 }

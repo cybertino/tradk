@@ -38,6 +38,9 @@ importers:
       '@tradk/email':
         specifier: workspace:*
         version: link:../../packages/email
+      '@tradk/email-log':
+        specifier: workspace:*
+        version: link:../../packages/email-log
       '@tradk/email-smtp':
         specifier: workspace:*
         version: link:../../packages/email-smtp
@@ -242,6 +245,25 @@ importers:
       react-email:
         specifier: ^6.11.21
         version: 6.11.21(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/email-log:
+    dependencies:
+      '@tradk/db':
+        specifier: workspace:*
+        version: link:../db
+    devDependencies:
+      '@tradk/cli':
+        specifier: workspace:*
+        version: link:../cli
+      '@tradk/email':
+        specifier: workspace:*
+        version: link:../email
+      '@tradk/framework':
+        specifier: workspace:*
+        version: link:../framework
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

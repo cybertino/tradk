@@ -1,0 +1,35 @@
+{
+  "name": "@tradk/email-log",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "tradk": {
+    "core": false
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "prepack": "tradk migration diff && tradk migration unreleased"
+  },
+  "dependencies": {
+    "@tradk/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@tradk/cli": "workspace:*",
+    "@tradk/email": "workspace:*",
+    "@tradk/framework": "workspace:*",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@tradk/email": "workspace:*",
+    "@tradk/framework": "workspace:*"
+  }
+}

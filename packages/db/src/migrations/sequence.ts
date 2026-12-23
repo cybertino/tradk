@@ -116,6 +116,10 @@ function slotAfter(
   plugin: VersionedMigrations,
   migration: Migration,
 ): number {
+  if (migration.core === false) {
+    return 0;
+  }
+
   const version = requiredCore(core, plugin, migration);
 
   const existed = core.migrations.map((candidate) =>

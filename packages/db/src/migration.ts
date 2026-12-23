@@ -17,7 +17,8 @@
  *
  * `core`, in a plugin's migrations, is the version of the core it was written
  * for (the one installed when it was generated), so the runner can order it
- * after the core's migrations without knowing their ids.
+ * after the core's migrations without knowing their ids. It's `false` in a
+ * plugin that uses nothing of its core, so it works with any.
  */
 
 import type { ColumnType } from './columnTypes.js';
@@ -173,8 +174,8 @@ export interface MigrationDefinition {
    * step of expand / contract). Only allowed in a major version.
    */
   breaking?: boolean;
-  /** In a plugin: the version of the core this migration was written for. */
-  core?: string;
+  /** In a plugin: the version of the core this migration was written for, or `false` if it works with any. */
+  core?: string | false;
   up(ctx: MigrationContext): void | Promise<void>;
   down?(ctx: MigrationContext): void | Promise<void>;
 }

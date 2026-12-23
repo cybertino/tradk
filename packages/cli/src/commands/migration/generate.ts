@@ -85,7 +85,7 @@ export async function generateMigration(
 /** Writes the migration file and regenerates the index; returns their paths. */
 function writeMigration(
   migrationsDir: string,
-  input: { name?: string; core?: string; changes: SchemaChange[] },
+  input: { name?: string; core?: string | false; changes: SchemaChange[] },
 ): { file: string; index: string } {
   mkdirSync(migrationsDir, { recursive: true });
 
@@ -160,9 +160,16 @@ function reportChanges(changes: SchemaChange[], notes: string[]): void {
 /**
  * The installed version of a plugin's core (`"tradk": { "core": true }` in
  * its package.json), so the migration runs after the core's migrations that
- * it was written for. Undefined in a core.
+ * it was written for. `false` in a plugin for any core, undefined in a core.
  */
-function coreVersion(pkgDir: string, pkg: PackageJson): string | undefined {
+function coreVersion(
+  pkgDir: string,
+  pkg: PackageJson,
+): string | false | undefined {
+  if (pkg.tradk?.core === false) {
+    return false;
+  }
+
   const peers = Object.keys(pkg.peerDependencies ?? {}).map((name) => {
     const dir = packageDir(pkgDir, name);
 
@@ -223,10 +230,18 @@ function slug(name: string): string {
 // Sources
 // ---------------------------------------------------------------------------
 
+function coreLine(core: string | false | undefined): string {
+  if (core === undefined) {
+    return '';
+  }
+
+  return core === false ? '  core: false,\n' : `  core: '${core}',\n`;
+}
+
 function migrationSource(input: {
   id: string;
   name: string;
-  core?: string;
+  core?: string | false;
   changes: SchemaChange[];
 }): string {
   const up = codeBlock(input.changes.map((change) => change.up));
@@ -234,7 +249,7 @@ function migrationSource(input: {
     [...input.changes].reverse().map((change) => change.down),
   );
 
-  const core = input.core ? `  core: '${input.core}',\n` : '';
+  const core = coreLine(input.core);
   const breaking = input.changes.some((change) => change.breaking)
     ? '  breaking: true,\n'
     : '';

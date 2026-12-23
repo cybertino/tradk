@@ -4,6 +4,7 @@ export {
   type EmailPayload,
   type EmailTemplate,
 } from './email.js';
+export type { EmailLog, KeepContent, SentEmail } from './log.js';
 export { logEmails } from './logEmails.js';
 export {
   createMailer,

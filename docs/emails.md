@@ -65,6 +65,40 @@ dark styles. Gmail and Outlook may change the colours their own way, which
 "Recoloured" only roughly shows, and Outlook for Windows lays emails out with
 Word's engine. Send a test to check those.
 
+## Log
+
+`@tradk/email-log` remembers the emails that were sent. It's a plugin with tables of
+its own, and the mailer's log:
+
+```ts
+export const sentEmails = emailLog({
+  keepContent: { days: 30 }, // the default; or 'forever', or false
+  keepEntries: { days: 365 }, // the default; or 'forever'
+});
+
+createMailer({ ..., log: sentEmails });
+createTradk({ ..., plugins: { emailLog: sentEmails } });
+
+await tradk.plugins.emailLog.actions.listSentEmails({ reference: `order:${id}` });
+await tradk.plugins.emailLog.actions.getSentEmail(emailId);
+```
+
+- `emails` has a small row for each: its name, recipient, subject and when it was
+  sent. `email_contents` has what it said and the payload it was made from, and
+  loses it sooner. `missingReason` tells why an email has no content.
+- An email says what it's about with `reference: ({ orderId }) => \`order:${orderId}\``,
+and how long to keep its content with `keepContent`. It has to be `false` for an
+  email with secrets, e.g. a link to set a new password: the log has its payload too.
+- An email that the log has isn't sent again when its job runs once more. If the log
+  fails, emails are sent anyway, and it's logged with `console.error()`.
+- Expired emails are removed as new ones are saved, up to 100 at a time. If no emails
+  are sent, they stay. A new `keepContent` applies to emails sent from then on.
+- "Sent" means the mail server took it, not that it arrived. Emails that couldn't be
+  sent are failed jobs in `tradk.jobs`. Tests sent from the preview aren't in the log.
+
+An email like the demo shop's takes about 0.5 KB for a year and 2.7 KB more for 30
+days on Postgres, so 10,000 of them a month settle at about 90 MB.
+
 ## Sending in another way
 
 `EmailTransport` has one method, `send(message)`, so a service like SES is a small
@@ -72,7 +106,8 @@ package. `logEmails()` only logs, for development.
 
 `message.id` is the job's, the same on each attempt. A job can run more than once,
 so a transport passes it on if its service drops repeats. SMTP doesn't promise
-that: an email is sent twice if the worker dies right after sending it.
+that: an email is sent twice if the worker dies right after sending it, before it's
+in the log.
 
 `mailer.load`, `render` and `send` can also be called apart, e.g. to render in the
 worker and send from a cloud function.

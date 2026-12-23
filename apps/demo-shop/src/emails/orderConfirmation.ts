@@ -18,4 +18,5 @@ export const orderConfirmation = defineEmail({
   subject: ({ order }) => `Your order #${order.number}`,
   template: () => import('./OrderConfirmation.tsx'),
   samples: orderConfirmationSamples,
+  reference: ({ orderId }) => `order:${orderId}`,
 });

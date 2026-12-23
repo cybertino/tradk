@@ -26,7 +26,9 @@ import {
   createMailer,
   defineEmail,
   logEmails,
+  type EmailLog,
   type EmailMessage,
+  type SentEmail,
 } from '../src/index.js';
 
 class Users extends Table('users') {
@@ -66,6 +68,8 @@ const welcome = defineEmail({
   to: (user) => user.email,
   subject: (user) => `Welcome, ${user.name}`,
   template: () => import('./fixtures/Welcome.js'),
+  reference: ({ userId }) => `user:${userId}`,
+  keepContent: false,
   job: { attempts: 2, backoff: () => 0 },
 });
 
@@ -74,7 +78,31 @@ const sent: EmailMessage[] = [];
 const tried: string[] = [];
 let failures = 0;
 
+/** What the log has, and whether it works. */
+const saved: SentEmail[] = [];
+let logFails = false;
+
+const log: EmailLog = {
+  async wasSent(id) {
+    checkLog();
+
+    return saved.some((email) => email.id === id);
+  },
+
+  async save(email) {
+    checkLog();
+    saved.push(email);
+  },
+};
+
+function checkLog(): void {
+  if (logFails) {
+    throw new Error('The log is down');
+  }
+}
+
 const mailer = createMailer({
+  log,
   from: 'Club <club@example.com>',
   transport: {
     name: 'test',
@@ -126,6 +154,8 @@ beforeEach(() => {
   sent.length = 0;
   tried.length = 0;
   failures = 0;
+  saved.length = 0;
+  logFails = false;
 });
 
 /** Runs a worker until no job is left. */
@@ -181,6 +211,49 @@ describe('an email', () => {
     await work();
 
     expect(tried).toEqual([]);
+  });
+
+  it('is saved in the log once it was sent', async () => {
+    failures = 1;
+
+    await send(ADA);
+    await work();
+
+    expect(saved).toEqual([
+      {
+        id: sent[0]!.id,
+        name: 'welcome',
+        payload: { userId: ADA },
+        message: sent[0],
+        reference: `user:${ADA}`,
+        keepContent: false,
+      },
+    ]);
+  });
+
+  it("isn't sent if the log has it", async () => {
+    await send(ADA);
+
+    const [job] = await testDb.sql('select id from tradk.jobs');
+
+    saved.push({ id: job!.id } as SentEmail);
+    await work();
+
+    expect(tried).toEqual([]);
+  });
+
+  it('is sent once when the log fails', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    logFails = true;
+
+    await send(ADA);
+    await work();
+
+    expect(tried).toHaveLength(1);
+    expect(errors).toHaveBeenCalledTimes(2);
+
+    errors.mockRestore();
   });
 
   it('takes the payload of its load()', () => {

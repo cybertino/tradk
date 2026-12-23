@@ -69,6 +69,22 @@ describe('loadPackage', () => {
     });
   });
 
+  it('loads a plugin for any core, if it says so', async () => {
+    const pkg = { main: 'index.js', tradk: { core: false } };
+    const dir = writePackage(
+      'plugin',
+      pkg,
+      "export default () => ({ name: 'log', tables: { Entries: 'entries' } });",
+    );
+    const { definition, core } = await loadPackage(dir, pkg);
+
+    expect(definition).toMatchObject({
+      name: 'log',
+      tables: { Entries: 'entries' },
+    });
+    expect(core).toBeUndefined();
+  });
+
   it('rejects a core its plugins could not find', async () => {
     const pkg = { main: 'index.js' };
     const dir = writePackage(

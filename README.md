@@ -12,6 +12,7 @@ serves its own endpoints with its own framework.
 - `@tradk/next` — the routes of a contract as a Next.js route handler
 - `@tradk/api` — contracts: `defineRoute()`, a typed client (`createClient()`), and `createApi()` and `defineHandlers()` for the server
 - `@tradk/cli` — `tradk`: generates and applies migrations, and previews emails
+- `@tradk/email-log` — a plugin that remembers the emails that were sent
 - `@tradk/email` — the app's emails, sent by its worker ([docs](docs/emails.md)); `@tradk/email-smtp` sends them
   through a mail server, and `@tradk/email-preview` is the page of `tradk email dev`
 - `@tradk/shop` — the shop core

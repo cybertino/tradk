@@ -3,7 +3,7 @@ import loyalty from '@tradk/loyalty';
 import { usePostgres } from '@tradk/postgres';
 import shop from '@tradk/shop';
 
-import { mailer } from './mailer.ts';
+import { mailer, sentEmails } from './mailer.ts';
 import { onOrderPlaced } from './onOrderPlaced.ts';
 
 /** By default, in the Postgres for tests (`pnpm test:db`), which forgets everything when it stops. */
@@ -14,7 +14,7 @@ function create() {
   return createTradk({
     db: usePostgres({ connectionString: databaseUrl }),
     core: shop,
-    plugins: { loyalty },
+    plugins: { loyalty, emailLog: sentEmails },
     jobs: { ...mailer.jobs },
     on: { orderPlaced: onOrderPlaced },
   });

@@ -13,7 +13,7 @@ import {
 function migration(
   id: string,
   version: MigrationVersion | null,
-  core?: string,
+  core?: string | false,
 ) {
   return defineMigration({ id, version, core, up() {} });
 }
@@ -100,6 +100,14 @@ describe('buildMigrationSequence()', () => {
     expect(() =>
       order([shop([]), plugin('reviews', [migration('1_reviews', null)])]),
     ).toThrow('needs `core`');
+  });
+
+  it("takes a plugin's migrations that work with any core", () => {
+    const core = shop([migration('1_create', '1.0.0')]);
+
+    expect(
+      order([core, plugin('log', [migration('2_log', null, false)])]),
+    ).toEqual(['2_log', '1_create']);
   });
 
   it('accepts one core', () => {

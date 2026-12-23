@@ -1,0 +1,240 @@
+import type { KeepContent, SentEmail } from '@tradk/email';
+import { createTradk, defineCore, type Tradk } from '@tradk/framework';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+import {
+  createTestDb,
+  type TestDb,
+} from '../../postgres/test/helpers/testDb.js';
+import { emailLog, type EmailLogOptions } from '../src/index.js';
+
+const core = defineCore({ name: 'club', tables: {}, actions: {} });
+const log = emailLog();
+
+let testDb: TestDb;
+let tradk: Tradk<typeof core, { mails: typeof log }>;
+
+beforeAll(async () => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+
+  testDb = await createTestDb([]);
+  tradk = createTradk({ db: testDb.driver, core, plugins: { mails: log } });
+
+  await tradk.start();
+});
+
+afterAll(async () => {
+  await testDb?.drop();
+});
+
+beforeEach(async () => {
+  await testDb.sql('delete from mails.emails');
+});
+
+function email(id: string, changes: Partial<SentEmail> = {}): SentEmail {
+  return {
+    id,
+    name: 'welcome',
+    payload: { userId: 7 },
+    message: {
+      id,
+      from: 'club@example.com',
+      to: 'ada@example.com',
+      subject: 'Welcome',
+      html: '<p>Hello</p>',
+      text: 'Hello',
+    },
+    reference: 'user:7',
+    keepContent: undefined,
+    ...changes,
+  };
+}
+
+const save = (sent: SentEmail, options?: EmailLogOptions) =>
+  tradk.run(() => (options ? emailLog(options) : log).save(sent));
+
+const get = (id: string) =>
+  tradk.run(() => tradk.plugins.mails.actions.getSentEmail(id));
+
+const list = (
+  query?: Parameters<typeof tradk.plugins.mails.actions.listSentEmails>[0],
+) => tradk.run(() => tradk.plugins.mails.actions.listSentEmails(query));
+
+/** Moves everything the log has `days` into the past. */
+async function pass(days: number): Promise<void> {
+  const interval = `interval '${days} days'`;
+
+  await testDb.sql(`update mails.emails set sent_at = sent_at - ${interval}`);
+  await testDb.sql(
+    `update mails.email_contents set expires_at = expires_at - ${interval}`,
+  );
+}
+
+describe('save()', () => {
+  it('keeps the email with what it said', async () => {
+    await save(email('1'));
+
+    expect(await get('1')).toEqual({
+      id: '1',
+      name: 'welcome',
+      recipient: 'ada@example.com',
+      subject: 'Welcome',
+      reference: 'user:7',
+      sentAt: expect.any(Date),
+      storage: 'database',
+      missingReason: null,
+      content: { payload: { userId: 7 }, html: '<p>Hello</p>', text: 'Hello' },
+    });
+    expect(await tradk.run(() => log.wasSent('1'))).toBe(true);
+    expect(await tradk.run(() => log.wasSent('2'))).toBe(false);
+  });
+
+  it('keeps an email once', async () => {
+    await save(email('1'));
+    await save(email('1', { name: 'other' }));
+
+    expect((await list()).emails).toMatchObject([{ name: 'welcome' }]);
+  });
+
+  it("doesn't keep the content or the payload if the email says so", async () => {
+    await save(email('1', { keepContent: false }));
+
+    const saved = await get('1');
+
+    expect(saved).toMatchObject({ storage: null, missingReason: 'not_kept' });
+    expect(saved!.content).toBeUndefined();
+    expect(await testDb.sql('select * from mails.email_contents')).toEqual([]);
+  });
+
+  it('keeps long addresses and subjects', async () => {
+    const { message } = email('1');
+    const long = {
+      to: `${'a'.repeat(300)}@example.com`,
+      subject: 'Hi'.repeat(300),
+    };
+
+    await save(email('1', { message: { ...message, ...long } }));
+
+    expect(await get('1')).toMatchObject({
+      recipient: long.to,
+      subject: long.subject,
+    });
+  });
+});
+
+describe('expiry', () => {
+  /** Saving another email removes what expired. */
+  const saveNext = (options?: EmailLogOptions) => save(email('next'), options);
+
+  it('removes the content after 30 days, and the entry after a year', async () => {
+    await save(email('1'));
+    await pass(29);
+    await saveNext();
+
+    expect((await get('1'))!.content).toBeDefined();
+
+    await pass(2);
+    await saveNext();
+
+    expect(await get('1')).toMatchObject({
+      storage: null,
+      missingReason: 'expired',
+      content: undefined,
+    });
+
+    await pass(335);
+    await saveNext();
+
+    expect(await get('1')).toBeUndefined();
+  });
+
+  it.each<[string, KeepContent | undefined, KeepContent, boolean]>([
+    ["the log's", undefined, { days: 90 }, true],
+    ["the email's own", { days: 90 }, { days: 1 }, true],
+    ["the email's own, if shorter", { days: 1 }, 'forever', false],
+    ['for good', undefined, 'forever', true],
+  ])('follows the setting: %s', async (_name, own, keepContent, kept) => {
+    await save(email('1', { keepContent: own }), { keepContent });
+    await pass(60);
+    await saveNext();
+
+    expect((await get('1'))!.content !== undefined).toBe(kept);
+  });
+
+  it('keeps entries for as long as the app wants', async () => {
+    await save(email('1'));
+    await pass(10);
+    await saveNext({ keepEntries: 'forever' });
+
+    expect(await get('1')).toBeDefined();
+
+    await testDb.sql("delete from mails.emails where id = 'next'");
+    await saveNext({ keepEntries: { days: 7 } });
+
+    expect(await get('1')).toBeUndefined();
+    expect(
+      await testDb.sql(
+        "select * from mails.email_contents where email_id = '1'",
+      ),
+    ).toEqual([]);
+  });
+
+  it('works when several workers do it at once', async () => {
+    const errors = vi.spyOn(console, 'error');
+
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) => save(email(`old-${i}`))),
+    );
+    await pass(40);
+    await Promise.all(
+      Array.from({ length: 8 }, (_, i) => save(email(`new-${i}`))),
+    );
+
+    const rows = await testDb.sql(
+      "select count(*)::int as count from mails.email_contents where email_id like 'old-%'",
+    );
+
+    expect(rows).toEqual([{ count: 0 }]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('listSentEmails()', () => {
+  it('finds emails by recipient and reference, the newest first', async () => {
+    const { message } = email('');
+
+    await save(email('1'));
+    await pass(1);
+    await save(email('2', { reference: 'user:8' }));
+    await pass(1);
+    await save(email('3', { message: { ...message, to: 'bob@example.com' } }));
+
+    const ids = async (query?: Parameters<typeof list>[0]) =>
+      (await list(query)).emails.map(({ id }) => id);
+
+    expect(await ids()).toEqual(['3', '2', '1']);
+    expect(await ids({ recipient: 'ada@example.com' })).toEqual(['2', '1']);
+    expect(await ids({ reference: 'user:7' })).toEqual(['3', '1']);
+  });
+
+  it('gives a page at a time', async () => {
+    for (let i = 0; i < 21; i++) {
+      await save(email(String(i)));
+    }
+
+    expect(await list()).toMatchObject({ hasMore: true });
+
+    const second = await list({ page: 2 });
+
+    expect(second.emails).toHaveLength(1);
+    expect(second.hasMore).toBe(false);
+  });
+});

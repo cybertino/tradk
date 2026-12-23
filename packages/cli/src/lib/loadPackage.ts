@@ -50,7 +50,7 @@ async function loadPlugin(
   pkg: PackageJson,
   plugin: LoadedPlugin,
 ): Promise<LoadedPackage> {
-  const core = await loadCore(dir, pkg);
+  const core = pkg.tradk?.core === false ? undefined : await loadCore(dir, pkg);
   const { name, tables, migrations, extend } = plugin(core);
 
   return {
@@ -102,7 +102,8 @@ function coreName(pluginDir: string, plugin: PackageJson): string {
 
   throw new Error(
     "The plugin's core isn't in its peerDependencies. It has to be installed, " +
-      'and have `"tradk": { "core": true }` in its package.json.',
+      'and have `"tradk": { "core": true }` in its package.json. If the plugin uses nothing of a core, ' +
+      'add `"tradk": { "core": false }` to its own.',
   );
 }
 
