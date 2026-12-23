@@ -15,6 +15,9 @@ export class SentEmails extends Table('emails') {
   /** What it's about, e.g. `order:42`. */
   reference = text();
 
+  /** What the service that sent it calls it. Empty if it didn't say, e.g. a mail server. */
+  providerId = text();
+
   sentAt = timestamp({ withTimezone: true }).notNull().default(now());
 
   /** Where its content is: `database` for `EmailContents`. Empty if there's none. */

@@ -7,6 +7,7 @@ const config: NextConfig = {
     '@tradk/db',
     '@tradk/email',
     '@tradk/email-log',
+    '@tradk/email-ses',
     '@tradk/email-smtp',
     '@tradk/framework',
     '@tradk/loyalty',

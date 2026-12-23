@@ -1,5 +1,6 @@
 import type { JobRun } from '@tradk/framework';
 
+import { logEmails } from './logEmails.js';
 import type { EmailLog, LoggedEmail, SentEmail } from './log.js';
 import type {
   Emails,
@@ -7,6 +8,8 @@ import type {
   MailerOptions,
   ResendEmailInput,
 } from './mailer.js';
+
+import { isAllowed } from './onlyTo.js';
 
 type Options = MailerOptions<Emails>;
 
@@ -60,19 +63,27 @@ export async function deliverAgain(
 }
 
 async function send(
-  { from, transport, emails, log }: Options,
+  { from, transport, emails, onlyTo, log }: Options,
   id: string,
   { name, payload, reference, ...content }: LoggedEmail,
 ): Promise<void> {
   const message = { id, from, ...content };
 
-  await transport.send(message);
+  if (!isAllowed(onlyTo, message.to)) {
+    console.log("Not sent, as the mailer's `onlyTo` doesn't have the address:");
+    await logEmails().send(message);
+
+    return;
+  }
+
+  const receipt = await transport.send(message);
 
   await save(log, {
     id,
     name,
     payload,
     message,
+    providerId: receipt?.providerId,
     reference,
     // The app may not have the email anymore, if it's sent again
     keepContent: emails[name]?.keepContent,

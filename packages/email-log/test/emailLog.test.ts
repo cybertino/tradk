@@ -52,6 +52,7 @@ function email(id: string, changes: Partial<SentEmail> = {}): SentEmail {
       html: '<p>Hello</p>',
       text: 'Hello',
     },
+    providerId: 'ses-1',
     reference: 'user:7',
     keepContent: undefined,
     ...changes,
@@ -87,6 +88,7 @@ describe('save()', () => {
       name: 'welcome',
       recipient: 'ada@example.com',
       subject: 'Welcome',
+      providerId: 'ses-1',
       reference: 'user:7',
       sentAt: expect.any(Date),
       storage: 'database',
@@ -128,6 +130,14 @@ describe('save()', () => {
       subject: long.subject,
     });
   });
+});
+
+it("keeps the service's id of an email, if it gave one", async () => {
+  await save(email('1'));
+  await save(email('2', { providerId: undefined }));
+
+  expect(await get('1')).toMatchObject({ providerId: 'ses-1' });
+  expect(await get('2')).toMatchObject({ providerId: null });
 });
 
 describe('search', () => {

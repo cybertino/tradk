@@ -11,6 +11,8 @@ export interface SentEmail {
   name: string;
   payload: unknown;
   message: EmailMessage;
+  /** The id that the service gave it, if it did. */
+  providerId: string | undefined;
   /** What it's about, e.g. `order:42`. */
   reference: string | undefined;
   /** The email's own setting, instead of the log's. */

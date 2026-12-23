@@ -210,6 +210,7 @@ describe('sent emails', () => {
         id: 'sent',
         name: 'orderConfirmation',
         payload: { orderId: '1' },
+        providerId: undefined,
         reference: 'order:1',
         keepContent: undefined,
         message: {

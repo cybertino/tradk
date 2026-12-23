@@ -10,6 +10,7 @@ import {
 import { deliver, deliverAgain } from './deliver.js';
 import type { Email, EmailPayload } from './email.js';
 import type { EmailLog } from './log.js';
+import { isAllowed } from './onlyTo.js';
 import { renderEmail, type RenderedEmail } from './render.js';
 import type { EmailMessage, EmailTransport } from './transport.js';
 
@@ -20,6 +21,11 @@ export interface MailerOptions<E extends Emails> {
   from: string;
   transport: EmailTransport;
   emails: E;
+  /**
+   * For development: only these addresses get emails. Those to others are
+   * logged instead, e.g. to customers in a copy of the shop's database.
+   */
+  onlyTo?: string[];
   /** Remembers the emails its jobs send. Nothing does by default. */
   log?: EmailLog;
 }
@@ -44,6 +50,7 @@ export interface Mailer<E extends Emails = Emails> {
   /** What the email's template shows for a payload. Call it in a context. */
   load(name: keyof E, payload: unknown): Promise<object | undefined>;
   render(name: keyof E, data: object): Promise<RenderedEmail>;
+  /** Fails if `onlyTo` doesn't have the address. */
   send(message: Omit<EmailMessage, 'from'>): Promise<void>;
   /**
    * Queues an email that the log has, to be sent again as it was. Call it in a
@@ -77,7 +84,7 @@ const loadEmail = defineAction(
 export function createMailer<E extends Emails>(
   options: MailerOptions<E>,
 ): Mailer<E> {
-  const { from, transport, emails, log } = options;
+  const { from, transport, emails, onlyTo, log } = options;
 
   checkNames(emails);
 
@@ -94,7 +101,16 @@ export function createMailer<E extends Emails>(
     },
     load: (name, payload) => loadEmail({ email: emails[name]!, payload }),
     render: (name, data) => renderEmail(emails[name]!, data),
-    send: (message) => transport.send({ ...message, from }),
+
+    async send(message) {
+      if (!isAllowed(onlyTo, message.to)) {
+        throw new Error(
+          `The mailer's \`onlyTo\` doesn't have "${message.to}".`,
+        );
+      }
+
+      await transport.send({ ...message, from });
+    },
 
     async resend(input) {
       if (!(await log?.load(input.emailId))) {

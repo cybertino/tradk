@@ -13,7 +13,7 @@ export interface SaveEmailInput {
 /** Does nothing if the log has the email: two workers may have sent it. */
 export const saveEmail = defineAction(
   async (context, { email, keepContent }: SaveEmailInput) => {
-    const { id, name, message, reference } = email;
+    const { id, name, message, providerId, reference } = email;
     const keep = keepContent !== false;
 
     const [saved] = await context.db
@@ -24,6 +24,7 @@ export const saveEmail = defineAction(
         recipient: message.to,
         subject: message.subject,
         reference,
+        providerId,
         storage: keep ? 'database' : null,
         missingReason: keep ? null : 'not_kept',
       })

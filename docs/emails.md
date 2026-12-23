@@ -130,15 +130,44 @@ Without its content it can't be sent again (`EMAIL_NOT_KEPT`).
 An email like the demo shop's takes about 0.5 KB for a year and 2.7 KB more for 30
 days on Postgres, so 10,000 of them a month settle at about 90 MB.
 
-## Sending in another way
+## Sending them
 
-`EmailTransport` has one method, `send(message)`, so a service like SES is a small
-package. `logEmails()` only logs, for development.
+The mailer's `transport` is how emails leave the app:
+
+- `logEmails()` only logs them, for development.
+- `useSmtp({ url })` from `@tradk/email-smtp`: any mail server.
+- `useSes({ region })` from `@tradk/email-ses`: Amazon SES.
+
+```ts
+transport: useSes({ region: 'ap-southeast-2' }),
+```
+
+`useSes()` takes the AWS client's options, and `configurationSet`. Without
+`credentials` the client finds them itself: in the environment, `~/.aws`, or the
+server's role, so no password is needed. The role has to be allowed `ses:SendEmail`.
+SES has to know the domain or address in `from`, and until the account is out of its
+sandbox in that region, the recipient's too.
+
+### In development
+
+With `onlyTo` only your own addresses get emails, whatever the transport. Emails to
+others are logged, and don't count as sent. A test from the preview to another
+address fails.
+
+```ts
+onlyTo: process.env.EMAIL_ONLY_TO?.split(','),
+```
+
+### Another service
+
+`EmailTransport` has one method, `send(message)`, so another service is a small
+package. It fails if the service didn't accept the email, and may return the service's
+id of it as `providerId`, which the log keeps.
 
 `message.id` is the job's, the same on each attempt. A job can run more than once,
-so a transport passes it on if its service drops repeats. SMTP doesn't promise
-that: an email is sent twice if the worker dies right after sending it, before it's
-in the log.
+so a transport passes it on if its service drops repeats. SMTP doesn't promise that
+and SES has nothing for it: an email is sent twice if the worker dies right after
+sending it, before it's in the log.
 
 `mailer.load`, `render` and `send` can also be called apart, e.g. to render in the
 worker and send from a cloud function.

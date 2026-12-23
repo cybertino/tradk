@@ -1,18 +1,17 @@
-import { createMailer, logEmails } from '@tradk/email';
+import { createMailer } from '@tradk/email';
 import { emailLog } from '@tradk/email-log';
-import { useSmtp } from '@tradk/email-smtp';
 
 import { orderConfirmation } from '../emails/orderConfirmation.ts';
-
-const smtpUrl = process.env.SMTP_URL;
+import { emailTransport } from './emailTransport.ts';
 
 /** The emails that were sent, also a plugin of the app. */
 export const sentEmails = emailLog();
 
-/** Sends the shop's emails. Without a mail server it only logs them. */
+/** Sends the shop's emails, in development only to the addresses in `EMAIL_ONLY_TO` if it's set. */
 export const mailer = createMailer({
   from: process.env.EMAIL_FROM ?? 'Demo shop <orders@example.com>',
-  transport: smtpUrl ? useSmtp({ url: smtpUrl }) : logEmails(),
+  transport: emailTransport(),
   emails: { orderConfirmation },
+  onlyTo: process.env.EMAIL_ONLY_TO?.split(','),
   log: sentEmails,
 });

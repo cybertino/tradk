@@ -97,6 +97,7 @@ const save = (id: string, subject: string, keepContent?: false) =>
       id,
       name: 'welcome',
       payload: {},
+      providerId: undefined,
       reference: 'user:7',
       keepContent,
       message: {

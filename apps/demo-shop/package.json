@@ -20,6 +20,7 @@
     "@tradk/db": "workspace:*",
     "@tradk/email": "workspace:*",
     "@tradk/email-log": "workspace:*",
+    "@tradk/email-ses": "workspace:*",
     "@tradk/email-smtp": "workspace:*",
     "@tradk/framework": "workspace:*",
     "@tradk/loyalty": "workspace:*",

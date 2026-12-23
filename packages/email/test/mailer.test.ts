@@ -130,6 +130,8 @@ const mailer = createMailer({
       }
 
       sent.push(message);
+
+      return { providerId: `test-${sent.length}` };
     },
   },
   emails: { welcome },
@@ -172,9 +174,9 @@ beforeEach(() => {
 });
 
 /** Runs a worker until no job is left. */
-async function work(): Promise<void> {
+async function work(app: Pick<typeof tradk, 'work'> = tradk): Promise<void> {
   const controller = new AbortController();
-  const working = tradk.work({ signal: controller.signal, pollInterval: 10 });
+  const working = app.work({ signal: controller.signal, pollInterval: 10 });
 
   try {
     await vi.waitFor(async () =>
@@ -238,6 +240,7 @@ describe('an email', () => {
         name: 'welcome',
         payload: { userId: ADA },
         message: sent[0],
+        providerId: 'test-1',
         reference: `user:${ADA}`,
         keepContent: false,
       },
@@ -279,6 +282,7 @@ describe('resend()', () => {
     id: 'old',
     name: 'welcome',
     payload: { userId: ADA },
+    providerId: undefined,
     reference: `user:${ADA}`,
     keepContent: undefined,
     message: {
@@ -336,6 +340,52 @@ describe('resend()', () => {
     await expect(resend('unknown')).rejects.toMatchObject({
       code: 'EMAIL_NOT_KEPT',
     });
+  });
+});
+
+describe('onlyTo', () => {
+  const careful = createMailer({
+    log,
+    from: 'club@example.com',
+    transport: {
+      name: 'test',
+
+      async send(message) {
+        sent.push(message);
+      },
+    },
+    emails: { welcome },
+    onlyTo: ['Me <ME@example.com>'],
+  });
+  const message = { id: '1', subject: 'Hi', html: '<p>Hi</p>', text: 'Hi' };
+
+  it('sends to these addresses, and refuses the others', async () => {
+    await careful.send({ ...message, to: 'me@example.com' });
+
+    await expect(
+      careful.send({ ...message, to: 'ada@example.com' }),
+    ).rejects.toThrow(/onlyTo/);
+    expect(sent.map(({ to }) => to)).toEqual(['me@example.com']);
+  });
+
+  it("logs a job's email to another address, which doesn't count as sent", async () => {
+    const other = createTradk({
+      db: testDb.driver,
+      core: club,
+      jobs: { ...careful.jobs },
+    });
+
+    vi.mocked(console.log).mockClear();
+
+    await other.run(() => enqueue(careful.jobs.welcome, { userId: ADA }));
+
+    await work(other);
+
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringContaining('Email to ada@example.com'),
+    );
+    expect(sent).toEqual([]);
+    expect(saved).toEqual([]);
   });
 });
 

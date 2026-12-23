@@ -15,4 +15,8 @@ export {
   type MailerOptions,
 } from './mailer.js';
 export type { RenderedEmail } from './render.js';
-export type { EmailMessage, EmailTransport } from './transport.js';
+export type {
+  EmailMessage,
+  EmailReceipt,
+  EmailTransport,
+} from './transport.js';
