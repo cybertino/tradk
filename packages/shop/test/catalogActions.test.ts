@@ -75,6 +75,10 @@ async function createFacet(...values: string[]) {
   });
 }
 
+/** A file that's somewhere else. */
+const createAsset = async (url: string) =>
+  (await run((actions) => actions.createAsset({ url }))).id;
+
 async function createMug() {
   const slug = unique('mug');
 
@@ -142,7 +146,7 @@ async function readProduct(id: string) {
     .where((p) => eq(p.id, id))
     .with({
       variants: { with: { optionValues: true } },
-      images: true,
+      images: { with: { asset: true } },
       facetValues: true,
       categories: true,
     })
@@ -548,9 +552,10 @@ describe('products', () => {
 
   it('are deleted with their variants and images', async () => {
     const { id } = await createShirt('S', 'M');
+    const assetId = await createAsset('shirt.jpg');
 
     await run((actions) =>
-      actions.createProductImage({ productId: id, url: 'shirt.jpg' }),
+      actions.createProductImage({ productId: id, assetId }),
     );
     await run((actions) => actions.deleteProduct(id));
 
@@ -639,10 +644,15 @@ describe('images', () => {
   it('are added, changed, reordered and deleted', async () => {
     const { id: productId, variants } = await createShirt('S');
 
-    const add = (url: string) =>
-      run((actions) => actions.createProductImage({ productId, url }));
+    const add = async (url: string) => {
+      const assetId = await createAsset(url);
+
+      return run((actions) =>
+        actions.createProductImage({ productId, assetId }),
+      );
+    };
     const images = async () =>
-      (await readProduct(productId)).images.map((image) => image.url);
+      (await readProduct(productId)).images.map((image) => image.asset.key);
 
     const front = await add('front.jpg');
     const back = await add('back.jpg');
@@ -667,7 +677,7 @@ describe('images', () => {
 
     expect(
       await run((actions) => actions.deleteProductImage(front.id)),
-    ).toEqual({ id: front.id, url: 'front.jpg' });
+    ).toEqual({ id: front.id });
     expect(await images()).toEqual(['back.jpg']);
   });
 
@@ -675,15 +685,16 @@ describe('images', () => {
     const { id: productId } = await createShirt('S');
     const { variants } = await createShirt('S');
     const variantId = variants[0]!.id;
+    const assetId = await createAsset('a.jpg');
 
     await expect(
       run((actions) =>
-        actions.createProductImage({ productId, url: 'a.jpg', variantId }),
+        actions.createProductImage({ productId, assetId, variantId }),
       ),
     ).rejects.toThrow("doesn't exist");
 
     const image = await run((actions) =>
-      actions.createProductImage({ productId, url: 'a.jpg' }),
+      actions.createProductImage({ productId, assetId }),
     );
 
     await expect(

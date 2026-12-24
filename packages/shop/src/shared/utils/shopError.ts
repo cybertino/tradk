@@ -7,6 +7,8 @@ export type ShopErrorCode =
   /** The list to sort has other rows by now. */
   | 'LIST_CHANGED'
   // Catalog
+  /** `details`: `assetId`. */
+  | 'ASSET_NOT_IMAGE'
   | 'CATEGORY_IN_ITSELF'
   | 'CATEGORY_NOT_EMPTY'
   | 'LAST_VARIANT'

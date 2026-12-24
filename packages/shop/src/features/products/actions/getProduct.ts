@@ -10,7 +10,7 @@ export const getProduct = defineAction(async ({ db }, id: string) => {
     .query(Products)
     .where((t) => eq(t.id, id))
     .with({
-      images: true,
+      images: { with: { asset: true } },
       facetValues: true,
       variants: { with: { optionValues: true } },
       options: { with: { option: { with: { values: true } } } },

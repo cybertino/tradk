@@ -30,7 +30,7 @@ export interface AdminProps {
   apiUrl: string;
   /** Where the admin itself is, e.g. `/admin`. */
   basePath?: string;
-  /** Stores a file where the app has them, and returns its URL. Without it, images can't be added. */
+  /** Stores a file where the app has them. Without it, images can't be added. */
   uploadFile?: UploadFile;
   /** What the app puts in the slots: `defineComponents()`. */
   components?: AdminComponents;

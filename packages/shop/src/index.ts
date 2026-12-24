@@ -1,5 +1,6 @@
 import { defineCore } from '@tradk/framework';
 
+import * as assets from './features/assets/index.js';
 import * as carts from './features/carts/index.js';
 import * as categories from './features/categories/index.js';
 import * as customers from './features/customers/index.js';
@@ -12,6 +13,8 @@ import * as quotes from './features/quotes/index.js';
 import migrations from './migrations/index.js';
 
 // By name, so the types of plugins and apps can refer to them
+export * from './features/assets/tables/index.js';
+export * from './features/assets/events.js';
 export * from './features/carts/tables/index.js';
 export * from './features/categories/tables/index.js';
 export * from './features/customers/tables/index.js';
@@ -21,6 +24,11 @@ export * from './features/orders/tables/index.js';
 export * from './features/orders/events.js';
 export * from './features/products/tables/index.js';
 export * from './features/quotes/tables/index.js';
+export type {
+  NewAsset,
+  NewLinkedAsset,
+  NewStoredAsset,
+} from './features/assets/actions/index.js';
 export type {
   CartItemChanges,
   NewCart,
@@ -81,6 +89,7 @@ export type { ShopErrorCode } from './shared/utils/shopError.js';
 const shop = defineCore({
   name: 'shop',
   tables: {
+    ...assets.tables,
     ...carts.tables,
     ...categories.tables,
     ...customers.tables,
@@ -91,6 +100,7 @@ const shop = defineCore({
     ...quotes.tables,
   },
   actions: {
+    ...assets.actions,
     ...carts.actions,
     ...categories.actions,
     ...customers.actions,
@@ -101,7 +111,11 @@ const shop = defineCore({
     ...quotes.actions,
   },
   events: {
+    ...assets.events,
     ...orders.events,
+  },
+  jobs: {
+    ...assets.jobs,
   },
   migrations,
 });

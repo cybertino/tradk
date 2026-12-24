@@ -41,7 +41,17 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
     },
 
     listProducts: ({ query }) => actions.listProducts(query),
-    getProduct: ({ params: { id } }) => actions.getProduct(id),
+    getProduct: async ({ params: { id } }) => {
+      const product = await actions.getProduct(id);
+
+      return {
+        ...product,
+        images: product.images.map(({ asset, ...image }) => ({
+          ...image,
+          url: asset.key,
+        })),
+      };
+    },
     createProduct: ({ body }) => actions.createProduct(body),
 
     updateProduct: async ({ params: { id }, body }) => {

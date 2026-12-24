@@ -15,7 +15,7 @@ export const getCatalogProduct = defineAction(async ({ db }, slug: string) => {
     .query(Products)
     .where((t) => and(eq(t.slug, slug), eq(t.active, true)))
     .with({
-      images: true,
+      images: { with: { asset: true } },
       variants: { with: { optionValues: true } },
       options: { with: { option: true } },
     })

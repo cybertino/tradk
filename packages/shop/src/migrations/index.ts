@@ -8,6 +8,7 @@ import m20261217001442_keep_carts from './20261217001442_keep_carts.js';
 import m20261217001544_add_orders from './20261217001544_add_orders.js';
 import m20261219100000_add_options from './20261219100000_add_options.js';
 import m20261219140000_rename_options from './20261219140000_rename_options.js';
+import m20261224061500_add_assets from './20261224061500_add_assets.js';
 
 export default defineMigrations(import.meta.url, [
   m20261216142957_create_tables,
@@ -18,4 +19,5 @@ export default defineMigrations(import.meta.url, [
   m20261217001544_add_orders,
   m20261219100000_add_options,
   m20261219140000_rename_options,
+  m20261224061500_add_assets,
 ]);

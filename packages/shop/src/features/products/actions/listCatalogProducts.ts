@@ -33,7 +33,10 @@ export const listCatalogProducts = defineAction(
       .where((t) => inArray(t.id, ids))
       .orderBy((t) => t.name)
       .orderBy((t) => t.id)
-      .with({ images: true, variants: { with: { optionValues: true } } });
+      .with({
+        images: { with: { asset: true } },
+        variants: { with: { optionValues: true } },
+      });
 
     return {
       products: rows.map((product) => ({

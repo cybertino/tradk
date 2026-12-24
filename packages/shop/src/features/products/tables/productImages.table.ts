@@ -6,10 +6,10 @@ import {
   randomUuid,
   uuid,
   string,
-  text,
 } from '@tradk/db';
 
 import { createdAt, updatedAt } from '../../../shared/columns/timestamps.js';
+import { Assets } from '../../assets/tables/index.js';
 import { ProductVariants } from './productVariants.table.js';
 import { Products } from './products.table.js';
 
@@ -25,16 +25,24 @@ export class ProductImages extends Table('product_images') {
     onDelete: 'set null',
   });
 
-  url = text().notNull();
+  assetId = uuid()
+    .notNull()
+    .references(() => Assets);
+
   alt = string();
   sortOrder = integer().notNull().default(0);
   createdAt = createdAt();
   updatedAt = updatedAt();
 
   product = one(() => Products, this.productId);
+  asset = one(() => Assets, this.assetId);
   variant = one(() => ProductVariants, this.variantId);
 
   protected constraints() {
-    return [index([this.productId, this.sortOrder]), index(this.variantId)];
+    return [
+      index([this.productId, this.sortOrder]),
+      index(this.variantId),
+      index(this.assetId),
+    ];
   }
 }

@@ -7,7 +7,7 @@ import { ProductImages } from '../tables/index.js';
 import type { NewProductImage } from './createProductImage.js';
 
 export type ProductImageChanges = Partial<
-  Omit<NewProductImage, 'productId'>
+  Omit<NewProductImage, 'productId' | 'assetId'>
 > & { id: string };
 
 /** Changes the given fields, and leaves the others. */

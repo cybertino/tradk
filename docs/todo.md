@@ -338,6 +338,17 @@ See [emails](emails.md) and [SMS](sms.md).
 - [ ] **Delivery status**: "Sent" means that the provider took the message, not
       that it arrived. Bounces and undelivered SMS aren't known.
 
+## Assets
+
+See [Assets](assets.md).
+
+- [ ] **`@tradk/assets-s3`**: with uploads straight from the browser, for large files.
+      Azure's Blob Storage later.
+- [ ] **Sizes of images**: smaller versions, made when they're first asked for.
+- [ ] **Videos and documents of products**, not only images.
+- [ ] **A library in the admin**, to choose files that are there already.
+- [ ] **Private files**, e.g. invoices.
+
 ## PDFs
 
 See [PDFs](pdf.md).

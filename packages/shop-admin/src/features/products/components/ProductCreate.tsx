@@ -2,6 +2,7 @@ import {
   MarkdownInput,
   PageTitle,
   TextInput,
+  type UploadedFile,
   useAction,
   useAdmin,
   useForm,
@@ -95,7 +96,7 @@ export function ProductCreate({ options: shared, routes }: ProductCreateProps) {
         description: description || null,
         active,
         facetValues,
-        images: images.map(({ url, alt }) => ({ url, alt })),
+        images: images.map(({ id, alt }) => ({ assetId: id, alt })),
         ...newProductOf(draft, slug),
       },
     });
@@ -196,17 +197,17 @@ export function ProductCreate({ options: shared, routes }: ProductCreateProps) {
   );
 }
 
-/** The images that the product will have. Their files are stored already. */
+/** The images that the product will have, with the ids of their files, which are stored already. */
 function useDraftImages() {
   const [images, setImages] = useState<PanelImage[]>([]);
 
   return {
     images,
     // Others may have been added while the files were stored
-    add: (urls: string[]) =>
+    add: (files: UploadedFile[]) =>
       setImages((current) => [
         ...current,
-        ...urls.map((url) => ({ id: url, url, alt: null })),
+        ...files.map(({ id, url }) => ({ id, url, alt: null })),
       ]),
     move: (from: number, to: number) => setImages(moved(images, from, to)),
     changeAlt: (id: string, alt: string | null) =>

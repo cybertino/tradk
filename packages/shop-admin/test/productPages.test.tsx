@@ -53,7 +53,12 @@ const uploadFile = async (file: File) => {
     throw new Error('No SVG.');
   }
 
-  return `/uploads/${file.name}`;
+  const url = `/uploads/${file.name}`;
+  const { id } = await admin.tradk.run(() =>
+    admin.tradk.actions.createAsset({ url }),
+  );
+
+  return { id, url };
 };
 
 function open(path: string): void {
@@ -737,10 +742,10 @@ const storedImages = async (slug: string) => {
   const product = await admin.db
     .query(admin.tradk.tables.Products)
     .where((t) => eq(t.slug, slug))
-    .with({ images: true })
+    .with({ images: { with: { asset: true } } })
     .first();
 
-  return product!.images.map(({ url, alt }) => ({ url, alt }));
+  return product!.images.map(({ asset, alt }) => ({ url: asset.key, alt }));
 };
 
 it('creates a product with images and a formatted description', async () => {

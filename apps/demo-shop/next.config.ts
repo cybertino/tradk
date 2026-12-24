@@ -4,6 +4,7 @@ const config: NextConfig = {
   // Node.js loads these itself, as any server package with a database driver. While they're linked from this
   // repository, `next build` bundles them anyway, which works too.
   serverExternalPackages: [
+    '@tradk/assets',
     '@tradk/db',
     '@tradk/email',
     '@tradk/email-log',

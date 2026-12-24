@@ -1,30 +1,48 @@
-import { MAX_UPLOAD_BYTES, saveUpload } from '../../../../server/uploads';
+import type { AssetErrorCode } from '@tradk/assets';
+import { ActionError } from '@tradk/framework';
 
-/** Stores an image, sent as it is. Not in the contract, whose bodies are JSON. */
+import { assets } from '../../../../server/assets';
+import { tradk } from '../../../../server/tradk';
+
+const STATUSES: Record<AssetErrorCode, number> = {
+  ASSET_TYPE_NOT_ALLOWED: 415,
+  ASSET_CONTENT_INVALID: 415,
+  ASSET_TOO_LARGE: 413,
+};
+
+/** Stores a file, sent as it is, with its name in a header. Not in the contract, whose bodies are JSON. */
 export async function POST(request: Request): Promise<Response> {
   // As the rest of the admin's API
   if (process.env.NODE_ENV !== 'development') {
     return refused(401, 'Not allowed');
   }
 
-  if (Number(request.headers.get('content-length')) > MAX_UPLOAD_BYTES) {
-    return refused(413, 'An image can have 10 MB at most.');
+  const filename = request.headers.get('x-filename');
+
+  if (!request.body || !filename) {
+    return refused(400, 'There is no file.');
   }
 
-  const content = new Uint8Array(await request.arrayBuffer());
+  tradk.connect();
 
-  if (content.length > MAX_UPLOAD_BYTES) {
-    return refused(413, 'An image can have 10 MB at most.');
+  try {
+    const { id, url } = await assets.upload({
+      content: request.body,
+      filename: decodeURIComponent(filename),
+      save: (file) => tradk.run(() => tradk.actions.createAsset(file)),
+    });
+
+    return Response.json({ id, url }, { status: 201 });
+  } catch (error) {
+    const status =
+      error instanceof ActionError && STATUSES[error.code as AssetErrorCode];
+
+    if (!status) {
+      throw error;
+    }
+
+    return refused(status, (error as Error).message);
   }
-
-  const url = await saveUpload(
-    request.headers.get('content-type') ?? '',
-    content,
-  );
-
-  return url
-    ? Response.json({ url }, { status: 201 })
-    : refused(415, 'Only JPEG, PNG, WebP, AVIF and GIF images can be added.');
 }
 
 function refused(status: number, message: string): Response {

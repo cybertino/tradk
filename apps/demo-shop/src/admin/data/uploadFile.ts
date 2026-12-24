@@ -1,19 +1,25 @@
-/** Stores an image on the app's server. Returns its URL. */
-export async function uploadFile(file: File): Promise<string> {
+import type { UploadedFile } from '@tradk/admin-react';
+
+/** Stores a file on the app's server. */
+export async function uploadFile(file: File): Promise<UploadedFile> {
   const response = await fetch('/api/admin/uploads', {
     method: 'POST',
-    headers: { 'content-type': file.type },
+    // Headers can't have all letters
+    headers: { 'x-filename': encodeURIComponent(file.name) },
     body: file,
   });
 
-  const { url, message } = (await response.json()) as {
-    url?: string;
+  if (!response.ok) {
+    throw new Error(await messageOf(response));
+  }
+
+  return (await response.json()) as UploadedFile;
+}
+
+async function messageOf(response: Response): Promise<string> {
+  const { message } = (await response.json().catch(() => ({}))) as {
     message?: string;
   };
 
-  if (!url) {
-    throw new Error(message ?? "The image couldn't be stored.");
-  }
-
-  return url;
+  return message ?? "The file couldn't be stored.";
 }

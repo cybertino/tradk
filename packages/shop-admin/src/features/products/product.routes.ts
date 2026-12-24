@@ -28,7 +28,7 @@ const Image = z.object({
 });
 
 const NewImage = z.object({
-  url: z.string().min(1),
+  assetId: z.uuid(),
   alt: z.string().nullish(),
 });
 
@@ -222,7 +222,7 @@ export function productRoutes<F extends ProductFields>(fields: F) {
       path: '/products',
       body: NewProduct,
       response: { 201: ById },
-      errors: variantErrors,
+      errors: { ...variantErrors, ASSET_NOT_IMAGE: 409 },
     }),
 
     updateProduct: defineRoute({
@@ -258,7 +258,7 @@ export function productRoutes<F extends ProductFields>(fields: F) {
       params: ById,
       body: NewImage,
       response: { 201: ById },
-      errors: { NOT_FOUND: 404 },
+      errors: { NOT_FOUND: 404, ASSET_NOT_IMAGE: 409 },
     }),
 
     updateImage: defineRoute({

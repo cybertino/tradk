@@ -1,4 +1,4 @@
-import { useAction, useForm } from '@tradk/admin-react';
+import { type UploadedFile, useAction, useForm } from '@tradk/admin-react';
 
 import { useReorder } from '../../../hooks/useReorder.js';
 import type { ShopAdminRoutes } from '../../../routes.js';
@@ -28,9 +28,9 @@ export function ProductImages({ product, routes }: ProductImagesProps) {
   }
 
   /** One by one, as each is placed after the one before. */
-  async function add(urls: string[]): Promise<void> {
-    for (const url of urls) {
-      const [, error] = await create({ params, body: { url } });
+  async function add(files: UploadedFile[]): Promise<void> {
+    for (const { id: assetId } of files) {
+      const [, error] = await create({ params, body: { assetId } });
 
       show(error);
     }

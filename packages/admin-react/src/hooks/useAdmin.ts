@@ -4,8 +4,15 @@ import type { Location } from '../features/pages/hooks/useRouter.js';
 import type { NavSection } from '../features/pages/page.types.js';
 import type { AdminComponents } from '../features/slots/slot.types.js';
 
-/** Stores a file, e.g. a product's image, and returns its URL. What it throws is shown. */
-export type UploadFile = (file: File) => Promise<string>;
+/** A file that the app has, e.g. for a product's image. */
+export interface UploadedFile {
+  /** The asset's. */
+  id: string;
+  url: string;
+}
+
+/** Stores a file. What it throws is shown. */
+export type UploadFile = (file: File) => Promise<UploadedFile>;
 
 export interface NavigateOptions {
   /** Going back skips the current page. */
@@ -19,7 +26,7 @@ export interface NavigateOptions {
 export interface AdminContext {
   /** Where the contract's routes are served, e.g. `/api/admin`. */
   apiUrl: string;
-  /** Stores a file and says where it is, if the app has a place for files. */
+  /** Stores a file, if the app has a place for files. */
   uploadFile?: UploadFile;
   components: AdminComponents;
   location: Location;

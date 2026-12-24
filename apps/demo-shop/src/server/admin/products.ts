@@ -2,13 +2,14 @@ import { defineHandlers } from '@tradk/api/server';
 
 import { adminRoutes } from '../../contract/admin';
 import { tradk } from '../tradk';
-import { deleteUpload } from '../uploads';
+import { withImageUrls } from '../withImageUrls';
 
 const { actions } = tradk;
 
 export const productHandlers = defineHandlers(adminRoutes, {
   listProducts: ({ query }) => actions.listProducts(query),
-  getProduct: ({ params: { id } }) => actions.getProduct(id),
+  getProduct: async ({ params: { id } }) =>
+    withImageUrls(await actions.getProduct(id)),
   createProduct: ({ body }) => actions.createProduct(body),
 
   updateProduct: async ({ params: { id }, body }) => {
@@ -16,10 +17,7 @@ export const productHandlers = defineHandlers(adminRoutes, {
   },
 
   deleteProduct: async ({ params: { id } }) => {
-    const { images } = await actions.getProduct(id);
-
     await actions.deleteProduct(id);
-    await Promise.all(images.map(({ url }) => deleteUpload(url)));
   },
 
   setProductOptions: async ({ params: { id }, body }) => {
@@ -34,9 +32,7 @@ export const productHandlers = defineHandlers(adminRoutes, {
   },
 
   deleteImage: async ({ params: { id } }) => {
-    const { url } = await actions.deleteProductImage(id);
-
-    await deleteUpload(url);
+    await actions.deleteProductImage(id);
   },
 
   reorderImages: async ({ params: { id }, body: { ids } }) => {

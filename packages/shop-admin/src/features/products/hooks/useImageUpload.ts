@@ -1,9 +1,9 @@
-import { useAdmin } from '@tradk/admin-react';
+import { type UploadedFile, useAdmin } from '@tradk/admin-react';
 import { useState } from 'react';
 
 /** Stores files where the app has them, then adds those that could be stored, in their order. */
 export function useImageUpload(
-  onAdd: (urls: string[]) => void | Promise<void>,
+  onAdd: (files: UploadedFile[]) => void | Promise<void>,
 ) {
   const { uploadFile } = useAdmin();
   const [uploading, setUploading] = useState(false);

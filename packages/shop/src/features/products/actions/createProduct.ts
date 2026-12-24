@@ -31,7 +31,7 @@ export interface NewProduct {
   description?: string | null;
   active?: boolean;
   /** In the order to show: the first one stands for the product. */
-  images?: Pick<NewProductImage, 'url' | 'alt'>[];
+  images?: Pick<NewProductImage, 'assetId' | 'alt'>[];
   /** What its variants differ by, in the order to show: shared options, and new ones that only it has. */
   options?: ProductOptionChoice[];
   /** What describes it, for the catalog's filters. */

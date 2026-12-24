@@ -1,4 +1,9 @@
-import { ErrorMessage, Sortable, SortableItem } from '@tradk/admin-react';
+import {
+  ErrorMessage,
+  Sortable,
+  SortableItem,
+  type UploadedFile,
+} from '@tradk/admin-react';
 import { Badge, Button, Card, cn } from '@tradk/admin-react/primitives';
 import { ImagePlusIcon, PlusIcon } from 'lucide-react';
 import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
@@ -11,7 +16,7 @@ interface ImagesPanelProps {
   images: PanelImage[];
   /** Why the last change wasn't made. */
   error?: string;
-  onAdd(urls: string[]): void | Promise<void>;
+  onAdd(files: UploadedFile[]): void | Promise<void>;
   onMove(from: number, to: number): void;
   onAltChange(id: string, alt: string | null): void;
   onRemove(id: string): void;

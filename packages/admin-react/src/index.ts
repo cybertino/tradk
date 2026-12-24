@@ -1,5 +1,9 @@
 export * from './components/index.js';
-export { useAdmin, type UploadFile } from './hooks/useAdmin.js';
+export {
+  useAdmin,
+  type UploadedFile,
+  type UploadFile,
+} from './hooks/useAdmin.js';
 export { formatDateTime } from './utils/dateTime.js';
 export { listQueryOf, type ListQueryValue } from './utils/listQuery.js';
 export { formatMoney } from './utils/money.js';

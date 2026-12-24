@@ -3,6 +3,7 @@ import loyalty from '@tradk/loyalty';
 import { usePostgres } from '@tradk/postgres';
 import shop from '@tradk/shop';
 
+import { assets } from './assets.ts';
 import { mailer, sentEmails } from './mailer.ts';
 import { onOrderPlaced } from './onOrderPlaced.ts';
 import { sentSms, texter } from './texter.ts';
@@ -16,8 +17,8 @@ function create() {
     db: usePostgres({ connectionString: databaseUrl }),
     core: shop,
     plugins: { loyalty, emailLog: sentEmails, smsLog: sentSms },
-    jobs: { ...mailer.jobs, ...texter.jobs },
-    on: { orderPlaced: onOrderPlaced },
+    jobs: { ...mailer.jobs, ...texter.jobs, ...assets.jobs },
+    on: { orderPlaced: onOrderPlaced, assetDeleted: assets.onDeleted },
   });
 }
 

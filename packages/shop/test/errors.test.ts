@@ -179,7 +179,8 @@ describe('errors', () => {
 
   it('say which row to refer to was not found', async () => {
     const missing = (entity: string) => ({ entity, id: unknownId });
-    const image = { productId: unknownId, url: '/mug.jpg' };
+    const asset = await shop.run((a) => a.createAsset({ url: '/mug.jpg' }));
+    const image = { productId: unknownId, assetId: asset.id };
 
     await expectError(
       (a) => a.createCart({ customerId: unknownId }),

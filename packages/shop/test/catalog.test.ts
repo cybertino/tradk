@@ -14,6 +14,7 @@ import shop, {
   ProductOptionValues,
   ProductCategories,
   ProductFacetValues,
+  Assets,
   ProductImages,
   Products,
   ProductVariants,
@@ -371,18 +372,28 @@ describe('images', () => {
       .where((v) => eq(v.productId, productId))
       .first();
 
+    const [back, front] = await testDb.db
+      .insert(Assets)
+      .values([{ key: 'back.jpg' }, { key: 'front.jpg' }])
+      .returning((t) => ({ id: t.id }));
+
     await testDb.db.insert(ProductImages).values([
-      { productId, url: 'back.jpg', sortOrder: 20 },
-      { productId, url: 'front.jpg', sortOrder: 10, variantId: variant!.id },
+      { productId, assetId: back!.id, sortOrder: 20 },
+      {
+        productId,
+        assetId: front!.id,
+        sortOrder: 10,
+        variantId: variant!.id,
+      },
     ]);
 
     const product = await testDb.db
       .query(Products)
       .where((p) => eq(p.id, productId))
-      .with({ images: { with: { variant: true } } })
+      .with({ images: { with: { asset: true, variant: true } } })
       .first();
 
-    expect(product!.images.map((image) => image.url)).toEqual([
+    expect(product!.images.map((image) => image.asset.key)).toEqual([
       'front.jpg',
       'back.jpg',
     ]);

@@ -2,6 +2,7 @@ import { createTradk } from '@tradk/framework';
 import loyalty from '@tradk/loyalty';
 import shop from '@tradk/shop';
 
+import { assets } from '../../src/server/assets';
 import { mailer, sentEmails } from '../../src/server/mailer';
 import { sentSms, texter } from '../../src/server/texter';
 import {
@@ -26,7 +27,8 @@ export async function testTradkModule() {
       db: testDb.driver,
       core: shop,
       plugins: { loyalty, emailLog: sentEmails, smsLog: sentSms },
-      jobs: { ...mailer.jobs, ...texter.jobs },
+      jobs: { ...mailer.jobs, ...texter.jobs, ...assets.jobs },
+      on: { assetDeleted: assets.onDeleted },
     }),
   };
 }

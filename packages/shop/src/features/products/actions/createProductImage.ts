@@ -2,6 +2,7 @@ import { columnsOf, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { nextSortOrder } from '../../../shared/internal/nextSortOrder.js';
+import { checkImageAsset } from '../internal/checkImageAsset.js';
 import { checkImageVariant } from '../internal/checkImageVariant.js';
 import { ProductImages } from '../tables/index.js';
 
@@ -9,8 +10,8 @@ export interface NewProductImage {
   productId: string;
   /** The variant it shows, if it isn't for the whole product. */
   variantId?: string | null;
-  /** Where the app stores the file: the shop only keeps its address. */
-  url: string;
+  /** From `createAsset()`. Several products can have the same. */
+  assetId: string;
   alt?: string | null;
   /** Last in the product if left out. */
   sortOrder?: number;
@@ -18,6 +19,8 @@ export interface NewProductImage {
 
 export const createProductImage = defineAction(
   async ({ db }, params: NewProductImage) => {
+    await checkImageAsset(params.assetId);
+
     if (params.variantId) {
       await checkImageVariant({
         productId: params.productId,
