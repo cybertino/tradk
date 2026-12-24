@@ -81,6 +81,8 @@ describe('save()', () => {
     expect(await get('1')).toEqual({
       id: '1',
       name: 'welcome',
+      status: 'sent',
+      attempts: 1,
       recipient: '+61491570156',
       reference: 'user:7',
       parts: 1,
@@ -88,7 +90,9 @@ describe('save()', () => {
       sentAt: expect.any(Date),
       text: 'Welcome',
       textExpiresAt: expect.any(Date),
+      payload: null,
       missingReason: null,
+      failures: [],
     });
     expect(await tradk.run(() => log.wasSent('1'))).toBe(true);
     expect(await tradk.run(() => log.wasSent('2'))).toBe(false);

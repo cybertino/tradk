@@ -8,51 +8,60 @@ import {
 } from '@tradk/admin-react/primitives';
 import { EyeIcon } from 'lucide-react';
 
+import type { EmailLogRoutes } from '../routes.js';
 import type { ListedEmail } from '../types.js';
 import { emailPath } from '../utils/emailPath.js';
-import { MISSING_TEXTS, sentAt } from '../utils/emailTexts.js';
+import { sentOn, titleOf } from '../utils/emailTexts.js';
+import { EmailStatus } from './EmailStatus.js';
+import { RetryButton } from './RetryButton.js';
+
+interface SentEmailRowProps {
+  email: ListedEmail;
+  routes: EmailLogRoutes;
+  /** For the side panel, which is narrow. */
+  compact?: boolean;
+}
 
 /** A click anywhere in the row opens the email, if there's something to show. */
-export function SentEmailRow({ email }: { email: ListedEmail }) {
+export function SentEmailRow({ email, routes, compact }: SentEmailRowProps) {
   const { location } = useAdmin();
-  const { id, subject, recipient, missingReason } = email;
+  const { id, recipient, status, missingReason } = email;
+  const title = titleOf(email);
+  const hasPreview = status === 'sent' && !missingReason;
 
   return (
     <Item className="relative">
       <ItemContent>
-        <ItemTitle>
-          {missingReason ? (
-            <span className="wrap-anywhere">{subject}</span>
+        <ItemTitle className="w-full items-start justify-between gap-3">
+          {hasPreview ? (
+            <RowLink to={emailPath(id, location.path)}>{title}</RowLink>
           ) : (
-            <RowLink to={emailPath(id, location.path)}>{subject}</RowLink>
+            <span className="wrap-anywhere">{title}</span>
           )}
+          {hasPreview && <PreviewIcon />}
         </ItemTitle>
-        <ItemDescription>
-          {recipient}, {sentAt(email)}
-        </ItemDescription>
+        {recipient && (
+          <ItemDescription className="text-xs">{recipient}</ItemDescription>
+        )}
+        <ItemDescription className="text-xs">{sentOn(email)}</ItemDescription>
+        <EmailStatus email={email} />
       </ItemContent>
 
-      <ItemActions>
-        {missingReason ? (
-          <span
-            className="text-muted-foreground"
-            title={MISSING_TEXTS[missingReason].text}
-          >
-            No preview
-          </span>
-        ) : (
-          <PreviewMark />
-        )}
-      </ItemActions>
+      {status === 'failed' && !missingReason && (
+        <ItemActions className={compact ? 'basis-full' : undefined}>
+          <RetryButton id={id} routes={routes} />
+        </ItemActions>
+      )}
     </Item>
   );
 }
 
-function PreviewMark() {
+/** Says that a click shows the email. */
+function PreviewIcon() {
   return (
-    <span className="flex items-center gap-1.5 font-medium text-primary dark:text-[color-mix(in_oklab,var(--primary),white_35%)]">
+    <span className="shrink-0 text-muted-foreground">
       <EyeIcon className="size-4" />
-      Preview
+      <span className="sr-only">Preview</span>
     </span>
   );
 }

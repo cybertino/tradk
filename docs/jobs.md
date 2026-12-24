@@ -139,7 +139,7 @@ the jobs it's running finish.
 
 For each job, it finds the handler by name and runs it in a context
 (`tradk.run`). If the handler throws, the job is retried while it has
-attempts left, waiting longer each time (`10s × 2^(attempt-1)` by default),
+attempts left (`run.lastAttempt` tells the handler), waiting longer each time (`10s × 2^(attempt-1)` by default),
 and fails after the last one. A job whose name has no handler fails at once.
 An attempt counts when the job is taken, so a job that kills its worker each
 time fails too, when it's taken once more after its last attempt.

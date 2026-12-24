@@ -89,7 +89,9 @@ async function runReceived(
   try {
     const { id, attempt } = received;
 
-    await worker.runJob(job, received.payload, { id, attempt });
+    const lastAttempt = attempt >= job.options.attempts;
+
+    await worker.runJob(job, received.payload, { id, attempt, lastAttempt });
   } catch (error) {
     await failed(job, received, error);
 
@@ -107,6 +109,11 @@ async function failed(
   const { attempts, backoff } = job.options;
 
   if (received.attempt < attempts) {
+    console.warn(
+      `The job "${received.name}" failed (attempt ${received.attempt} of ${attempts}), and will be tried again.`,
+      error,
+    );
+
     await received.retry(backoff(received.attempt));
 
     return;

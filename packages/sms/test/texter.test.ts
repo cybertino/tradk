@@ -22,6 +22,7 @@ import {
 import {
   createTexter,
   defineSms,
+  type FailedSms,
   type SentSms,
   type SmsMessage,
   type SmsReceipt,
@@ -46,6 +47,7 @@ const welcome = defineSms({
 
 const sent: SmsMessage[] = [];
 const saved: SentSms[] = [];
+const failed: FailedSms[] = [];
 let tried = 0;
 let failures = 0;
 let logFails = false;
@@ -83,6 +85,14 @@ const options = {
       checkLog();
       saved.push(sms);
     },
+
+    async saveFailure(sms) {
+      checkLog();
+      failed.push(sms);
+    },
+
+    startRetry: async () => false,
+    loadJob: async () => undefined,
   },
 } satisfies TexterOptions<{ welcome: typeof welcome }>;
 
@@ -112,6 +122,7 @@ afterAll(async () => {
 beforeEach(() => {
   sent.length = 0;
   saved.length = 0;
+  failed.length = 0;
   tried = 0;
   failures = 0;
   logFails = false;
@@ -172,6 +183,22 @@ describe('an SMS', () => {
 
     expect(tried).toBe(2);
     expect(sent).toHaveLength(1);
+    expect(failed).toEqual([
+      {
+        id: sent[0]!.id,
+        name: 'welcome',
+        payload: { user: 'ada' },
+        to: '+61491570156',
+        text: 'Welcome, ada',
+        reference: 'user:ada',
+        transport: 'test',
+        stage: 'sending',
+        error: new Error('The provider is down'),
+        willRetry: true,
+        skipped: false,
+        keepText: false,
+      },
+    ]);
   });
 
   it("isn't sent without a number or data", async () => {
@@ -185,6 +212,9 @@ describe('an SMS', () => {
     await send('office');
 
     expect(tried).toBe(0);
+    expect(failed).toMatchObject([
+      { to: '02 5550 1234', stage: 'number', willRetry: false, skipped: false },
+    ]);
     expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining('"welcome"'),
     );

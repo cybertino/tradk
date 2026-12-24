@@ -46,7 +46,7 @@ function ResendForm({
   onClose,
 }: ResendProps & { onClose(): void }) {
   const { run, running } = useAction(routes.resendEmail);
-  const [to, setTo] = useState(email.recipient);
+  const [to, setTo] = useState(email.recipient ?? '');
   const [queued, setQueued] = useState(false);
   const [error, setError] = useState<string>();
 

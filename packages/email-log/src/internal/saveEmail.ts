@@ -1,41 +1,80 @@
-import { databaseTime } from '@tradk/db';
+import {
+  and,
+  columnsOf,
+  databaseTime,
+  eq,
+  ne,
+  sql,
+  type DbContext,
+} from '@tradk/db';
 import type { KeepContent, SentEmail } from '@tradk/email';
 import { defineAction, type ActionContext } from '@tradk/framework';
 
 import { EmailContents, SentEmails } from '../tables/index.js';
-import { DAY } from '../utils/days.js';
+import { expiresAt } from '../utils/expiresAt.js';
 
 export interface SaveEmailInput {
   email: SentEmail;
   keepContent: KeepContent;
 }
 
-/** Does nothing if the log has the email: two workers may have sent it. */
+/** Does nothing if the log has it as sent: two workers may have sent it. */
 export const saveEmail = defineAction(
   async (context, { email, keepContent }: SaveEmailInput) => {
-    const { id, name, message, providerId, reference } = email;
-    const keep = keepContent !== false;
+    if (!(await saveEntry(context.db, email, keepContent !== false))) {
+      return;
+    }
 
-    const [saved] = await context.db
-      .insert(SentEmails)
-      .values({
-        id,
-        name,
-        recipient: message.to,
-        subject: message.subject,
-        reference,
-        providerId,
-        storage: keep ? 'database' : null,
-        missingReason: keep ? null : 'not_kept',
-      })
-      .onConflictDoNothing()
-      .returning((t) => ({ id: t.id }));
+    // What it needed to be tried again
+    await context.db
+      .delete(EmailContents)
+      .where((t) => eq(t.emailId, email.id));
 
-    if (saved && keep) {
+    if (keepContent !== false) {
       await saveContent(context, email, keepContent);
     }
   },
 );
+
+/** A new entry, or that of the attempts that failed. */
+async function saveEntry(
+  db: DbContext,
+  { id, name, message, providerId, reference }: SentEmail,
+  keep: boolean,
+): Promise<boolean> {
+  const entry = {
+    name,
+    recipient: message.to,
+    subject: message.subject,
+    reference,
+    providerId,
+    storage: keep ? 'database' : null,
+    missingReason: keep ? null : ('not_kept' as const),
+  };
+
+  const [added] = await db
+    .insert(SentEmails)
+    .values({ id, ...entry })
+    .onConflictDoNothing()
+    .returning((t) => ({ id: t.id }));
+
+  if (added) {
+    return true;
+  }
+
+  const [updated] = await db
+    .update(SentEmails)
+    .set({
+      ...entry,
+      status: 'sent',
+      attempts: sql`${columnsOf(SentEmails).attempts} + 1`,
+      sentAt: databaseTime(),
+    })
+    .where((t) => and(eq(t.id, id), ne(t.status, 'sent')))
+    .returning((t) => ({ id: t.id }));
+
+  return updated !== undefined;
+}
 
 async function saveContent(
   { db }: ActionContext,
@@ -47,7 +86,6 @@ async function saveContent(
     payload,
     html: message.html,
     text: message.text,
-    expiresAt:
-      keepContent === 'forever' ? null : databaseTime(keepContent.days * DAY),
+    expiresAt: expiresAt(keepContent),
   });
 }

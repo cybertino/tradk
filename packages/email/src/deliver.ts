@@ -1,65 +1,182 @@
 import type { JobRun } from '@tradk/framework';
 
+import type {
+  EmailJob,
+  EmailLog,
+  FailedEmail,
+  LoggedEmail,
+  SentEmail,
+} from './log.js';
 import { logEmails } from './logEmails.js';
-import type { EmailLog, LoggedEmail, SentEmail } from './log.js';
 import type {
   Emails,
   Mailer,
   MailerOptions,
   ResendEmailInput,
 } from './mailer.js';
-
 import { isAllowed } from './onlyTo.js';
+import { Skipped } from './skipped.js';
 
 type Options = MailerOptions<Emails>;
+
+/** What's known about an email before it's ready. */
+type Delivery = Pick<FailedEmail, 'id' | 'name' | 'job' | 'reference'> & {
+  willRetry: boolean;
+};
 
 /** Loads, renders and sends an email, unless the log has it. */
 export async function deliver(
   options: Options,
   mailer: Mailer<any>,
-  name: string,
-  payload: unknown,
-  { id }: JobRun,
+  job: EmailJob,
+  { id, lastAttempt }: JobRun,
 ): Promise<void> {
-  if (await wasSent(options.log, id)) {
-    return;
-  }
+  const { name, payload } = job;
 
-  const data = await mailer.load(name, payload);
-
-  if (!data) {
-    return;
-  }
-
-  const { to, ...content } = await mailer.render(name, data);
-
-  if (!to) {
-    return;
-  }
-
-  // Before it's sent: if this fails, the email isn't sent twice
-  const reference = options.emails[name]!.reference?.(payload);
-
-  await send(options, id, { name, payload, reference, to, ...content });
+  await deliverOnce(
+    options,
+    {
+      id,
+      name,
+      job,
+      reference: referenceOf(options, job),
+      willRetry: !lastAttempt,
+    },
+    () => prepare(options, mailer, name, payload),
+  );
 }
 
 /** Sends what the log has, which gets an entry for this one too. */
 export async function deliverAgain(
   options: Options,
-  { emailId, to }: ResendEmailInput,
-  { id }: JobRun,
+  input: ResendEmailInput,
+  { id, lastAttempt }: JobRun,
 ): Promise<void> {
-  if (await wasSent(options.log, id)) {
+  const email = await options.log?.load(input.emailId);
+
+  await deliverOnce(
+    options,
+    {
+      id,
+      name: email?.name ?? 'resendEmail',
+      job: { name: 'resendEmail', payload: input },
+      reference: email?.reference,
+      willRetry: !lastAttempt,
+    },
+    async () => {
+      if (!email) {
+        throw new Error(
+          `The log doesn't have what the email "${input.emailId}" said.`,
+        );
+      }
+
+      return { ...email, to: input.to ?? email.to };
+    },
+  );
+}
+
+/** Runs the job of an email that failed. It keeps its entry in the log. */
+export async function deliverFailed(
+  options: Options,
+  mailer: Mailer<any>,
+  emailId: string,
+  jobRun: JobRun,
+): Promise<void> {
+  const job = await options.log?.loadJob(emailId);
+  const run = { ...jobRun, id: emailId };
+
+  if (!job) {
+    // It's sent by now, or what it needs has expired
+    console.warn(`The email "${emailId}" can't be tried again.`);
+
     return;
   }
 
-  const email = await options.log?.load(emailId);
+  if (job.name === 'resendEmail') {
+    await deliverAgain(options, job.payload as ResendEmailInput, run);
 
-  if (!email) {
-    throw new Error(`The log doesn't have what the email "${emailId}" said.`);
+    return;
   }
 
-  await send(options, id, { ...email, to: to ?? email.to });
+  await deliver(options, mailer, job, run);
+}
+
+async function deliverOnce(
+  options: Options,
+  delivery: Delivery,
+  load: () => Promise<LoggedEmail>,
+): Promise<void> {
+  if (await wasSent(options.log, delivery.id)) {
+    return;
+  }
+
+  const email = await attempt(options, delivery, 'preparing', undefined, load);
+
+  if (email) {
+    await attempt(options, delivery, 'sending', email, () =>
+      send(options, delivery.id, email),
+    );
+  }
+}
+
+/** Does a part of the delivery. If it fails, that's saved in the log first. */
+async function attempt<T>(
+  options: Options,
+  { willRetry, ...delivery }: Delivery,
+  stage: FailedEmail['stage'],
+  email: LoggedEmail | undefined,
+  run: () => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await run();
+  } catch (error) {
+    const skipped = error instanceof Skipped;
+
+    await saveFailure(options.log, {
+      ...delivery,
+      to: email?.to,
+      subject: email?.subject,
+      transport: options.transport.name,
+      stage,
+      error,
+      willRetry: willRetry && !skipped,
+      skipped,
+      keepContent: options.emails[delivery.name]?.keepContent,
+    });
+
+    if (skipped) {
+      return undefined;
+    }
+
+    throw error;
+  }
+}
+
+async function prepare(
+  options: Options,
+  mailer: Mailer<any>,
+  name: string,
+  payload: unknown,
+): Promise<LoggedEmail> {
+  if (!options.emails[name]) {
+    throw new Error(`The app has no email "${name}" anymore.`);
+  }
+
+  const data = await mailer.load(name, payload);
+
+  if (!data) {
+    throw new Skipped('NOTHING_TO_SEND', 'There was nothing to send.');
+  }
+
+  const { to, ...content } = await mailer.render(name, data);
+
+  if (!to) {
+    throw new Skipped('NO_ADDRESS', 'There was no address to send it to.');
+  }
+
+  const reference = referenceOf(options, { name, payload });
+
+  return { name, payload, reference, to, ...content };
 }
 
 async function send(
@@ -73,7 +190,10 @@ async function send(
     console.log("Not sent, as the mailer's `onlyTo` doesn't have the address:");
     await logEmails().send(message);
 
-    return;
+    throw new Skipped(
+      'NOT_IN_ONLY_TO',
+      "The mailer's `onlyTo` doesn't have the address.",
+    );
   }
 
   const receipt = await transport.send(message);
@@ -88,6 +208,20 @@ async function send(
     // The app may not have the email anymore, if it's sent again
     keepContent: emails[name]?.keepContent,
   });
+}
+
+/** An email is better sent without its reference than not at all. */
+function referenceOf(
+  { emails }: Options,
+  { name, payload }: EmailJob,
+): string | undefined {
+  try {
+    return emails[name]?.reference?.(payload);
+  } catch (error) {
+    console.error(`The email "${name}" has no reference, as it failed.`, error);
+
+    return undefined;
+  }
 }
 
 /** If the log can't tell, the email is sent: once more is better than never. */
@@ -114,6 +248,21 @@ async function save(
   } catch (error) {
     console.error(
       `The email "${email.name}" (${email.id}) was sent, but not saved in the log.`,
+      error,
+    );
+  }
+}
+
+/** The job fails with the email's error, not with the log's. */
+async function saveFailure(
+  log: EmailLog | undefined,
+  email: FailedEmail,
+): Promise<void> {
+  try {
+    await log?.saveFailure(email);
+  } catch (error) {
+    console.error(
+      `The log couldn't save why the email "${email.name}" (${email.id}) wasn't sent.`,
       error,
     );
   }

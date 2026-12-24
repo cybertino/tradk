@@ -37,7 +37,12 @@ async function removeTexts({ db }: ActionContext): Promise<void> {
   if (ids.length > 0) {
     await db
       .update(SentMessages)
-      .set({ text: null, textExpiresAt: null, missingReason: 'expired' })
+      .set({
+        text: null,
+        payload: null,
+        textExpiresAt: null,
+        missingReason: 'expired',
+      })
       .where((t) => inArray(t.id, ids));
   }
 }

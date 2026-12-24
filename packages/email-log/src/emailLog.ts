@@ -3,12 +3,15 @@ import { definePlugin } from '@tradk/framework';
 
 import { getSentEmail } from './actions/getSentEmail.js';
 import { listSentEmails } from './actions/listSentEmails.js';
-import { isSaved } from './internal/isSaved.js';
+import { isSent } from './internal/isSent.js';
 import { loadEmail } from './internal/loadEmail.js';
+import { loadJob } from './internal/loadJob.js';
 import { removeExpired, type KeepEntries } from './internal/removeExpired.js';
 import { saveEmail } from './internal/saveEmail.js';
+import { saveFailure } from './internal/saveFailure.js';
+import { startRetry } from './internal/startRetry.js';
 import migrations from './migrations/index.js';
-import { EmailContents, SentEmails } from './tables/index.js';
+import { EmailContents, EmailFailures, SentEmails } from './tables/index.js';
 
 export interface EmailLogOptions {
   /**
@@ -26,13 +29,13 @@ export interface EmailLogOptions {
 
 const plugin = definePlugin(() => ({
   name: 'emailLog',
-  tables: { SentEmails, EmailContents },
+  tables: { SentEmails, EmailContents, EmailFailures },
   actions: { listSentEmails, getSentEmail },
   migrations,
 }));
 
 /**
- * Remembers the emails the app sends. It's both the mailer's log and a plugin:
+ * Remembers the emails the app sends, and why some couldn't be sent. It's both the mailer's log and a plugin:
  *
  *   export const log = emailLog({ keepContent: { days: 30 } });
  *
@@ -46,11 +49,22 @@ export function emailLog({
   keepEntries = { days: 365 },
 }: EmailLogOptions = {}): typeof plugin & EmailLog {
   const log: EmailLog = {
-    wasSent: (id) => isSaved(id),
+    wasSent: (id) => isSent(id),
     load: (id) => loadEmail(id),
+    loadJob: (id) => loadJob(id),
+    startRetry: (id) => startRetry(id),
 
     async save(email) {
       await saveEmail({
+        email,
+        keepContent: email.keepContent ?? keepContent,
+      });
+
+      await cleanUp(keepEntries);
+    },
+
+    async saveFailure(email) {
+      await saveFailure({
         email,
         keepContent: email.keepContent ?? keepContent,
       });

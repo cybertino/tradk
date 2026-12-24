@@ -10,6 +10,8 @@ export interface JobRun {
   id: string;
   /** 1 the first time. */
   attempt: number;
+  /** If it fails now, it won't be run again by itself. */
+  lastAttempt: boolean;
 }
 
 /** Runs a job in the worker, outside a transaction. It can run more than once. */

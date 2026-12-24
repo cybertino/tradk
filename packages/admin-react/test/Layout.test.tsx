@@ -23,6 +23,7 @@ import {
   SidePanelSubView,
   SidePanelView,
   TextInput,
+  useViewAlert,
 } from '../src/index.js';
 import { SidebarTrigger } from '../src/primitives.js';
 
@@ -294,6 +295,46 @@ it("switches to a page's own view in the panel, on every page that has it", () =
   fireEvent.click(screen.getByRole('link', { name: 'Its customer' }));
 
   expect(shownView()).toBe('Loyalty');
+});
+
+/** Has the alert until the button is clicked. */
+function Debts() {
+  const [paid, setPaid] = useState(false);
+
+  useViewAlert(paid ? undefined : "The order isn't paid");
+
+  return <button onClick={() => setPaid(true)}>Pay</button>;
+}
+
+it('has a dot on a view that needs attention, and on the button that opens the panel', () => {
+  const order = definePage({
+    path: '/orders/:id',
+    component: () => (
+      <>
+        <SidePanelGroup title="Status">Open</SidePanelGroup>
+        <SidePanelView title="Payments" icon={null}>
+          <Debts />
+        </SidePanelView>
+      </>
+    ),
+  });
+
+  window.history.replaceState(null, '', '/orders/1');
+  render(<Admin pages={{ order }} apiUrl="/api" />);
+
+  const marked = () =>
+    screen
+      .getAllByTitle("The order isn't paid")
+      .filter((button) => button.querySelector('[data-slot=alert]'))
+      .map((button) => button.textContent);
+
+  expect(shownView()).toBe('Details');
+  expect(marked()).toEqual(['Details', 'Payments']);
+  expect(viewButtons()[0]!.title).toBe('');
+
+  fireEvent.click(screen.getByText('Pay'));
+
+  expect(screen.queryByTitle("The order isn't paid")).toBeNull();
 });
 
 /** A page with both: the option's values are in a sub-view, and its price in the flyout. */

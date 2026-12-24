@@ -106,6 +106,11 @@ export {
   type TextInputProps,
 } from './TextInput.js';
 export { ListPage, type ListFilter, type ListPageProps } from './ListPage.js';
-export { ListResults, type ListResultsProps } from './ListResults.js';
+export { ListResults, ListRows, type ListResultsProps } from './ListResults.js';
 export { RowLink, type RowLinkProps } from './RowLink.js';
 export { SearchInput, type SearchInputProps } from './SearchInput.js';
+export {
+  DeliveryStatus,
+  type DeliveryStatusProps,
+  type FailedAttempt,
+} from './DeliveryStatus.js';

@@ -10,7 +10,12 @@ import {
 import { createPortal } from 'react-dom';
 
 import { useAdmin } from '../hooks/useAdmin.js';
-import { DETAILS, useLayout, useSidePanelView } from '../hooks/useLayout.js';
+import {
+  DETAILS,
+  useLayout,
+  useSidePanelView,
+  ViewContext,
+} from '../hooks/useLayout.js';
 import { useOverlay } from '../hooks/useOverlay.js';
 import { SubViewsContext, useSubViews } from '../hooks/useSubViews.js';
 import { HeaderButton } from '../primitives/HeaderButton.js';
@@ -108,8 +113,9 @@ function ViewButton({
   title,
   icon,
 }: Pick<SidePanelViewProps, 'title' | 'icon'>) {
-  const { view, setView } = useLayout().sidePanel;
+  const { view, setView, alerts } = useLayout().sidePanel;
   const shown = view === title;
+  const alert = alerts.find((item) => item.view === title)?.text;
 
   return (
     <HeaderButton
@@ -118,17 +124,40 @@ function ViewButton({
         shown ? 'bg-foreground/6' : 'text-muted-foreground',
       )}
       aria-current={shown}
+      title={alert}
       onClick={() => setView(title)}
     >
-      {icon}
+      <AlertIcon alert={alert}>{icon}</AlertIcon>
       {title}
     </HeaderButton>
   );
 }
 
+/** With a red dot, if there's an alert. */
+function AlertIcon({
+  alert,
+  children,
+}: {
+  alert: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <span className="relative">
+      {children}
+      {alert !== undefined && (
+        <span
+          data-slot="alert"
+          className="absolute -top-0.5 -right-1 size-2 rounded-full bg-destructive ring-2 ring-card"
+        />
+      )}
+    </span>
+  );
+}
+
 /** For a header: opens the panel over the page, on a narrow screen. */
 export function SidePanelTrigger() {
-  const { views, opened, setOpened } = useLayout().sidePanel;
+  const { views, alerts, opened, setOpened } = useLayout().sidePanel;
+  const alert = alerts[0]?.text;
 
   if (views.length === 0) {
     return null;
@@ -139,9 +168,12 @@ export function SidePanelTrigger() {
       className="xl:hidden"
       aria-label="Show the details"
       aria-expanded={opened}
+      title={alert}
       onClick={() => setOpened(true)}
     >
-      <PanelRightIcon />
+      <AlertIcon alert={alert}>
+        <PanelRightIcon />
+      </AlertIcon>
       Details
     </HeaderButton>
   );
@@ -175,15 +207,17 @@ export function SidePanelView({
 
   if (!viewsOutlet) {
     return (
-      <SubViewsContext value={subViews}>
-        {children}
-        {footer}
-      </SubViewsContext>
+      <ViewContext value={title}>
+        <SubViewsContext value={subViews}>
+          {children}
+          {footer}
+        </SubViewsContext>
+      </ViewContext>
     );
   }
 
   return (
-    <>
+    <ViewContext value={title}>
       {createPortal(
         <ViewStack
           subViews={subViews}
@@ -196,7 +230,7 @@ export function SidePanelView({
       )}
       {navOutlet &&
         createPortal(<ViewButton title={title} icon={icon} />, navOutlet)}
-    </>
+    </ViewContext>
   );
 }
 

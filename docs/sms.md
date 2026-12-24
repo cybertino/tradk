@@ -32,8 +32,9 @@ await enqueue(texter.jobs.orderReceived, { orderId });
 ```
 
 `to` gives the phone as the customer wrote it. `0412 345 678` is from `country`,
-and `+371 …` from anywhere. Nothing is sent to a number that isn't a mobile one;
-the worker logs a warning, without the number.
+and `+371 …` from anywhere. Nothing is sent to a number that isn't a mobile one:
+that's a failure in the log, and a warning, without the number, in the worker's
+console.
 
 An SMS is paid for by its parts. One part has 160 characters, or only 70 if any
 of them isn't in SMS's alphabet, e.g. an emoji, a Cyrillic letter or a curly
@@ -94,15 +95,23 @@ many parts and the provider's id of it for a year (`keepEntries`). Use
 `providerId` only tells that the provider accepted the SMS, not that it was
 delivered.
 
+SMS that couldn't be sent are in the log as [emails](emails.md#emails-that-couldnt-be-sent)
+are, with each attempt in `sms_failures`. Its `stage` can also be `number`: it isn't a
+mobile one. `texter.retry(smsId)` tries one again, e.g. after the phone was corrected.
+
 ### In the admin
 
 `<SentSms>` from `@tradk/sms-log/react` lists the SMS about something or to
-someone, with what they said:
+someone, with what they said, in the page's side panel, e.g. in the same
+`<SidePanelView>` as the emails:
 
 ```tsx
 <SentSms routes={adminRoutes} reference={`order:${order.id}`} />
 <SentSms routes={adminRoutes} recipient={customer.phone} />
 ```
+
+`smsLogPages(adminRoutes)` is a page in the menu with all SMS, which finds them by
+number or text, or only those that weren't sent.
 
 Add `smsLogRoutes` to the app's contract and `@tradk/sms-log/styles.css` to its
 styles. The log has numbers with their country's code, so the server's handler passes

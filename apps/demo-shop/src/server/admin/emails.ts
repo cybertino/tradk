@@ -13,4 +13,8 @@ export const emailHandlers = defineHandlers(adminRoutes, {
   resendEmail: async ({ params: { id }, body: { to } }) => {
     await mailer.resend({ emailId: id, to });
   },
+
+  retryEmail: async ({ params: { id } }) => {
+    await mailer.retry(id);
+  },
 });

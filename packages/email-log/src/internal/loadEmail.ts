@@ -1,4 +1,4 @@
-import { eq } from '@tradk/db';
+import { and, eq } from '@tradk/db';
 import type { LoggedEmail } from '@tradk/email';
 import { defineAction } from '@tradk/framework';
 
@@ -10,7 +10,7 @@ export const loadEmail = defineAction(
     const row = await db
       .query(SentEmails)
       .join(EmailContents, (email, content) => eq(content.emailId, email.id))
-      .where((email) => eq(email.id, id))
+      .where((email) => and(eq(email.id, id), eq(email.status, 'sent')))
       .select((email, content) => ({
         name: email.name,
         reference: email.reference,
@@ -22,6 +22,21 @@ export const loadEmail = defineAction(
       }))
       .first();
 
-    return row && { ...row, reference: row.reference ?? undefined };
+    if (!row) {
+      return undefined;
+    }
+
+    const { name, payload, reference } = row;
+
+    return {
+      name,
+      payload,
+      reference: reference ?? undefined,
+      // A sent email has all of these
+      to: row.to!,
+      subject: row.subject!,
+      html: row.html!,
+      text: row.text!,
+    };
   },
 );

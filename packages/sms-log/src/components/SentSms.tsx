@@ -1,4 +1,10 @@
-import { ErrorMessage, ListResults, useSourcePages } from '@tradk/admin-react';
+import {
+  ErrorMessage,
+  ListRows,
+  SidePanelGroup,
+  useSourcePages,
+  useViewAlert,
+} from '@tradk/admin-react';
 
 import type { SmsLogRoutes } from '../routes.js';
 import { SentSmsRow } from './SentSmsRow.js';
@@ -13,9 +19,13 @@ export interface SentSmsProps {
 }
 
 /**
- * The SMS about something or to someone, with what they said:
+ * The SMS about something or to someone, with what they said, in the side panel:
  *
- *   OrderSection: ({ order }) => <SentSms routes={adminRoutes} reference={`order:${order.id}`} />,
+ *   <SidePanelView title="Messages" icon={<MailIcon />}>
+ *     <SentSms routes={adminRoutes} reference={`order:${order.id}`} />
+ *   </SidePanelView>
+ *
+ * The view gets a red dot if any that's listed couldn't be sent.
  *
  * Without either, e.g. for a customer who has no phone, it shows nothing.
  */
@@ -47,23 +57,25 @@ function SmsList({ routes, query }: SmsListProps) {
     'messages',
   );
 
-  return (
-    <section className="mt-8 space-y-3" aria-label="SMS">
-      <h2 className="text-base font-semibold">SMS</h2>
+  const failed = data?.messages.some(({ status }) => status === 'failed');
 
+  useViewAlert(failed ? "Some SMS weren't sent" : undefined);
+
+  return (
+    <SidePanelGroup title="SMS">
       {error && <ErrorMessage message={error.message} />}
 
       {data && (
-        <ListResults
+        <ListRows
           hasMore={data.hasMore}
           more={more}
           emptyText="No SMS were sent."
         >
           {data.messages.map((sms) => (
-            <SentSmsRow key={sms.id} sms={sms} />
+            <SentSmsRow key={sms.id} sms={sms} routes={routes} compact />
           ))}
-        </ListResults>
+        </ListRows>
       )}
-    </section>
+    </SidePanelGroup>
   );
 }

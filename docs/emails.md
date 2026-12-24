@@ -93,15 +93,43 @@ and how long to keep its content with `keepContent`. It has to be `false` for an
   fails, emails are sent anyway, and it's logged with `console.error()`.
 - Expired emails are removed as new ones are saved, up to 100 at a time. If no emails
   are sent, they stay. A new `keepContent` applies to emails sent from then on.
-- "Sent" means the mail server took it, not that it arrived. Emails that couldn't be
-  sent are failed jobs in `tradk.jobs`. Tests sent from the preview aren't in the log.
+- "Sent" means the mail server took it, not that it arrived. Tests sent from the preview aren't in the log.
+
+### Emails that couldn't be sent
+
+They're in the log too, from the first attempt that failed. `status` is `retrying`
+while the job tries again by itself, `failed` once it gave up, and `sent` if it
+worked in the end. `attempts` counts all of them, also those asked for later.
+
+`email_failures` has a row for each attempt that failed: when, with which transport,
+the error's code, message and stack, and whether it was `preparing` (loading or
+rendering, probably a bug) or `sending`. They stay after the email is sent, and go
+with its entry. If the content isn't kept, neither are the message and the stack,
+which may quote it.
+
+```sql
+select code, count(*), min(failed_at), max(failed_at)
+from email_log.email_failures
+where failed_at > now() - interval '1 day'
+group by code;
+```
+
+`mailer.retry(emailId)` queues one that failed. It's loaded and rendered anew, so it
+goes to an address that was corrected, and keeps its entry. It fails with
+`EMAIL_NOT_FAILED` if the email is sent or being tried, or its payload isn't kept.
+
+An email without an address, or that `onlyTo` leaves out, isn't a failure, and isn't in
+the log. If a worker dies in its last attempt, the log can't tell: the email stays
+`retrying`, or isn't there, and the job is a failed one in `tradk.jobs`.
 
 ### In the admin
 
 `<SentEmails>` lists the emails about something (`reference`) or to an address
-(`recipient`). Each opens on a page of its own, which shows what it said and can send
+(`recipient`), in the page's side panel. Give it a tab there with `<SidePanelView>`:
+it has a red dot if any of the listed emails failed. Each opens on a page of its own, which shows what it said and can send
 it again. `emailLogPages()` has that page, and one in the menu with all emails, which
-finds them by address or subject. The app's server decides who may see them:
+finds them by address or subject, or only those that weren't sent. Those say what
+failed, and have a "Try again" button. The app's server decides who may see them:
 
 ```tsx
 // The contract, and the admin's CSS: @import '@tradk/email-log/styles.css';
@@ -110,16 +138,25 @@ export const adminRoutes = { ...shopAdminRoutes(), ...emailLogRoutes };
 // The server
 listSentEmails: ({ query }) => tradk.plugins.emailLog.actions.listSentEmails(query),
 getSentEmail: ({ params }) => tradk.plugins.emailLog.actions.getSentEmail(params.id),
-resendEmail: ({ params, body }) => mailer.resend({ emailId: params.id, to: body.to }),
+resendEmail: async ({ params, body }) => {
+  await mailer.resend({ emailId: params.id, to: body.to });
+},
+retryEmail: async ({ params }) => {
+  await mailer.retry(params.id);
+},
 
 // The admin: the pages, then the components
 <Admin pages={{ ...shop.pages, ...emailLogPages(adminRoutes) }} ... />
 
 OrderSection: ({ order }) => (
-  <SentEmails routes={adminRoutes} reference={`order:${order.id}`} />
+  <SidePanelView title="Messages" icon={<MailIcon />}>
+    <SentEmails routes={adminRoutes} reference={`order:${order.id}`} />
+  </SidePanelView>
 ),
 CustomerSection: ({ customer }) => (
-  <SentEmails routes={adminRoutes} recipient={customer.email} />
+  <SidePanelView title="Messages" icon={<MailIcon />}>
+    <SentEmails routes={adminRoutes} recipient={customer.email} />
+  </SidePanelView>
 ),
 ```
 

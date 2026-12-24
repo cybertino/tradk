@@ -5,7 +5,10 @@ export type { ListSentEmailsQuery } from './actions/listSentEmails.js';
 export type { KeepEntries } from './internal/removeExpired.js';
 export {
   EmailContents,
+  EmailFailures,
   SentEmails,
+  type EmailStatus,
+  type FailureStage,
   type MissingReason,
 } from './tables/index.js';
 

@@ -74,6 +74,9 @@ importers:
       '@tradk/sms-log':
         specifier: workspace:*
         version: link:../../packages/sms-log
+      lucide-react:
+        specifier: ~1.90.0
+        version: 1.90.0(@types/react@19.3.4)(react@19.3.1)
       next:
         specifier: ^16.5.2
         version: 16.5.2(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -588,6 +591,9 @@ importers:
       '@tradk/db':
         specifier: workspace:*
         version: link:../db
+      lucide-react:
+        specifier: ~1.90.0
+        version: 1.90.0(@types/react@19.3.4)(react@19.3.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7

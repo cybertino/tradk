@@ -2,11 +2,14 @@ import { definePlugin } from '@tradk/framework';
 import type { KeepText, SmsLog } from '@tradk/sms';
 
 import { listSentSms } from './actions/listSentSms.js';
-import { isSaved } from './internal/isSaved.js';
+import { isSent } from './internal/isSent.js';
+import { loadJob } from './internal/loadJob.js';
 import { removeExpired, type KeepEntries } from './internal/removeExpired.js';
+import { saveFailure } from './internal/saveFailure.js';
 import { saveSms } from './internal/saveSms.js';
+import { startRetry } from './internal/startRetry.js';
 import migrations from './migrations/index.js';
-import { SentMessages } from './tables/index.js';
+import { SentMessages, SmsFailures } from './tables/index.js';
 
 export interface SmsLogOptions {
   /**
@@ -23,13 +26,13 @@ export interface SmsLogOptions {
 
 const plugin = definePlugin(() => ({
   name: 'smsLog',
-  tables: { SentMessages },
+  tables: { SentMessages, SmsFailures },
   actions: { listSentSms },
   migrations,
 }));
 
 /**
- * Remembers the SMS the app sends. It's both the texter's log and a plugin:
+ * Remembers the SMS the app sends, and why some couldn't be sent. It's both the texter's log and a plugin:
  *
  *   export const log = smsLog({ keepText: { days: 30 } });
  *
@@ -43,10 +46,17 @@ export function smsLog({
   keepEntries = { days: 365 },
 }: SmsLogOptions = {}): typeof plugin & SmsLog {
   const log: SmsLog = {
-    wasSent: (id) => isSaved(id),
+    wasSent: (id) => isSent(id),
+    loadJob: (id) => loadJob(id),
+    startRetry: (id) => startRetry(id),
 
     async save(sms) {
       await saveSms({ sms, keepText: sms.keepText ?? keepText });
+      await cleanUp(keepEntries);
+    },
+
+    async saveFailure(sms) {
+      await saveFailure({ sms, keepText: sms.keepText ?? keepText });
       await cleanUp(keepEntries);
     },
   };

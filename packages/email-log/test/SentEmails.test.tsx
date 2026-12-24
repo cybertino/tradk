@@ -42,6 +42,7 @@ const mailer = createMailer({
   log,
 });
 const resend = vi.spyOn(mailer, 'resend');
+const retry = vi.spyOn(mailer, 'retry');
 
 const testDb = await createTestDb([]);
 const tradk = createTradk({
@@ -61,6 +62,10 @@ const api = createApi(
 
     resendEmail: async ({ params: { id }, body: { to } }) => {
       await mailer.resend({ emailId: id, to });
+    },
+
+    retryEmail: async ({ params: { id } }) => {
+      await mailer.retry(id);
     },
   },
   { authorize: () => true },
@@ -111,6 +116,24 @@ const save = (id: string, subject: string, keepContent?: false) =>
     }),
   );
 
+const saveFailure = (id: string, willRetry: boolean) =>
+  tradk.run(() =>
+    log.saveFailure({
+      id,
+      name: 'welcome',
+      job: { name: 'welcome', payload: {} },
+      to: 'ada@example.com',
+      subject: 'Welcome',
+      reference: 'user:7',
+      transport: 'ses',
+      stage: 'sending',
+      error: new Error(willRetry ? 'Timeout' : 'Not verified'),
+      willRetry,
+      skipped: false,
+      keepContent: undefined,
+    }),
+  );
+
 function show(props: Omit<SentEmailsProps, 'routes'>): void {
   const home = definePage({
     path: '/',
@@ -143,7 +166,6 @@ it('marks the emails that can be shown', async () => {
   show({ reference: 'user:7' });
 
   expect(await screen.findByText('Preview')).toBeTruthy();
-  expect(screen.queryByText('No preview')).toBeNull();
 
   cleanup();
   await testDb.sql('delete from email_log.emails');
@@ -151,7 +173,7 @@ it('marks the emails that can be shown', async () => {
 
   show({ reference: 'user:7' });
 
-  expect(await screen.findByText('No preview')).toBeTruthy();
+  expect(await screen.findByText('New password')).toBeTruthy();
   expect(screen.queryByText('Preview')).toBeNull();
 });
 
@@ -277,4 +299,47 @@ it('has a page with all emails, which finds them by address or subject', async (
 
   expect(await screen.findByRole('link', { name: 'Your order' })).toBeTruthy();
   expect(window.location.search).toBe('?search=ORDER');
+});
+
+it('says why an email was not sent, and tries it again', async () => {
+  await saveFailure('1', true);
+  await saveFailure('1', false);
+
+  show({ reference: 'user:7' });
+
+  expect(await screen.findByText('Not sent after 2 attempts')).toBeTruthy();
+  expect(screen.getByText("Couldn't be sent: Not verified")).toBeTruthy();
+  expect(
+    screen.getByText(/^1\..*ses: Couldn't be sent: Timeout$/),
+  ).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Welcome' })).toBeNull();
+
+  expect(screen.queryAllByTitle("Some emails weren't sent")).not.toEqual([]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+  expect(await screen.findByText(/will be tried again/)).toBeTruthy();
+  expect(screen.queryAllByTitle("Some emails weren't sent")).toEqual([]);
+  expect(retry).toHaveBeenCalledWith('1');
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+});
+
+it('tells that an email was sent after some attempts', async () => {
+  await saveFailure('1', true);
+  await save('1', 'Welcome');
+
+  show({ reference: 'user:7' });
+
+  expect(await screen.findByText('Sent after 2 attempts')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Welcome' })).toBeTruthy();
+});
+
+it('has a filter for the emails that were not sent', async () => {
+  await save('1', 'Your order');
+  await saveFailure('2', false);
+
+  visit('/sent-emails?status=unsent');
+
+  expect(await screen.findByText('Welcome')).toBeTruthy();
+  expect(screen.queryByText('Your order')).toBeNull();
 });

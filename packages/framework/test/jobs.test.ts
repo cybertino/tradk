@@ -268,8 +268,12 @@ describe('the worker, with the table', () => {
 
     const [first, second] = behaviour.runs;
 
-    expect(first).toEqual({ id: expect.any(String), attempt: 1 });
-    expect(second).toEqual({ id: first!.id, attempt: 2 });
+    expect(first).toEqual({
+      id: expect.any(String),
+      attempt: 1,
+      lastAttempt: false,
+    });
+    expect(second).toEqual({ id: first!.id, attempt: 2, lastAttempt: true });
   });
 
   it('fails a job after its last attempt, and keeps it', async () => {

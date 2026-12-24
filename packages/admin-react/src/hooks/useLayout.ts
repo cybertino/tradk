@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
@@ -40,6 +41,10 @@ interface SidePanelState {
   views: string[];
   /** Has the view until the returned function is called. */
   addView(title: string): () => void;
+  /** What needs attention in the views, by their titles. */
+  alerts: ViewAlert[];
+  /** Has the alert until the returned function is called. */
+  addAlert(alert: ViewAlert): () => void;
   /** The view that's shown. */
   view: string | undefined;
   /** Stays chosen on other pages that have a view with this title. */
@@ -49,8 +54,16 @@ interface SidePanelState {
   setOpened(opened: boolean): void;
 }
 
+interface ViewAlert {
+  view: string;
+  text: string;
+}
+
 /** The view of the groups that aren't in any other. */
 export const DETAILS = 'Details';
+
+/** The title of the side panel's view that a component is in. */
+export const ViewContext = createContext(DETAILS);
 
 export const LayoutContext = createContext<LayoutContext | null>(null);
 
@@ -91,6 +104,7 @@ function useSidePanelState(): SidePanelState {
   const [viewsOutlet, setViewsOutlet] = useState<HTMLElement | null>(null);
   const [navOutlet, setNavOutlet] = useState<HTMLElement | null>(null);
   const [views, setViews] = useState<string[]>([]);
+  const [alerts, setAlerts] = useState<ViewAlert[]>([]);
   const [chosen, setView] = useState(DETAILS);
   const [opened, setOpened] = useState(false);
   const view = shownView(views, chosen);
@@ -99,6 +113,12 @@ function useSidePanelState(): SidePanelState {
     setViews((titles) => [...titles, title]);
 
     return () => setViews((titles) => withoutOne(titles, title));
+  }, []);
+
+  const addAlert = useCallback((alert: ViewAlert) => {
+    setAlerts((others) => [...others, alert]);
+
+    return () => setAlerts((all) => all.filter((item) => item !== alert));
   }, []);
 
   return useMemo(
@@ -112,6 +132,8 @@ function useSidePanelState(): SidePanelState {
       setNavOutlet,
       views,
       addView,
+      alerts,
+      addAlert,
       view,
       setView,
       opened,
@@ -124,6 +146,8 @@ function useSidePanelState(): SidePanelState {
       navOutlet,
       views,
       addView,
+      alerts,
+      addAlert,
       view,
       opened,
     ],
@@ -159,6 +183,23 @@ export function useSidePanelView(title: string): SidePanelState {
   useLayoutEffect(() => addView(title), [addView, title]);
 
   return sidePanel;
+}
+
+/**
+ * Marks the side panel's view that the component is in with a red dot, which
+ * is seen while another view is shown, or the panel is closed. The text says
+ * why; without one there's no dot:
+ *
+ *   useViewAlert(unpaid ? "The order isn't paid" : undefined);
+ */
+export function useViewAlert(text: string | undefined): void {
+  const view = useContext(ViewContext);
+  const { addAlert } = useLayout().sidePanel;
+
+  useEffect(
+    () => (text === undefined ? undefined : addAlert({ view, text })),
+    [addAlert, view, text],
+  );
 }
 
 /** For a page: `open()` shows one of its views in the side panel, or the details, also if the panel has to slide in first. */

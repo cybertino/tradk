@@ -86,12 +86,15 @@ describe('save()', () => {
     expect(await get('1')).toEqual({
       id: '1',
       name: 'welcome',
+      status: 'sent',
+      attempts: 1,
       recipient: 'ada@example.com',
       subject: 'Welcome',
       providerId: 'ses-1',
       reference: 'user:7',
       sentAt: expect.any(Date),
       storage: 'database',
+      failures: [],
       missingReason: null,
       content: { payload: { userId: 7 }, html: '<p>Hello</p>', text: 'Hello' },
     });

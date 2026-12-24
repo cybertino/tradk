@@ -12,3 +12,6 @@ export type MissingReason = NonNullable<ListedEmail['missingReason']>;
 
 /** With what it said, if that's still kept. */
 export type FullEmail = ResponseOf<EmailLogRoutes['getSentEmail']>;
+
+/** An attempt that didn't send an email. */
+export type Failure = ListedEmail['failures'][number];

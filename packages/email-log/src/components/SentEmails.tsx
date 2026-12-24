@@ -1,4 +1,10 @@
-import { ErrorMessage, ListResults, useSourcePages } from '@tradk/admin-react';
+import {
+  ErrorMessage,
+  ListRows,
+  SidePanelGroup,
+  useSourcePages,
+  useViewAlert,
+} from '@tradk/admin-react';
 
 import type { EmailLogRoutes } from '../routes.js';
 import { SentEmailRow } from './SentEmailRow.js';
@@ -13,10 +19,14 @@ export interface SentEmailsProps {
 }
 
 /**
- * The emails about something or to someone. Each links to its page, one of
- * `emailLogPages()`:
+ * The emails about something or to someone, in the side panel. Each links to its
+ * page, one of `emailLogPages()`:
  *
- *   OrderSection: ({ order }) => <SentEmails routes={adminRoutes} reference={`order:${order.id}`} />,
+ *   <SidePanelView title="Messages" icon={<MailIcon />}>
+ *     <SentEmails routes={adminRoutes} reference={`order:${order.id}`} />
+ *   </SidePanelView>
+ *
+ * The view gets a red dot if any that's listed couldn't be sent.
  *
  * Without either, e.g. for a customer who has no address, it shows nothing.
  */
@@ -48,23 +58,30 @@ function EmailList({ routes, query }: EmailListProps) {
     'emails',
   );
 
-  return (
-    <section className="mt-8 space-y-3" aria-label="Emails">
-      <h2 className="text-base font-semibold">Emails</h2>
+  const failed = data?.emails.some(({ status }) => status === 'failed');
 
+  useViewAlert(failed ? "Some emails weren't sent" : undefined);
+
+  return (
+    <SidePanelGroup title="Emails">
       {error && <ErrorMessage message={error.message} />}
 
       {data && (
-        <ListResults
+        <ListRows
           hasMore={data.hasMore}
           more={more}
           emptyText="No emails were sent."
         >
           {data.emails.map((email) => (
-            <SentEmailRow key={email.id} email={email} />
+            <SentEmailRow
+              key={email.id}
+              email={email}
+              routes={routes}
+              compact
+            />
           ))}
-        </ListResults>
+        </ListRows>
       )}
-    </section>
+    </SidePanelGroup>
   );
 }

@@ -19,4 +19,8 @@ export const smsHandlers = defineHandlers(adminRoutes, {
       ? actions.listSentSms({ ...query, recipient })
       : { messages: [], hasMore: false };
   },
+
+  retrySms: async ({ params: { id } }) => {
+    await texter.retry(id);
+  },
 });

@@ -1,44 +1,67 @@
+import { DeliveryStatus } from '@tradk/admin-react';
 import {
   Item,
+  ItemActions,
   ItemContent,
   ItemDescription,
   ItemTitle,
 } from '@tradk/admin-react/primitives';
 
+import type { SmsLogRoutes } from '../routes.js';
 import type { ListedSms } from '../types.js';
+import { attemptOf, MISSING_TEXTS, sentOn } from '../utils/smsTexts.js';
+import { RetryButton } from './RetryButton.js';
 
-const MISSING_TEXTS = {
-  expired: "The text isn't kept anymore",
-  not_kept: "The text isn't kept, as it may have secrets",
-} satisfies Record<NonNullable<ListedSms['missingReason']>, string>;
+interface SentSmsRowProps {
+  sms: ListedSms;
+  routes: SmsLogRoutes;
+  /** For the side panel, which is narrow. */
+  compact?: boolean;
+}
 
-export function SentSmsRow({ sms }: { sms: ListedSms }) {
-  const { text, missingReason, recipient, parts } = sms;
+export function SentSmsRow({ sms, routes, compact }: SentSmsRowProps) {
+  const { id, recipient, parts, status, attempts, missingReason } = sms;
 
   return (
     <Item>
       <ItemContent>
         <ItemTitle>
-          {missingReason ? (
-            <span className="text-muted-foreground">
-              {MISSING_TEXTS[missingReason]}
-            </span>
-          ) : (
-            <span className="whitespace-pre-line wrap-anywhere">{text}</span>
-          )}
+          <Text sms={sms} />
         </ItemTitle>
-        <ItemDescription>
-          {recipient}, {sentAt(sms)}
-          {parts > 1 && `, ${parts} parts`}
+        {recipient && (
+          <ItemDescription className="text-xs">{recipient}</ItemDescription>
+        )}
+        <ItemDescription className="text-xs">
+          {sentOn(sms)}
+          {parts !== null && parts > 1 && `, ${parts} parts`}
         </ItemDescription>
+        <DeliveryStatus
+          status={status}
+          attempts={attempts}
+          failures={sms.failures.map(attemptOf)}
+        />
       </ItemContent>
+
+      {status === 'failed' && !missingReason && (
+        <ItemActions className={compact ? 'basis-full' : undefined}>
+          <RetryButton id={id} routes={routes} />
+        </ItemActions>
+      )}
     </Item>
   );
 }
 
-function sentAt({ sentAt }: ListedSms): string {
-  return sentAt.toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+/** Its name in the code, if it failed before it had a text. */
+function Text({ sms: { text, name, missingReason } }: { sms: ListedSms }) {
+  if (missingReason) {
+    return (
+      <span className="text-muted-foreground">
+        {MISSING_TEXTS[missingReason]}
+      </span>
+    );
+  }
+
+  return (
+    <span className="whitespace-pre-line wrap-anywhere">{text ?? name}</span>
+  );
 }

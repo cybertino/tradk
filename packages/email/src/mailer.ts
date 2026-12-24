@@ -7,7 +7,7 @@ import {
   type JobRun,
 } from '@tradk/framework';
 
-import { deliver, deliverAgain } from './deliver.js';
+import { deliver, deliverAgain, deliverFailed } from './deliver.js';
 import type { Email, EmailPayload } from './email.js';
 import type { EmailLog } from './log.js';
 import { isAllowed } from './onlyTo.js';
@@ -42,11 +42,20 @@ export interface ResendEmailInput {
   to?: string;
 }
 
+/** The job's payload. */
+export interface RetryEmailInput {
+  /** In the log. */
+  emailId: string;
+}
+
 export interface Mailer<E extends Emails = Emails> {
   readonly emails: E;
   readonly transport: EmailTransport;
   /** For the app's `createTradk({ jobs })`. */
-  readonly jobs: EmailJobs<E> & { resendEmail: Job<ResendEmailInput> };
+  readonly jobs: EmailJobs<E> & {
+    resendEmail: Job<ResendEmailInput>;
+    retryEmail: Job<RetryEmailInput>;
+  };
   /** What the email's template shows for a payload. Call it in a context. */
   load(name: keyof E, payload: unknown): Promise<object | undefined>;
   render(name: keyof E, data: object): Promise<RenderedEmail>;
@@ -57,12 +66,39 @@ export interface Mailer<E extends Emails = Emails> {
    * context. Fails with `EMAIL_NOT_KEPT` if the log doesn't have what it said.
    */
   resend(input: ResendEmailInput): Promise<void>;
+  /**
+   * Queues an email that couldn't be sent, by its id in the log. It's loaded
+   * again, so it has e.g. an address that was corrected. Call it in a context.
+   * Fails with `EMAIL_NOT_FAILED` if the log has no such email that failed, or
+   * not what it needs.
+   */
+  retry(emailId: string): Promise<void>;
 }
 
 /** As an action, for the context, which `load` takes as actions do. */
 const loadEmail = defineAction(
   async (context, { email, payload }: { email: Email; payload: unknown }) =>
     (await email.load(context, payload)) as object | undefined,
+);
+
+interface RetryInput {
+  log: EmailLog | undefined;
+  job: Job<RetryEmailInput>;
+  emailId: string;
+}
+
+/** As an action, so the log doesn't say it will be tried if it isn't queued. */
+const retryEmail = defineAction(
+  async (_context, { log, job, emailId }: RetryInput) => {
+    if (!(await log?.startRetry(emailId))) {
+      throw new ActionError(
+        'EMAIL_NOT_FAILED',
+        `The log has no email "${emailId}" that failed and can be tried again.`,
+      );
+    }
+
+    await enqueue(job, { emailId });
+  },
 );
 
 /**
@@ -93,10 +129,13 @@ export function createMailer<E extends Emails>(
     transport,
     jobs: {
       ...emailJobs(emails, (name, payload, run) =>
-        deliver(options, mailer, name, payload, run),
+        deliver(options, mailer, { name, payload }, run),
       ),
       resendEmail: defineJob((_context, input: ResendEmailInput, run) =>
         deliverAgain(options, input, run),
+      ),
+      retryEmail: defineJob((_context, { emailId }: RetryEmailInput, run) =>
+        deliverFailed(options, mailer, emailId, run),
       ),
     },
     load: (name, payload) => loadEmail({ email: emails[name]!, payload }),
@@ -122,6 +161,9 @@ export function createMailer<E extends Emails>(
 
       await enqueue(mailer.jobs.resendEmail, input);
     },
+
+    retry: (emailId) =>
+      retryEmail({ log, job: mailer.jobs.retryEmail, emailId }),
   };
 
   return mailer;
@@ -129,8 +171,10 @@ export function createMailer<E extends Emails>(
 
 /** The jobs are named as the emails, next to the mailer's own. */
 function checkNames(emails: Emails): void {
-  if (Object.hasOwn(emails, 'resendEmail')) {
-    throw new Error('An email can\'t be named "resendEmail".');
+  for (const name of ['resendEmail', 'retryEmail']) {
+    if (Object.hasOwn(emails, name)) {
+      throw new Error(`An email can't be named "${name}".`);
+    }
   }
 }
 

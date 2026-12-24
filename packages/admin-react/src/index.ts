@@ -1,5 +1,6 @@
 export * from './components/index.js';
 export { useAdmin, type UploadFile } from './hooks/useAdmin.js';
+export { formatDateTime } from './utils/dateTime.js';
 export { listQueryOf, type ListQueryValue } from './utils/listQuery.js';
 export { formatMoney } from './utils/money.js';
 
@@ -8,7 +9,7 @@ export { useSource } from './hooks/useSource.js';
 export { useSourcePages } from './hooks/useSourcePages.js';
 export { useUnsavedChanges } from './hooks/useUnsavedChanges.js';
 export { useForm } from './hooks/useForm.js';
-export { useSidePanel } from './hooks/useLayout.js';
+export { useSidePanel, useViewAlert } from './hooks/useLayout.js';
 
 export { Admin, type AdminProps } from './features/pages/components/Admin.js';
 export { Link, type LinkProps } from './features/pages/components/Link.js';

@@ -28,6 +28,7 @@ import { systemMigrations } from './jobs/jobsTable.js';
 import { Outbox } from './jobs/outbox.js';
 import type { JobQueue } from './jobs/queue.js';
 import { work, type WorkOptions } from './jobs/worker.js';
+import { warnOfPendingMigrations } from './pendingMigrations.js';
 import type {
   ActionExtension,
   EventHandlers,
@@ -71,6 +72,7 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
   private readonly jobNames: Map<Job, string>;
   private readonly outbox: Outbox;
   private resentAtStart = false;
+  private checkedMigrations = false;
   /** The app's tables in place of the core's, in the actions' queries. */
   private readonly appTables: Map<AnyTableClass, AnyTableClass>;
 
@@ -101,9 +103,11 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
   /**
    * Only connects to the database, for an app whose migrations are applied when
    * it's deployed (`tradk migration apply`), e.g. on Next.js. Can be repeated.
+   * Unless `NODE_ENV` is `production`, it warns about those that aren't.
    */
   connect(): void {
     this.options.db.connect();
+    this.checkMigrations();
     this.resendAtStart();
   }
 
@@ -165,6 +169,17 @@ export class Tradk<C extends Core, P extends Plugins<C>> {
    */
   resendJobs(): Promise<number> {
     return this.outbox.resend();
+  }
+
+  /** Once per process, in the background. */
+  private checkMigrations(): void {
+    if (this.checkedMigrations || process.env.NODE_ENV === 'production') {
+      return;
+    }
+
+    this.checkedMigrations = true;
+
+    void warnOfPendingMigrations(this.options.db, this.migrations());
   }
 
   /** Once per process, in the background: what a crash left in the outbox. */

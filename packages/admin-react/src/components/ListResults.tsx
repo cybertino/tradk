@@ -14,20 +14,29 @@ export interface ListResultsProps {
 }
 
 /** The rows of a list that are loaded, and a last one that loads more. */
-export function ListResults({
+export function ListResults(props: ListResultsProps) {
+  return (
+    <ItemGroup>
+      <ListRows {...props} />
+    </ItemGroup>
+  );
+}
+
+/** The same without a frame, for a `<SidePanelGroup>`. */
+export function ListRows({
   hasMore,
   more,
   emptyText,
   children,
 }: ListResultsProps) {
   return (
-    <ItemGroup>
+    <>
       {children}
       {children.length === 0 && (
         <p className="p-4 text-muted-foreground">{emptyText}</p>
       )}
       {hasMore && <ShowMoreRow more={more} />}
-    </ItemGroup>
+    </>
   );
 }
 

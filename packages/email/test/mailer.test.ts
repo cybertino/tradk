@@ -28,6 +28,7 @@ import {
   logEmails,
   type EmailLog,
   type EmailMessage,
+  type FailedEmail,
   type SentEmail,
 } from '../src/index.js';
 
@@ -82,6 +83,9 @@ let failures = 0;
 const saved: SentEmail[] = [];
 let logFails = false;
 
+/** What the log has of the attempts that failed. */
+const failed: FailedEmail[] = [];
+
 const log: EmailLog = {
   async wasSent(id) {
     checkLog();
@@ -93,6 +97,14 @@ const log: EmailLog = {
     checkLog();
     saved.push(email);
   },
+
+  async saveFailure(email) {
+    checkLog();
+    failed.push(email);
+  },
+
+  startRetry: async (id) => failed.some((email) => email.id === id),
+  loadJob: async (id) => failed.find((email) => email.id === id)?.job,
 
   async load(id) {
     const email = saved.find((item) => item.id === id);
@@ -146,6 +158,7 @@ let tradk: Tradk<typeof club, {}>;
 
 beforeAll(async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
 
   testDb = await createTestDb([]);
   tradk = createTradk({
@@ -170,6 +183,7 @@ beforeEach(() => {
   tried.length = 0;
   failures = 0;
   saved.length = 0;
+  failed.length = 0;
   logFails = false;
 });
 
@@ -180,7 +194,9 @@ async function work(app: Pick<typeof tradk, 'work'> = tradk): Promise<void> {
 
   try {
     await vi.waitFor(async () =>
-      expect(await testDb.sql('select id from tradk.jobs')).toEqual([]),
+      expect(
+        await testDb.sql("select id from tradk.jobs where status = 'pending'"),
+      ).toEqual([]),
     );
   } finally {
     controller.abort();
@@ -256,6 +272,34 @@ describe('an email', () => {
     await work();
 
     expect(tried).toEqual([]);
+  });
+
+  it('is saved in the log each time it fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    failures = 2;
+
+    await send(ADA);
+    await work();
+
+    const failure = {
+      id: tried[0],
+      name: 'welcome',
+      job: { name: 'welcome', payload: { userId: ADA } },
+      to: 'ada@example.com',
+      subject: 'Welcome, Ada',
+      reference: `user:${ADA}`,
+      transport: 'test',
+      stage: 'sending',
+      error: new Error('The mail server is down'),
+      skipped: false,
+      keepContent: false,
+    };
+
+    expect(failed).toEqual([
+      { ...failure, willRetry: true },
+      { ...failure, willRetry: false },
+    ]);
+    expect(saved).toEqual([]);
   });
 
   it('is sent once when the log fails', async () => {

@@ -1,12 +1,12 @@
-import { eq } from '@tradk/db';
+import { and, eq } from '@tradk/db';
 import { defineAction } from '@tradk/framework';
 
 import { SentEmails } from '../tables/index.js';
 
-export const isSaved = defineAction(async ({ db }, id: string) => {
+export const isSent = defineAction(async ({ db }, id: string) => {
   const email = await db
     .query(SentEmails)
-    .where((t) => eq(t.id, id))
+    .where((t) => and(eq(t.id, id), eq(t.status, 'sent')))
     .select((t) => ({ id: t.id }))
     .first();
 

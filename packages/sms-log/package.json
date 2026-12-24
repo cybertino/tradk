@@ -31,6 +31,7 @@
   "dependencies": {
     "@tradk/api": "workspace:*",
     "@tradk/db": "workspace:*",
+    "lucide-react": "~1.90.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

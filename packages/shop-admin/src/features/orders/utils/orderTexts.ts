@@ -1,4 +1,4 @@
-import { formatMoney } from '@tradk/admin-react';
+import { formatDateTime, formatMoney } from '@tradk/admin-react';
 
 import type { BaseListedOrder } from '../order.types.js';
 
@@ -17,10 +17,7 @@ export function isStatus(
 export function placedAt({
   createdAt,
 }: Pick<BaseListedOrder, 'createdAt'>): string {
-  return createdAt.toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  return formatDateTime(createdAt);
 }
 
 export function totalOf({
