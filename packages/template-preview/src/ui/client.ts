@@ -1,18 +1,4 @@
-import type {
-  Failure,
-  LoadRequest,
-  MailerInfo,
-  Rendered,
-  RenderRequest,
-  SendRequest,
-} from '../shared/api.js';
-
-export const client = {
-  emails: () => call<MailerInfo>('/api/emails'),
-  load: (body: LoadRequest) => call<{ data: unknown }>('/api/load', body),
-  render: (body: RenderRequest) => call<Rendered>('/api/render', body),
-  send: (body: SendRequest) => call<{ sent: number }>('/api/send', body),
-};
+import type { Failure } from '../api.js';
 
 /** Calls `listener` after each change, and when the server is back after a restart. */
 export function onChanges(listener: () => void): void {
@@ -31,7 +17,8 @@ export function onChanges(listener: () => void): void {
   };
 }
 
-async function call<T>(path: string, body?: unknown): Promise<T> {
+/** Asks the preview's server, e.g. `/api/render`. Fails with its error. */
+export async function call<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

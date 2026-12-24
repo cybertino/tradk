@@ -19,6 +19,13 @@ export interface SentEmail {
   keepContent: KeepContent | undefined;
 }
 
+/** What the log knows about a file that went with an email. */
+export interface LoggedAttachment {
+  filename: string;
+  /** In bytes. */
+  size: number;
+}
+
 /** An email that the log has, with what it said. */
 export interface LoggedEmail {
   name: string;
@@ -28,6 +35,8 @@ export interface LoggedEmail {
   subject: string;
   html: string;
   text: string;
+  /** Without their content. */
+  attachments: LoggedAttachment[];
 }
 
 /** One of the mailer's jobs, to run it again. */

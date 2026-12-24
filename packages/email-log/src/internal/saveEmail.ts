@@ -7,7 +7,12 @@ import {
   sql,
   type DbContext,
 } from '@tradk/db';
-import type { KeepContent, SentEmail } from '@tradk/email';
+import type {
+  EmailMessage,
+  KeepContent,
+  LoggedAttachment,
+  SentEmail,
+} from '@tradk/email';
 import { defineAction, type ActionContext } from '@tradk/framework';
 
 import { EmailContents, SentEmails } from '../tables/index.js';
@@ -48,6 +53,7 @@ async function saveEntry(
     subject: message.subject,
     reference,
     providerId,
+    attachments: loggedAttachments(message),
     storage: keep ? 'database' : null,
     missingReason: keep ? null : ('not_kept' as const),
   };
@@ -74,6 +80,17 @@ async function saveEntry(
     .returning((t) => ({ id: t.id }));
 
   return updated !== undefined;
+}
+
+function loggedAttachments({
+  attachments,
+}: EmailMessage): LoggedAttachment[] | null {
+  return (
+    attachments?.map(({ filename, content }) => ({
+      filename,
+      size: content.length,
+    })) ?? null
+  );
 }
 
 async function saveContent(

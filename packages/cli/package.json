@@ -13,6 +13,7 @@
   "devDependencies": {
     "@tradk/db": "workspace:*",
     "@tradk/email-preview": "workspace:*",
+    "@tradk/pdf-preview": "workspace:*",
     "typescript": "^6.0.3"
   },
   "dependencies": {

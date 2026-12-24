@@ -1,3 +1,11 @@
+/** A file that goes with an email, e.g. a PDF that `@tradk/pdf` made. */
+export interface EmailAttachment {
+  filename: string;
+  /** E.g. `application/pdf`. */
+  contentType: string;
+  content: Uint8Array;
+}
+
 /** An email that's ready to be sent. */
 export interface EmailMessage {
   /**
@@ -11,6 +19,8 @@ export interface EmailMessage {
   html: string;
   /** For clients that don't show HTML. */
   text: string;
+  /** Missing if there are none. */
+  attachments?: EmailAttachment[];
 }
 
 /** What a service says about an email that it accepted. */

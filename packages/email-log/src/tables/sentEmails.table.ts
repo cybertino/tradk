@@ -1,4 +1,14 @@
-import { index, integer, now, string, Table, text, timestamp } from '@tradk/db';
+import {
+  index,
+  integer,
+  json,
+  now,
+  string,
+  Table,
+  text,
+  timestamp,
+} from '@tradk/db';
+import type { LoggedAttachment } from '@tradk/email';
 
 /** Why an email's content isn't there. */
 export type MissingReason = 'expired' | 'not_kept';
@@ -22,6 +32,9 @@ export class SentEmails extends Table('emails') {
   subject = text();
   /** What it's about, e.g. `order:42`. */
   reference = text();
+
+  /** The files that went with it, which aren't kept. Empty if there were none. */
+  attachments = json().$type<LoggedAttachment[]>();
 
   /** What the service that sent it calls it. Empty if it didn't say, e.g. a mail server. */
   providerId = text();

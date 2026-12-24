@@ -2,6 +2,7 @@ import type { ActionContext, JobOptions } from '@tradk/framework';
 import type { ComponentType } from 'react';
 
 import type { KeepContent } from './log.js';
+import type { EmailAttachment } from './transport.js';
 
 /** A module whose default export is the template: a component that takes the email's data. */
 export interface EmailTemplate<TData> {
@@ -24,6 +25,14 @@ export interface Email<TPayload = any, TData extends object = any> {
   template(): Promise<EmailTemplate<TData>>;
   /** Data by name, for the preview (`tradk email dev`). */
   samples?: Record<string, NoInfer<TData>>;
+  /**
+   * Files that go with it, made when it's sent. If that fails, so does the
+   * email. They're made again if it's sent again, as the log doesn't keep them.
+   * Tests sent from the preview don't have them.
+   */
+  attachments?(
+    payload: TPayload,
+  ): Promise<EmailAttachment[]> | EmailAttachment[];
   /** What it's about, to find it in the log: e.g. `order:42`. */
   reference?(payload: TPayload): string;
   /**

@@ -4,6 +4,8 @@
 app: src/server/tradk.ts
 # The file with its createMailer(), for `tradk email dev`.
 emails: src/server/mailer.ts
+# The file with its createDocuments(), for `tradk pdf dev`.
+documents: src/server/documents.ts
 
 profile: local
 

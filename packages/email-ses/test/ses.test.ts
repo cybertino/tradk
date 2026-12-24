@@ -123,3 +123,26 @@ describe('encodeName()', () => {
     ).toBe(name);
   });
 });
+
+it('sends attachments', async () => {
+  await useSes(options).send({
+    ...message,
+    attachments: [
+      {
+        filename: 'order-1.pdf',
+        contentType: 'application/pdf',
+        content: new Uint8Array([1, 2, 255]),
+      },
+    ],
+  });
+
+  expect(requests[0]!.body.Content.Simple.Attachments).toEqual([
+    {
+      FileName: 'order-1.pdf',
+      ContentType: 'application/pdf',
+      ContentDisposition: 'ATTACHMENT',
+      ContentTransferEncoding: 'BASE64',
+      RawContent: Buffer.from([1, 2, 255]).toString('base64'),
+    },
+  ]);
+});

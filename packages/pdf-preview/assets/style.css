@@ -1,0 +1,9 @@
+.links {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+}
+
+a {
+  color: var(--accent);
+}

@@ -16,7 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
   },
   "dependencies": {
-    "vite": "^8.4.2"
+    "@tradk/template-preview": "workspace:*"
   },
   "devDependencies": {
     "@tradk/email": "workspace:*",

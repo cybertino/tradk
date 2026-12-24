@@ -1,0 +1,33 @@
+{
+  "name": "@tradk/pdf-preview",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server/index.js",
+  "types": "./dist/server/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "@tradk/template-preview": "workspace:*"
+  },
+  "devDependencies": {
+    "@react-pdf/renderer": "^4.9.2",
+    "@tradk/framework": "workspace:*",
+    "@tradk/pdf": "workspace:*",
+    "@tradk/pdf-react": "workspace:*",
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@tradk/pdf": "workspace:*"
+  }
+}

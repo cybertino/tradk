@@ -1,10 +1,10 @@
-import { isEncodedDate, isObject } from '../shared/data.js';
+import { isEncodedDate, isObject } from '../data.js';
 import { h } from './dom.js';
 
 type Change = (value: unknown) => void;
 
 /**
- * Fields for an email's data, made from the data itself. `onChange` gets the
+ * Fields for an item's data, made from the data itself. `onChange` gets the
  * whole data after each change.
  */
 export function dataForm(data: unknown, onChange: Change): HTMLElement {

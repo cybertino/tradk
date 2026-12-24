@@ -1,32 +1,21 @@
-/** What the page asks the preview's server, and gets back. */
+import type { ItemRequest } from '@tradk/template-preview';
 
-export interface EmailInfo {
-  name: string;
-  /** Data by name, encoded with `encodeData()`. */
-  samples: Record<string, unknown>;
-}
+/** What the page asks the preview's server, and gets back. */
 
 export interface MailerInfo {
   /** The transport's name, e.g. `smtp`. */
   transport: string;
-  /** Whether emails can be loaded with real data: the app is known. */
-  canLoad: boolean;
-  emails: EmailInfo[];
 }
 
-export interface RenderRequest {
-  email: string;
-  /** Encoded with `encodeData()`. */
-  data: unknown;
-}
-
-export interface LoadRequest {
-  email: string;
-  payload: unknown;
-}
-
-export interface SendRequest extends RenderRequest {
+export interface SendRequest extends ItemRequest {
   to: string[];
+}
+
+export interface SendResult {
+  /** To how many addresses. */
+  sent: number;
+  /** The email has attachments, which need a real payload. */
+  withoutAttachments: boolean;
 }
 
 export interface Rendered {
@@ -34,8 +23,4 @@ export interface Rendered {
   subject: string;
   html: string;
   text: string;
-}
-
-export interface Failure {
-  error: string;
 }

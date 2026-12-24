@@ -11,7 +11,10 @@ serves its own endpoints with its own framework.
 - `@tradk/fastify` — Fastify plugins: an execution context for each request, and the routes of a contract
 - `@tradk/next` — the routes of a contract as a Next.js route handler
 - `@tradk/api` — contracts: `defineRoute()`, a typed client (`createClient()`), and `createApi()` and `defineHandlers()` for the server
-- `@tradk/cli` — `tradk`: generates and applies migrations, and previews emails
+- `@tradk/cli` — `tradk`: generates and applies migrations, and previews emails and PDFs
+- `@tradk/pdf` — the app's PDFs, made of templates ([docs](docs/pdf.md)); `@tradk/pdf-react` makes them of React
+  components, and `@tradk/pdf-preview` is the page of `tradk pdf dev`
+- `@tradk/template-preview` — what the pages of `tradk email dev` and `tradk pdf dev` have in common
 - `@tradk/email-log` — a plugin that remembers the emails that were sent
 - `@tradk/email` — the app's emails, sent by its worker ([docs](docs/emails.md)); `@tradk/email-smtp` sends them
   through a mail server, `@tradk/email-ses` with Amazon SES, and `@tradk/email-preview` is the page of `tradk email dev`

@@ -338,6 +338,15 @@ See [emails](emails.md) and [SMS](sms.md).
 - [ ] **Delivery status**: "Sent" means that the provider took the message, not
       that it arrived. Bounces and undelivered SMS aren't known.
 
+## PDFs
+
+See [PDFs](pdf.md).
+
+- [ ] **Invoices**: need taxes per line item, numbers of their own without gaps,
+      and a store for the files, which mustn't change once issued.
+- [ ] **Reports** in a job, with a place to keep the file until it's downloaded.
+- [ ] **`@tradk/pdf-html`**: templates of any framework, printed with Chromium.
+
 ## Admin (prototype)
 
 The contract is the app's (`apps/demo-shop/src/contract/admin.ts`): what its

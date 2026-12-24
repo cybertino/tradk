@@ -7,7 +7,7 @@ import { smsLogPages } from '@tradk/sms-log/react';
 import { adminRoutes } from '../contract/admin';
 import { CustomerCard } from './components/CustomerCard';
 import { CustomerMessages } from './components/CustomerMessages';
-import { OrderMessages } from './components/OrderMessages';
+import { OrderPanels } from './components/OrderPanels';
 import { fetchLastVisits } from './data/fetchLastVisits';
 
 export const shop = createShopAdmin(adminRoutes);
@@ -38,7 +38,7 @@ export const components = defineComponents(
     },
 
     CustomerSection: CustomerMessages,
-    OrderSection: OrderMessages,
+    OrderSection: OrderPanels,
 
     // By the plugins' keys in `server/tradk.ts`
     CustomerFormSection: { loyalty: LoyaltyFormSection },

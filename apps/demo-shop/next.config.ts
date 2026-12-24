@@ -11,6 +11,8 @@ const config: NextConfig = {
     '@tradk/email-smtp',
     '@tradk/framework',
     '@tradk/loyalty',
+    '@tradk/pdf',
+    '@tradk/pdf-react',
     '@tradk/postgres',
     '@tradk/shop',
     '@tradk/sms',

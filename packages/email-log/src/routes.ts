@@ -60,6 +60,10 @@ export const emailLogRoutes = {
     response: {
       200: SentEmail.extend({
         content: z.object({ html: z.string() }).optional(),
+        /** The files that went with it. The log doesn't have them. */
+        attachments: z
+          .array(z.object({ filename: z.string(), size: z.int() }))
+          .nullable(),
       }),
     },
     errors: { NOT_FOUND: 404 },

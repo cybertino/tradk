@@ -6,6 +6,7 @@ import { adminRoutes } from '../src/contract/admin';
 import { sentEmails } from '../src/server/mailer';
 import { sentSms } from '../src/server/texter';
 import { tradk } from '../src/server/tradk';
+import { placeTestOrder } from './helpers/placeTestOrder';
 import { dropTestDbs, routeFilesFetch } from './helpers/testTradk';
 
 vi.mock('../src/server/tradk', () =>
@@ -153,31 +154,7 @@ describe('products', () => {
 });
 
 describe('orders', () => {
-  /** Orders a mug. */
-  async function order(name: string) {
-    return await tradk.run(async () => {
-      const { actions } = tradk;
-      const sku = crypto.randomUUID();
-      const { id: productId } = await actions.createProduct({
-        name: 'Mug',
-        slug: sku,
-        variants: [{ sku, price: 900 }],
-      });
-      const { variants } = await actions.getProduct(productId);
-      const { id: cartId } = await actions.createCart({});
-
-      await actions.addCartItem({ cartId, variantId: variants[0]!.id });
-
-      const quote = await actions.createQuoteFromCart({
-        cartId,
-        total: 900,
-        currency: 'EUR',
-        name,
-      });
-
-      return await actions.placeOrder(quote.id);
-    });
-  }
+  const order = (name: string) => placeTestOrder(tradk, name);
 
   it('are listed, found and given with their items', async () => {
     const { id, number } = await order('Cleo');

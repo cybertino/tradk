@@ -51,18 +51,26 @@ async function post(path: string, body: unknown = {}) {
 
 const ada = { name: 'Ada', at: { $date: '2025-01-02T00:00:00.000Z' } };
 
-const render = (data: unknown) => post('/api/render', { email: 'hello', data });
+const render = (data: unknown) => post('/api/render', { name: 'hello', data });
 
 describe('the preview', () => {
+  it('has a page, whose styles are its own and the common ones', async () => {
+    const get = async (path: string) =>
+      (await fetch(preview.url + path)).text();
+    const html = await get('/');
+
+    expect(html).toContain('<title>Emails</title>');
+    expect(html).toContain('id="send-form"');
+    expect(await get('/preview.css')).toContain('aside');
+    expect(await get('/style.css')).toContain('.phone');
+  });
+
   it('lists the emails with their samples', async () => {
-    expect(await post('/api/emails')).toEqual({
+    expect(await post('/api/items')).toEqual({
       status: 200,
-      body: {
-        transport: 'test',
-        canLoad: true,
-        emails: [{ name: 'hello', samples: { ada } }],
-      },
+      body: { canLoad: true, items: [{ name: 'hello', samples: { ada } }] },
     });
+    expect((await post('/api/mailer')).body).toEqual({ transport: 'test' });
   });
 
   it('renders an email with any data', async () => {
@@ -77,7 +85,7 @@ describe('the preview', () => {
 
   it("loads an email's data for a payload, in the app", async () => {
     const load = (name: string) =>
-      post('/api/load', { email: 'hello', payload: { name } });
+      post('/api/load', { name: 'hello', payload: { name } });
 
     expect(await load('Bob')).toEqual({
       status: 200,
@@ -90,13 +98,13 @@ describe('the preview', () => {
 
   it('sends a test to the given addresses, not to its own', async () => {
     const { body } = await post('/api/send', {
-      email: 'hello',
+      name: 'hello',
       data: ada,
       to: ['me@gmail.com', 'me@outlook.com'],
     });
     const { sentEmails } = globalThis as { sentEmails?: EmailMessage[] };
 
-    expect(body).toEqual({ sent: 2 });
+    expect(body).toEqual({ sent: 2, withoutAttachments: false });
     expect(sentEmails!.map(({ to, subject }) => [to, subject])).toEqual([
       ['me@gmail.com', 'For Ada'],
       ['me@outlook.com', 'For Ada'],
@@ -153,14 +161,10 @@ describe('the preview', () => {
   it("doesn't answer other sites", async () => {
     const ask = (headers: Record<string, string>, method = 'POST') =>
       new Promise<number>((resolve, reject) => {
-        request(
-          `${preview.url}/api/emails`,
-          { method, headers },
-          (response) => {
-            response.resume();
-            resolve(response.statusCode!);
-          },
-        )
+        request(`${preview.url}/api/items`, { method, headers }, (response) => {
+          response.resume();
+          resolve(response.statusCode!);
+        })
           .on('error', reject)
           .end();
       });

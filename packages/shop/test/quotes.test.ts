@@ -78,12 +78,7 @@ const quote = (params: Omit<NewCartQuote, 'currency'>) =>
 
 const cancel = (id: string) => shop.run((actions) => actions.cancelQuote(id));
 
-const getQuote = (id: string) =>
-  shop.db
-    .query(Quotes)
-    .where((q) => eq(q.id, id))
-    .with({ items: true })
-    .first();
+const getQuote = (id: string) => shop.run((actions) => actions.getQuote(id));
 
 /** Makes it as if the quote's time had passed. */
 const expire = (id: string) =>

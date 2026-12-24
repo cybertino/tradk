@@ -47,6 +47,26 @@ createTradk({ ..., jobs: { ...mailer.jobs } });
 Node.js can't run `.tsx` files itself, so the worker needs `tsx` (or a bundler):
 `tsx scripts/worker.ts`.
 
+## Attachments
+
+```ts
+defineEmail({
+  ...,
+  attachments: async ({ orderId }) => [
+    await documents.render('orderSummary', { orderId }),
+  ],
+});
+```
+
+Any files with a `filename`, `contentType` and `content`, e.g. [PDFs](pdf.md). They get
+the payload, and are made in the worker just before the email is sent. If that fails,
+the email isn't sent without them: it's tried again, as after any failure.
+
+The log has their names and sizes, not the files. An email that's sent again gets new
+ones, made of what the database has then. If a file mustn't change, e.g. an invoice,
+store it and attach what's stored. Mail services limit an email's size, so
+send a link to large files.
+
 ## Preview
 
 `tradk email dev`, with `@tradk/email-preview` in the app's `devDependencies` and
@@ -58,7 +78,7 @@ worker, and shows an email again as soon as its files are saved.
 - It fills the window, at a desktop's or a phone's width, with a toggle for the light
   and dark theme. The panel with the data can be hidden.
 - "Send test" sends what's shown to your own addresses, with the mailer's
-  transport.
+  transport, without its attachments.
 
 It can't show how each client changes an email. Apple Mail follows the email's
 dark styles. Gmail and Outlook may change the colours their own way, which

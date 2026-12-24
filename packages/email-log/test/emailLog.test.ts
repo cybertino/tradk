@@ -91,6 +91,7 @@ describe('save()', () => {
       recipient: 'ada@example.com',
       subject: 'Welcome',
       providerId: 'ses-1',
+      attachments: null,
       reference: 'user:7',
       sentAt: expect.any(Date),
       storage: 'database',
@@ -100,6 +101,21 @@ describe('save()', () => {
     });
     expect(await tradk.run(() => log.wasSent('1'))).toBe(true);
     expect(await tradk.run(() => log.wasSent('2'))).toBe(false);
+  });
+
+  it('knows which files went with it, without keeping them', async () => {
+    const { message } = email('1');
+    const file = {
+      filename: 'card.pdf',
+      contentType: 'application/pdf',
+      content: new Uint8Array(2048),
+    };
+    const attachments = [{ filename: 'card.pdf', size: 2048 }];
+
+    await save(email('1', { message: { ...message, attachments: [file] } }));
+
+    expect((await get('1')).attachments).toEqual(attachments);
+    expect(await tradk.run(() => log.load('1'))).toMatchObject({ attachments });
   });
 
   it('keeps an email once', async () => {
@@ -177,6 +193,7 @@ describe('load()', () => {
       subject: 'Welcome',
       html: '<p>Hello</p>',
       text: 'Hello',
+      attachments: [],
     });
   });
 

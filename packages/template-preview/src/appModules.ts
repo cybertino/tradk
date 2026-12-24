@@ -1,5 +1,4 @@
 import { resolve } from 'node:path';
-import type { Mailer } from '@tradk/email';
 import {
   createServer,
   isRunnableDevEnvironment,
@@ -14,12 +13,10 @@ export interface App {
   run<R>(fn: () => R): R;
 }
 
-export interface AppModulesOptions {
+export interface AppFilesOptions {
   /** The app's directory. */
   root: string;
-  /** The file that exports the app's `mailer`, relative to `root`. */
-  emails: string;
-  /** The file that exports the app's `tradk`, to load emails with real data. */
+  /** The file that exports the app's `tradk`, to load real data. Relative to `root`. */
   app?: string | undefined;
   /** Where to load packages from instead, e.g. from their sources in tests. */
   alias?: AliasOptions;
@@ -35,7 +32,7 @@ const SETTLE = 60;
 const SOURCE = /\.(?:[cm]?[jt]sx?|json|css)$/;
 
 /**
- * Loads the app's emails from their sources, again after each change. Vite
+ * Loads the app's files from their sources, again after each change. Vite
  * only compiles them: the app isn't started, and doesn't have to use Vite.
  */
 export class AppModules {
@@ -43,10 +40,10 @@ export class AppModules {
 
   private constructor(
     private readonly vite: ViteDevServer,
-    private readonly options: AppModulesOptions,
+    private readonly options: AppFilesOptions,
   ) {}
 
-  static async open(options: AppModulesOptions): Promise<AppModules> {
+  static async open(options: AppFilesOptions): Promise<AppModules> {
     const vite = await createServer({
       root: options.root,
       configFile: false,
@@ -89,21 +86,12 @@ export class AppModules {
     });
   }
 
-  async mailer(): Promise<Mailer> {
-    const { mailer } = await this.load<{ mailer?: Mailer }>(
-      this.options.emails,
-    );
-
-    if (typeof mailer?.render !== 'function') {
-      throw new Error(
-        `${this.options.emails} has to export \`const mailer = createMailer(...)\`.`,
-      );
-    }
-
-    return mailer;
+  /** What a file exports now, by its path from the app's directory. */
+  load<M>(file: string): Promise<M> {
+    return this.environment().runner.import(resolve(this.options.root, file));
   }
 
-  /** The app, connected to its database. It's kept: only emails are loaded again. */
+  /** The app, connected to its database. It's kept: only other files are loaded again. */
   tradk(): Promise<App> {
     this.app ??= this.connect().catch((error: unknown) => {
       this.app = undefined;
@@ -139,10 +127,6 @@ export class AppModules {
     tradk.connect();
 
     return tradk;
-  }
-
-  private load<M>(file: string): Promise<M> {
-    return this.environment().runner.import(resolve(this.options.root, file));
   }
 
   private forget(): void {

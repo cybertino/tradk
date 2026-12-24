@@ -1,6 +1,7 @@
 import { defineEmail } from '@tradk/email';
 import shop from '@tradk/shop';
 
+import { documents } from '../server/documents.ts';
 import type { OrderConfirmationProps } from './OrderConfirmation.tsx';
 import { orderConfirmationSamples } from './orderConfirmation.samples.ts';
 import { orderReference } from './references.ts';
@@ -19,5 +20,8 @@ export const orderConfirmation = defineEmail({
   subject: ({ order }) => `Your order #${order.number}`,
   template: () => import('./OrderConfirmation.tsx'),
   samples: orderConfirmationSamples,
+  attachments: async ({ orderId }) => [
+    await documents.render('orderSummary', { orderId }),
+  ],
   reference: ({ orderId }) => orderReference(orderId),
 });

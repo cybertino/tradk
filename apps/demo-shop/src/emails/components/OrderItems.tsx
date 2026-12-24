@@ -1,5 +1,7 @@
 import { Column, Row, Section } from 'react-email';
 
+import { formatMoney } from '../../utils/formatMoney.ts';
+
 export interface OrderItem {
   name: string;
   variantName: string | null;
@@ -46,14 +48,6 @@ export function OrderItems({ items, total, currency }: OrderItemsProps) {
       </Row>
     </Section>
   );
-}
-
-/** Currencies differ in how many digits their smallest unit has. */
-function formatMoney(amount: number, currency: string): string {
-  const format = new Intl.NumberFormat('en', { style: 'currency', currency });
-  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
-
-  return format.format(amount / 10 ** digits);
 }
 
 const nameStyle = {

@@ -66,6 +66,27 @@ it('sends an email, with an id of its own that stays the same', async () => {
   expect(received[0]!.text!.trim()).toBe('Thank you');
 });
 
+it('sends attachments', async () => {
+  await useSmtp({ url: `smtp://shop:p%40ss@${url}` }).send({
+    ...message,
+    attachments: [
+      {
+        filename: 'Заказ.pdf',
+        contentType: 'application/pdf',
+        content: new Uint8Array([1, 2, 255]),
+      },
+    ],
+  });
+
+  const [file] = received[0]!.attachments;
+
+  expect(file).toMatchObject({
+    filename: 'Заказ.pdf',
+    contentType: 'application/pdf',
+  });
+  expect([...file!.content]).toEqual([1, 2, 255]);
+});
+
 it("fails if the server doesn't accept it, so that it's tried again", async () => {
   await expect(
     useSmtp({ url: `smtp://shop:wrong@${url}` }).send(message),

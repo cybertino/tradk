@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { previewEmails } from './commands/email/dev.js';
+import { previewPdfs } from './commands/pdf/dev.js';
 import { generateMigration } from './commands/migration/generate.js';
 import { diffMigrations } from './commands/migration/diff.js';
 import { unreleasedMigrations } from './commands/migration/unreleased.js';
@@ -89,6 +90,22 @@ const commands: Record<string, Command> = {
       '  --cwd       Project directory (default: the current directory)',
     run: (options) =>
       previewEmails({
+        cwd: cwd(options),
+        port: options.port as string | undefined,
+      }),
+  },
+  'pdf dev': {
+    description: "Shows the app's PDFs, with data that can be changed.",
+    usage:
+      'tradk pdf dev [--port <port>] [--cwd <path>]\n\n' +
+      '  Shows them again when their files change. `documents` in tradk.yaml is the\n' +
+      '  source file that exports `const documents = createDocuments(...)`. Real data\n' +
+      "  comes from the app's own database (`app`), not from a profile. Needs\n" +
+      '  @tradk/pdf-preview in the project.\n\n' +
+      '  --port      Port of the page (default: 3300)\n' +
+      '  --cwd       Project directory (default: the current directory)',
+    run: (options) =>
+      previewPdfs({
         cwd: cwd(options),
         port: options.port as string | undefined,
       }),

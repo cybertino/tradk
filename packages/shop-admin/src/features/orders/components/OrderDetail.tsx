@@ -22,7 +22,6 @@ export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
       <OrderActions order={order} routes={routes} />
 
       <OrderItems order={order} />
-      <Section order={order} />
 
       <SidePanelGroup title="Status">
         <div>
@@ -32,6 +31,9 @@ export function OrderDetail({ order, routes, Section }: OrderDetailProps) {
       </SidePanelGroup>
 
       <OrderCustomer order={order} />
+
+      {/* Last, so that its groups come after these in the side panel */}
+      <Section order={order} />
     </>
   );
 }

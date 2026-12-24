@@ -16,8 +16,14 @@ import type {
 } from './mailer.js';
 import { isAllowed } from './onlyTo.js';
 import { Skipped } from './skipped.js';
+import type { EmailAttachment } from './transport.js';
 
 type Options = MailerOptions<Emails>;
+
+/** An email that can be sent. */
+type ReadyEmail = Omit<LoggedEmail, 'attachments'> & {
+  attachments: EmailAttachment[];
+};
 
 /** What's known about an email before it's ready. */
 type Delivery = Pick<FailedEmail, 'id' | 'name' | 'job' | 'reference'> & {
@@ -70,7 +76,11 @@ export async function deliverAgain(
         );
       }
 
-      return { ...email, to: input.to ?? email.to };
+      return {
+        ...email,
+        to: input.to ?? email.to,
+        attachments: await attachAgain(options, email),
+      };
     },
   );
 }
@@ -104,7 +114,7 @@ export async function deliverFailed(
 async function deliverOnce(
   options: Options,
   delivery: Delivery,
-  load: () => Promise<LoggedEmail>,
+  load: () => Promise<ReadyEmail>,
 ): Promise<void> {
   if (await wasSent(options.log, delivery.id)) {
     return;
@@ -124,7 +134,7 @@ async function attempt<T>(
   options: Options,
   { willRetry, ...delivery }: Delivery,
   stage: FailedEmail['stage'],
-  email: LoggedEmail | undefined,
+  email: ReadyEmail | undefined,
   run: () => Promise<T>,
 ): Promise<T | undefined> {
   try {
@@ -157,7 +167,7 @@ async function prepare(
   mailer: Mailer<any>,
   name: string,
   payload: unknown,
-): Promise<LoggedEmail> {
+): Promise<ReadyEmail> {
   if (!options.emails[name]) {
     throw new Error(`The app has no email "${name}" anymore.`);
   }
@@ -176,15 +186,45 @@ async function prepare(
 
   const reference = referenceOf(options, { name, payload });
 
-  return { name, payload, reference, to, ...content };
+  const attachments = await attach(options, { name, payload });
+
+  return { name, payload, reference, to, ...content, attachments };
+}
+
+async function attach(
+  { emails }: Options,
+  { name, payload }: EmailJob,
+): Promise<EmailAttachment[]> {
+  return (await emails[name]?.attachments?.(payload)) ?? [];
+}
+
+/** The log only knows which files there were. Without them, the email isn't what it was. */
+async function attachAgain(
+  options: Options,
+  email: LoggedEmail,
+): Promise<EmailAttachment[]> {
+  const attachments = await attach(options, email);
+
+  if (attachments.length === 0 && email.attachments.length > 0) {
+    throw new Error(
+      `The app doesn't make the attachments of the email "${email.name}" anymore.`,
+    );
+  }
+
+  return attachments;
 }
 
 async function send(
   { from, transport, emails, onlyTo, log }: Options,
   id: string,
-  { name, payload, reference, ...content }: LoggedEmail,
+  { name, payload, reference, attachments, ...content }: ReadyEmail,
 ): Promise<void> {
-  const message = { id, from, ...content };
+  const message = {
+    id,
+    from,
+    ...content,
+    ...(attachments.length > 0 && { attachments }),
+  };
 
   if (!isAllowed(onlyTo, message.to)) {
     console.log("Not sent, as the mailer's `onlyTo` doesn't have the address:");

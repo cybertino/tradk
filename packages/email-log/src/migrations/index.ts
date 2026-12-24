@@ -3,9 +3,11 @@ import { defineMigrations } from '@tradk/db';
 import m20261223121048_create_tables from './20261223121048_create_tables.js';
 import m20261223132635_add_provider_id from './20261223132635_add_provider_id.js';
 import m20261224041214_add_failures from './20261224041214_add_failures.js';
+import m20261224051337_add_attachments from './20261224051337_add_attachments.js';
 
 export default defineMigrations(import.meta.url, [
   m20261223121048_create_tables,
   m20261223132635_add_provider_id,
   m20261224041214_add_failures,
+  m20261224051337_add_attachments,
 ]);

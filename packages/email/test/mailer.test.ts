@@ -114,9 +114,21 @@ const log: EmailLog = {
     }
 
     const { name, payload, reference, message } = email;
-    const { to, subject, html, text } = message;
+    const { to, subject, html, text, attachments = [] } = message;
 
-    return { name, payload, reference, to, subject, html, text };
+    return {
+      name,
+      payload,
+      reference,
+      to,
+      subject,
+      html,
+      text,
+      attachments: attachments.map(({ filename, content }) => ({
+        filename,
+        size: content.length,
+      })),
+    };
   },
 };
 
@@ -384,6 +396,100 @@ describe('resend()', () => {
     await expect(resend('unknown')).rejects.toMatchObject({
       code: 'EMAIL_NOT_KEPT',
     });
+  });
+});
+
+describe('attachments', () => {
+  /** What the card says, for each time it's made. */
+  let cards: string[] = [];
+
+  const card = defineEmail({
+    ...welcome,
+    keepContent: undefined,
+    job: { attempts: 1 },
+    attachments: async ({ userId }) =>
+      [cards.shift()]
+        .filter((text) => text !== undefined)
+        .map((text) => {
+          if (text === 'broken') {
+            throw new Error(`No card for ${userId}`);
+          }
+
+          return {
+            filename: 'card.pdf',
+            contentType: 'application/pdf',
+            content: new TextEncoder().encode(text),
+          };
+        }),
+  });
+
+  const cardMailer = createMailer({
+    log,
+    from: 'club@example.com',
+    transport: {
+      name: 'test',
+
+      async send(message) {
+        sent.push(message);
+      },
+    },
+    emails: { card },
+  });
+
+  let app: Tradk<typeof club, {}>;
+
+  beforeAll(() => {
+    app = createTradk({
+      db: testDb.driver,
+      core: club,
+      jobs: { ...cardMailer.jobs },
+    });
+  });
+
+  const run = async (enqueueJob: () => Promise<unknown>) => {
+    await app.run(enqueueJob);
+    await work(app);
+  };
+
+  const attached = () =>
+    sent.map(({ attachments }) =>
+      attachments?.map(({ content }) => new TextDecoder().decode(content)),
+    );
+
+  it('go with the email, and are made again if it is sent again', async () => {
+    cards = ['first', 'second'];
+
+    await run(() => enqueue(cardMailer.jobs.card, { userId: ADA }));
+    await run(() => cardMailer.resend({ emailId: saved[0]!.id }));
+
+    expect(attached()).toEqual([['first'], ['second']]);
+  });
+
+  it("aren't left out: the email fails without them", async () => {
+    cards = ['broken'];
+    await run(() => enqueue(cardMailer.jobs.card, { userId: ADA }));
+
+    expect(sent).toEqual([]);
+    expect(failed).toMatchObject([
+      { stage: 'preparing', error: new Error(`No card for ${ADA}`) },
+    ]);
+  });
+
+  it("aren't left out when it's sent again", async () => {
+    cards = ['first'];
+
+    await run(() => enqueue(cardMailer.jobs.card, { userId: ADA }));
+    await app.run(() => cardMailer.resend({ emailId: saved[0]!.id }));
+
+    // It stays in the queue, to be tried again
+    const working = work(app).catch(() => {});
+
+    await vi.waitFor(() => expect(failed).toHaveLength(1));
+    await testDb.sql('delete from tradk.jobs');
+    await working;
+
+    expect(attached()).toEqual([['first']]);
+    expect(String(failed[0]!.error)).toContain("doesn't make the attachments");
   });
 });
 

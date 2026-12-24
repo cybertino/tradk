@@ -16,6 +16,7 @@ export const loadEmail = defineAction(
         reference: email.reference,
         to: email.recipient,
         subject: email.subject,
+        attachments: email.attachments,
         payload: content.payload,
         html: content.html,
         text: content.text,
@@ -37,6 +38,7 @@ export const loadEmail = defineAction(
       subject: row.subject!,
       html: row.html!,
       text: row.text!,
+      attachments: row.attachments ?? [],
     };
   },
 );

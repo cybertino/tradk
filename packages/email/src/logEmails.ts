@@ -5,8 +5,12 @@ export function logEmails(): EmailTransport {
   return {
     name: 'log',
 
-    async send({ to, subject, text }) {
-      console.log(`Email to ${to}: ${subject}\n\n${text}\n`);
+    async send({ to, subject, text, attachments = [] }) {
+      const files = attachments.map(
+        ({ filename }) => `Attached: ${filename}\n`,
+      );
+
+      console.log(`Email to ${to}: ${subject}\n\n${text}\n${files.join('')}`);
     },
   };
 }

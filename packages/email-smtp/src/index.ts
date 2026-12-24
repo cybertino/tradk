@@ -21,10 +21,14 @@ export function useSmtp({ url }: SmtpOptions): EmailTransport {
   return {
     name: 'smtp',
 
-    async send({ id, ...message }) {
+    async send({ id, attachments = [], ...message }) {
       await server.sendMail({
         ...message,
         messageId: messageId(id, message.from),
+        attachments: attachments.map(({ content, ...file }) => ({
+          ...file,
+          content: Buffer.from(content),
+        })),
       });
     },
   };

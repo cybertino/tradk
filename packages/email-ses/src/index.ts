@@ -1,9 +1,10 @@
 import {
+  type Attachment,
   SendEmailCommand,
   SESv2Client,
   type SESv2ClientConfig,
 } from '@aws-sdk/client-sesv2';
-import type { EmailTransport } from '@tradk/email';
+import type { EmailAttachment, EmailTransport } from '@tradk/email';
 
 import { encodeName } from './encodeName.js';
 
@@ -33,7 +34,7 @@ export function useSes({
   return {
     name: 'ses',
 
-    async send({ from, to, subject, html, text }) {
+    async send({ from, to, subject, html, text, attachments }) {
       const { MessageId } = await client.send(
         new SendEmailCommand({
           FromEmailAddress: encodeName(from),
@@ -43,6 +44,7 @@ export function useSes({
             Simple: {
               Subject: utf8(subject),
               Body: { Html: utf8(html), Text: utf8(text) },
+              Attachments: attachments?.map(toSes),
             },
           },
         }),
@@ -50,6 +52,20 @@ export function useSes({
 
       return { providerId: MessageId };
     },
+  };
+}
+
+function toSes({
+  filename,
+  contentType,
+  content,
+}: EmailAttachment): Attachment {
+  return {
+    FileName: filename,
+    ContentType: contentType,
+    ContentDisposition: 'ATTACHMENT',
+    ContentTransferEncoding: 'BASE64',
+    RawContent: content,
   };
 }
 

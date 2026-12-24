@@ -1,0 +1,57 @@
+<div class="toolbar">
+  <button id="toggle-data" type="button">Data</button>
+  <div id="tabs" class="toggle">
+    <button type="button" data-value="preview">Preview</button>
+    <button type="button" data-value="text">Text</button>
+    <button type="button" data-value="html">HTML</button>
+  </div>
+  <select id="width" aria-label="Width">
+    <option value="desktop">Desktop</option>
+    <option value="phone">Phone</option>
+  </select>
+  <div id="themes" class="toggle" role="group" aria-label="Theme">
+    <button type="button" data-value="light">Light</button>
+    <button
+      type="button"
+      data-value="dark"
+      title="The email's dark styles, which e.g. Apple Mail follows"
+    >
+      Dark
+    </button>
+    <button
+      type="button"
+      data-value="recoloured"
+      title="Roughly what clients do that ignore the dark styles, e.g. Gmail"
+    >
+      Recoloured
+    </button>
+  </div>
+  <form id="send-form">
+    <input
+      id="addresses"
+      type="text"
+      required
+      placeholder="you@gmail.com, you@outlook.com"
+      aria-label="Addresses for the test"
+    />
+    <button id="send">Send test</button>
+    <span id="send-result" role="status"></span>
+  </form>
+</div>
+
+<dl>
+  <dt>To</dt>
+  <dd id="to"></dd>
+  <dt>Subject</dt>
+  <dd id="subject"></dd>
+</dl>
+
+<pre id="error" class="problem" role="alert" hidden></pre>
+<p id="notice"></p>
+<!-- Scripts stay off, as in email clients; the origin is for its scrolling -->
+<iframe
+  id="frame"
+  title="The email"
+  sandbox="allow-same-origin allow-popups"
+></iframe>
+<pre id="source" hidden></pre>

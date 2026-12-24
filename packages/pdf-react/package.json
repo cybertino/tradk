@@ -1,0 +1,31 @@
+{
+  "name": "@tradk/pdf-react",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+  },
+  "devDependencies": {
+    "@react-pdf/renderer": "^4.9.2",
+    "@tradk/framework": "workspace:*",
+    "@tradk/pdf": "workspace:*",
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@react-pdf/renderer": "^4.9.0",
+    "@tradk/pdf": "workspace:*",
+    "react": "^19.0.0"
+  }
+}

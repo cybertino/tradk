@@ -9,6 +9,7 @@ export type {
   EmailLog,
   FailedEmail,
   KeepContent,
+  LoggedAttachment,
   LoggedEmail,
   SentEmail,
 } from './log.js';
@@ -23,6 +24,7 @@ export {
 } from './mailer.js';
 export type { RenderedEmail } from './render.js';
 export type {
+  EmailAttachment,
   EmailMessage,
   EmailReceipt,
   EmailTransport,
