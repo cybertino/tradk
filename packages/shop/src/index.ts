@@ -80,9 +80,11 @@ export type {
 } from './features/products/actions/index.js';
 export type { ListOrdersQuery } from './features/orders/actions/index.js';
 export type {
+  ListQuotesQuery,
   NewCartQuote,
   QuoteCharge,
 } from './features/quotes/actions/index.js';
+export type { QuoteStatus } from './features/quotes/internal/quoteStatus.js';
 export type { ListQuery } from './shared/utils/paging.js';
 export type { ShopErrorCode } from './shared/utils/shopError.js';
 

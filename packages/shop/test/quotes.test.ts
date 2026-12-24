@@ -1,7 +1,12 @@
-import { eq } from '@tradk/db';
+import { eq, inArray } from '@tradk/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ProductVariants, Quotes, type NewCartQuote } from '../src/index.js';
+import {
+  ProductVariants,
+  Quotes,
+  type ListQuotesQuery,
+  type NewCartQuote,
+} from '../src/index.js';
 import {
   createTestShop,
   unknownId,
@@ -425,5 +430,73 @@ describe('cancelQuote', () => {
 
   it('needs a quote', async () => {
     await expect(cancel(unknownId)).rejects.toThrow("doesn't exist");
+  });
+});
+
+describe('listQuotes', () => {
+  const quoteFor = async (name: string, expiresAt?: Date) => {
+    const { variantId } = await createMug();
+    const cartId = await createCart(variantId);
+
+    return shop.run((actions) =>
+      actions.createQuoteFromCart({
+        cartId,
+        total: 900,
+        currency: 'EUR',
+        name,
+        email: `${name}@example.com`,
+        expiresAt,
+      }),
+    );
+  };
+
+  const listed = async (query: ListQuotesQuery) =>
+    (await shop.run((actions) => actions.listQuotes(query))).quotes.map(
+      ({ name, status }) => [name, status],
+    );
+
+  it('gives the newest first, with what became of them', async () => {
+    const ordered = await quoteFor('list-ordered');
+    const cancelled = await quoteFor('list-cancelled');
+    const expired = await quoteFor('list-expired');
+
+    await quoteFor('list-open');
+
+    const order = await shop.run(async (actions) => {
+      await actions.cancelQuote(cancelled.id);
+
+      return actions.placeOrder(ordered.id);
+    });
+
+    // An order is what counts, also when its quote has expired since
+    await shop.db
+      .update(Quotes)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where((t) => inArray(t.id, [ordered.id, expired.id]));
+
+    const all = [
+      ['list-open', 'open'],
+      ['list-expired', 'expired'],
+      ['list-cancelled', 'cancelled'],
+      ['list-ordered', 'ordered'],
+    ] as const;
+
+    expect(await listed({ search: 'LIST-' })).toEqual(all);
+
+    for (const [name, status] of all) {
+      expect(await listed({ search: 'list-', status })).toEqual([
+        [name, status],
+      ]);
+    }
+
+    expect(
+      await shop.run((actions) => actions.getQuote(ordered.id)),
+    ).toMatchObject({
+      status: 'ordered',
+      order: { id: order.id, number: order.number },
+    });
+    expect(
+      await shop.run((actions) => actions.getQuote(expired.id)),
+    ).toMatchObject({ status: 'expired', order: null });
   });
 });
