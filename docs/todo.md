@@ -325,6 +325,19 @@ later, except a guest's cart that's joined with the customer's (`claimCart()`):
       order the staff chose (a list with its own slug, and its products with a
       `priority`). Not a property of products, so not a facet.
 
+## Emails and SMS
+
+See [emails](emails.md) and [SMS](sms.md).
+
+- [ ] **Try them on a real AWS account**: `@tradk/email-ses` and `@tradk/sms-aws`
+      have only been tested against a fake AWS.
+- [ ] **Correct the email and phone of a placed order**: the shop has no action
+      for it, so trying a message to a wrong one again fails again.
+- [ ] **`@tradk/email-s3`**: keep what emails said in S3 instead of the
+      database, deleted there after the same time as in the log.
+- [ ] **Delivery status**: "Sent" means that the provider took the message, not
+      that it arrived. Bounces and undelivered SMS aren't known.
+
 ## Admin (prototype)
 
 The contract is the app's (`apps/demo-shop/src/contract/admin.ts`): what its
