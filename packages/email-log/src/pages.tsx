@@ -13,8 +13,8 @@ import { SentEmailRow } from './components/SentEmailRow.js';
 import type { EmailLogRoutes } from './routes.js';
 import { EMAIL_PATH, EMAILS_PATH, parentPath } from './utils/emailPath.js';
 
-/** The menu's section: the list is all there is in it. */
-const EMAILS = { title: 'Emails', icon: MailIcon };
+/** The menu's section, together with what other packages send. */
+const MESSAGES = { title: 'Messages', icon: MailIcon };
 
 type Status = 'sent' | 'unsent';
 
@@ -42,7 +42,7 @@ export function emailLogPages(routes: EmailLogRoutes): {
 } {
   const sentEmailList = definePage({
     path: EMAILS_PATH,
-    nav: { section: EMAILS, title: EMAILS.title },
+    nav: { section: MESSAGES, title: 'Emails' },
     source: routes.listSentEmails,
     rows: 'emails',
     input: (location) => ({ query: queryOf(location) }),
@@ -54,7 +54,7 @@ export function emailLogPages(routes: EmailLogRoutes): {
 
     component: ({ emails, status, ...list }) => (
       <ListPage
-        title={EMAILS.title}
+        title="Emails"
         path={EMAILS_PATH}
         filter={{
           name: 'status',

@@ -6,7 +6,7 @@ import {
   type Page,
   type PageLocation,
 } from '@tradk/admin-react';
-import { MessageSquareIcon } from 'lucide-react';
+import { MailIcon } from 'lucide-react';
 
 import { SentSmsRow } from './components/SentSmsRow.js';
 import type { SmsLogRoutes } from './routes.js';
@@ -14,8 +14,8 @@ import type { SmsLogRoutes } from './routes.js';
 /** Where all SMS are in the admin. */
 const SMS_PATH = '/sent-sms';
 
-/** The menu's section: the list is all there is in it. */
-const SMS = { title: 'SMS', icon: MessageSquareIcon };
+/** The menu's section, together with what other packages send. */
+const MESSAGES = { title: 'Messages', icon: MailIcon };
 
 type Status = 'sent' | 'unsent';
 
@@ -40,7 +40,7 @@ function queryOf(location: PageLocation): ListQueryValue & { status?: Status } {
 export function smsLogPages(routes: SmsLogRoutes): { sentSmsList: Page } {
   const sentSmsList = definePage({
     path: SMS_PATH,
-    nav: { section: SMS, title: SMS.title },
+    nav: { section: MESSAGES, title: 'SMS' },
     source: routes.listSentSms,
     rows: 'messages',
     input: (location) => ({ query: queryOf(location) }),
@@ -52,7 +52,7 @@ export function smsLogPages(routes: SmsLogRoutes): { sentSmsList: Page } {
 
     component: ({ messages, status, ...list }) => (
       <ListPage
-        title={SMS.title}
+        title="SMS"
         path={SMS_PATH}
         filter={{
           name: 'status',
