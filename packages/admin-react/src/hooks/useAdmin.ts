@@ -9,6 +9,8 @@ export interface UploadedFile {
   /** The asset's. */
   id: string;
   url: string;
+  /** A smaller version, if the app has one. */
+  thumbnailUrl?: string;
 }
 
 /** Stores a file. What it throws is shown. */

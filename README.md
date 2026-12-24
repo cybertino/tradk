@@ -13,7 +13,7 @@ serves its own endpoints with its own framework.
 - `@tradk/api` — contracts: `defineRoute()`, a typed client (`createClient()`), and `createApi()` and `defineHandlers()` for the server
 - `@tradk/cli` — `tradk`: generates and applies migrations, and previews emails and PDFs
 - `@tradk/assets` — the shop's files, by default in a local directory ([docs](docs/assets.md)); `@tradk/assets-s3` keeps
-  them in Amazon S3
+  them in Amazon S3, and `@tradk/assets-sharp` makes smaller versions of images
 - `@tradk/pdf` — the app's PDFs, made of templates ([docs](docs/pdf.md)); `@tradk/pdf-react` makes them of React
   components, and `@tradk/pdf-preview` is the page of `tradk pdf dev`
 - `@tradk/template-preview` — what the pages of `tradk email dev` and `tradk pdf dev` have in common

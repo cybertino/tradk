@@ -110,7 +110,11 @@ interface ImageRowProps {
   onOpen(): void;
 }
 
-function ImageRow({ image: { url, alt }, index, onOpen }: ImageRowProps) {
+function ImageRow({
+  image: { url, thumbnailUrl = url, alt },
+  index,
+  onOpen,
+}: ImageRowProps) {
   return (
     <button
       type="button"
@@ -119,7 +123,7 @@ function ImageRow({ image: { url, alt }, index, onOpen }: ImageRowProps) {
       onClick={onOpen}
     >
       <img
-        src={url}
+        src={thumbnailUrl}
         alt=""
         className="size-14 shrink-0 rounded-md border bg-muted object-cover"
       />

@@ -1,0 +1,29 @@
+{
+  "name": "@tradk/assets-sharp",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+  },
+  "dependencies": {
+    "sharp": "^0.35.0"
+  },
+  "devDependencies": {
+    "@tradk/assets": "workspace:*",
+    "@tradk/framework": "workspace:*",
+    "typescript": "^6.0.3"
+  },
+  "peerDependencies": {
+    "@tradk/assets": "workspace:*"
+  }
+}

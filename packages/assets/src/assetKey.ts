@@ -27,3 +27,33 @@ function safeName(filename: string): string {
 
   return name || 'file';
 }
+
+const DIRECTORY = '[0-9a-f-]{36}';
+const NAME = '[\\p{L}\\p{M}\\p{N}-]+\\.[a-z0-9]+';
+
+/** `<uuid>/name.jpg`, a version of it: `<uuid>/160x160-crop/name.jpg.webp`, or `<uuid>.jpg`. */
+const KEY = new RegExp(
+  `^${DIRECTORY}(/${NAME}|/\\d+x\\d*(-crop)?/${NAME}\\.webp|\\.[a-z0-9]+)$`,
+  'u',
+);
+
+/** The key in a URL's path, after `path`. Nothing else in the storage can be read. */
+export function keyInPath(pathname: string, path: string): string | undefined {
+  if (!pathname.startsWith(`${path}/`)) {
+    return undefined;
+  }
+
+  try {
+    const key = decodeURIComponent(pathname.slice(path.length + 1));
+
+    return KEY.test(key) ? key : undefined;
+  } catch {
+    // Not an encoded URL
+    return undefined;
+  }
+}
+
+/** For a URL. */
+export function encodedKey(key: string): string {
+  return key.split('/').map(encodeURIComponent).join('/');
+}

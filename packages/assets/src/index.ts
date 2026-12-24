@@ -4,6 +4,7 @@ export {
   type AssetLocation,
   type Assets,
   type AssetsOptions,
+  type ImagesOptions,
   type NewAssetFile,
   type Upload,
 } from './assets.js';
@@ -15,6 +16,7 @@ export {
   imageTypes,
   videoTypes,
 } from './assetTypes.js';
+export type { ImageResizer, ImageSize } from './imageSizes.js';
 export {
   useLocalDirectory,
   type LocalDirectoryOptions,

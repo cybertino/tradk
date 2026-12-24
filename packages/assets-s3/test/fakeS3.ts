@@ -60,6 +60,19 @@ export async function startFakeS3() {
       return;
     }
 
+    if (url.searchParams.has('list-type')) {
+      const prefix = `${key.replace(/\/$/, '')}/${url.searchParams.get('prefix')}`;
+      const found = [...objects.keys()]
+        .filter((item) => item.startsWith(prefix))
+        .map((item) => item.split('/').slice(2).join('/'));
+
+      xml(
+        `<ListBucketResult>${found.map((item) => `<Contents><Key>${item}</Key></Contents>`).join('')}</ListBucketResult>`,
+      );
+
+      return;
+    }
+
     if (request.method === 'PUT') {
       objects.set(key, { content, headers: keptHeaders(request) });
       reply.setHeader('etag', '"whole"').end();

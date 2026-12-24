@@ -26,13 +26,17 @@ export async function POST(request: Request): Promise<Response> {
   tradk.connect();
 
   try {
-    const { id, url } = await assets.upload({
+    const uploaded = await assets.upload({
       content: request.body,
       filename: decodeURIComponent(filename),
-      save: (file) => tradk.run(() => tradk.actions.createAsset(file)),
+      save: async (file) => {
+        const { id } = await tradk.run(() => tradk.actions.createAsset(file));
+
+        return { id, thumbnailUrl: assets.url(file, 'thumbnail') };
+      },
     });
 
-    return Response.json({ id, url }, { status: 201 });
+    return Response.json(uploaded, { status: 201 });
   } catch (error) {
     const status =
       error instanceof ActionError && STATUSES[error.code as AssetErrorCode];

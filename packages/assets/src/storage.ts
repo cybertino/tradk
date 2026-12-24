@@ -32,6 +32,9 @@ export interface AssetStorage {
 
   read(key: string, range?: ByteRange): Promise<StoredFile>;
 
+  /** The keys of all files in a directory, also in those within it: `list('a')` has `a/b/c.jpg`. */
+  list(directory: string): Promise<string[]>;
+
   /** Does nothing if there's no such file. */
   delete(key: string): Promise<void>;
 

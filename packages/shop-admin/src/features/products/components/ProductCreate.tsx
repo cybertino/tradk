@@ -207,7 +207,7 @@ function useDraftImages() {
     add: (files: UploadedFile[]) =>
       setImages((current) => [
         ...current,
-        ...files.map(({ id, url }) => ({ id, url, alt: null })),
+        ...files.map((file) => ({ ...file, alt: null })),
       ]),
     move: (from: number, to: number) => setImages(moved(images, from, to)),
     changeAlt: (id: string, alt: string | null) =>

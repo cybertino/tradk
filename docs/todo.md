@@ -346,7 +346,6 @@ See [Assets](assets.md).
       doesn't check signatures or permissions.
 - [ ] **Uploads straight from the browser** to S3, for large files.
 - [ ] **`@tradk/assets-azure`**: Azure's Blob Storage.
-- [ ] **Sizes of images**: smaller versions, made when they're first asked for.
 - [ ] **Videos and documents of products**, not only images.
 - [ ] **A library in the admin**, to choose files that are there already.
 - [ ] **Private files**, e.g. invoices.

@@ -85,7 +85,7 @@ function ProductRow({
   return (
     <li>
       {images[0] && (
-        <img className="shop-thumbnail" src={images[0].url} alt="" />
+        <img className="shop-thumbnail" src={images[0].thumbnailUrl} alt="" />
       )}
       <Link href={`/products/${slug}`}>{name}</Link>
       <PriceFrom prices={variants.map(({ price }) => price)} />

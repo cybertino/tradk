@@ -5,6 +5,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  paginateListObjectsV2,
   S3Client,
   S3ServiceException,
   type S3ClientConfig,
@@ -90,6 +91,20 @@ export function useS3({
       return {
         content: Body!.transformToWebStream() as ReadableStream<Uint8Array>,
       };
+    },
+
+    async list(directory) {
+      const keys: string[] = [];
+      const pages = paginateListObjectsV2(
+        { client },
+        { Bucket: bucket, Prefix: `${directory}/` },
+      );
+
+      for await (const { Contents = [] } of pages) {
+        keys.push(...Contents.map(({ Key }) => Key!));
+      }
+
+      return keys;
     },
 
     async delete(key) {

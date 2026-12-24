@@ -23,6 +23,8 @@ const Option = z.object({
 const Image = z.object({
   id: z.uuid(),
   url: z.string(),
+  /** A smaller version, for lists. Without it, they show the image itself. */
+  thumbnailUrl: z.string().optional(),
   /** What it shows, for those who can't see it. */
   alt: z.string().nullable(),
 });

@@ -116,6 +116,18 @@ it('deletes files, also those that are gone', async () => {
   expect(await storage.size(key)).toBeUndefined();
 });
 
+it('lists the files of a directory', async () => {
+  const storage = create();
+  const info = { contentType: 'application/pdf', inline: true };
+
+  for (const key of ['a/1.pdf', 'a/b/2.pdf', 'ab/3.pdf']) {
+    await storage.write(key, pdf(10), info);
+  }
+
+  expect(await storage.list('a')).toEqual(['a/1.pdf', 'a/b/2.pdf']);
+  expect(await storage.list('c')).toEqual([]);
+});
+
 it('fails if S3 refuses, rather than say that there is no file', async () => {
   await expect(
     create({ endpoint: 'http://127.0.0.1:1' }).size('a.pdf'),

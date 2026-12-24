@@ -1,11 +1,15 @@
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, rename, rm, rmdir, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, rmdir, stat } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 
 import type { AssetStorage } from './storage.js';
+
+/** What files end with until they're whole. */
+const UNFINISHED = '.part';
 
 export interface LocalDirectoryOptions {
   /** Made if it isn't there. Several servers have to share it. */
@@ -23,8 +27,8 @@ export function useLocalDirectory(
 
     async write(key, content) {
       const file = pathOf(root, key);
-      // So that no one gets a half of it
-      const unfinished = `${file}.part`;
+      // So that no one gets a half of it, also if it's written twice at once
+      const unfinished = `${file}.${randomUUID()}${UNFINISHED}`;
 
       await mkdir(path.dirname(file), { recursive: true });
 
@@ -63,6 +67,22 @@ export function useLocalDirectory(
       };
     },
 
+    async list(directory) {
+      const start = pathOf(root, directory);
+      const entries = await readdir(start, {
+        recursive: true,
+        withFileTypes: true,
+      }).catch(noneIfMissing);
+
+      return entries
+        .filter((entry) => entry.isFile() && !entry.name.endsWith(UNFINISHED))
+        .map((entry) =>
+          path
+            .relative(root, path.join(entry.parentPath, entry.name))
+            .replaceAll(path.sep, '/'),
+        );
+    },
+
     async delete(key) {
       await remove(root, pathOf(root, key));
     },
@@ -80,16 +100,34 @@ function pathOf(root: string, key: string): string {
   return file;
 }
 
-/** With its own directory, if it has one. */
+/** With the directories that it was the last file of. */
 async function remove(root: string, file: string): Promise<void> {
   await rm(file, { force: true });
 
-  const directory = path.dirname(file);
+  let directory = path.dirname(file);
 
-  if (directory !== root) {
-    // It stays if it isn't empty, and may be gone already
-    await rmdir(directory).catch(() => {});
+  while (directory !== root && (await removeIfEmpty(directory))) {
+    directory = path.dirname(directory);
   }
+}
+
+async function removeIfEmpty(directory: string): Promise<boolean> {
+  try {
+    await rmdir(directory);
+
+    return true;
+  } catch {
+    // It has other files, or is gone already
+    return false;
+  }
+}
+
+function noneIfMissing(error: unknown): [] {
+  if (isMissing(error)) {
+    return [];
+  }
+
+  throw error;
 }
 
 function isMissing(error: unknown): boolean {

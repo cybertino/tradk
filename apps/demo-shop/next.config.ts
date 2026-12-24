@@ -6,6 +6,7 @@ const config: NextConfig = {
   serverExternalPackages: [
     '@tradk/assets',
     '@tradk/assets-s3',
+    '@tradk/assets-sharp',
     '@tradk/db',
     '@tradk/email',
     '@tradk/email-log',

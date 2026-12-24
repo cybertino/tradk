@@ -11,7 +11,8 @@ export function withImageUrls<
     ...product,
     images: product.images.map(({ asset, ...image }) => ({
       ...image,
-      url: assets.url(asset),
+      url: assets.url(asset, 'large'),
+      thumbnailUrl: assets.url(asset, 'thumbnail'),
     })),
   };
 }

@@ -44,6 +44,9 @@ importers:
       '@tradk/assets-s3':
         specifier: workspace:*
         version: link:../../packages/assets-s3
+      '@tradk/assets-sharp':
+        specifier: workspace:*
+        version: link:../../packages/assets-sharp
       '@tradk/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -249,6 +252,22 @@ importers:
       '@tradk/assets':
         specifier: workspace:*
         version: link:../assets
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  packages/assets-sharp:
+    dependencies:
+      sharp:
+        specifier: ^0.35.0
+        version: 0.35.6(@types/node@22.20.1)
+    devDependencies:
+      '@tradk/assets':
+        specifier: workspace:*
+        version: link:../assets
+      '@tradk/framework':
+        specifier: workspace:*
+        version: link:../framework
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -3938,8 +3957,7 @@ snapshots:
 
   '@fontsource/noto-sans@5.3.1': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -6097,7 +6115,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 22.20.1
-    optional: true
 
   signal-exit@4.1.0: {}
 

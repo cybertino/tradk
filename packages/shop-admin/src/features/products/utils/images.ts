@@ -2,5 +2,6 @@
 export interface PanelImage {
   id: string;
   url: string;
+  thumbnailUrl?: string;
   alt: string | null;
 }

@@ -27,7 +27,13 @@ const productFields = {
   description: z.string().nullable(),
   /** The first one stands for the product. */
   images: z.array(
-    z.object({ id: z.uuid(), url: z.string(), alt: z.string().nullable() }),
+    z.object({
+      id: z.uuid(),
+      url: z.string(),
+      /** Small and square, for lists. */
+      thumbnailUrl: z.string(),
+      alt: z.string().nullable(),
+    }),
   ),
 };
 

@@ -1,16 +1,30 @@
 import { defineJob, enqueue, type ActionContext } from '@tradk/framework';
 
 import { assetError } from './assetError.js';
-import { newAssetKey } from './assetKey.js';
+import { encodedKey, keyInPath, newAssetKey } from './assetKey.js';
 import { typeOf, type AssetType } from './assetType.js';
-import { commonTypes } from './assetTypes.js';
+import { assetTypes, commonTypes } from './assetTypes.js';
 import { limited, peek } from './content.js';
+import {
+  parseVersionKey,
+  versionKey,
+  type ImageResizer,
+  type ImageSize,
+} from './imageSizes.js';
 import { respondWith } from './respond.js';
+import { createVersions } from './versions.js';
 import type { AssetStorage } from './storage.js';
 
 const MB = 1024 * 1024;
 
-export interface AssetsOptions {
+export interface ImagesOptions<TSize extends string> {
+  /** E.g. `useSharp()` from `@tradk/assets-sharp`. */
+  resizer: ImageResizer;
+  /** By their names, for `url()`. Others can't be asked for. */
+  sizes: Record<TSize, ImageSize>;
+}
+
+export interface AssetsOptions<TSize extends string = never> {
   /** Where new files go. */
   storage: AssetStorage;
   /** Where files still are that were stored before, e.g. on the server's disk. */
@@ -21,6 +35,8 @@ export interface AssetsOptions {
   maxSize?: number;
   /** Where the app serves the files that browsers don't get from their storage. `/uploads` by default. */
   path?: string;
+  /** Smaller versions of images, made when they're first asked for. */
+  images?: ImagesOptions<TSize>;
 }
 
 /** Where a file is, as its row in the database says. */
@@ -49,16 +65,19 @@ export interface Upload<TSaved> {
 }
 
 /** The app's files: which there can be, and where they are. */
-export function createAssets({
+export function createAssets<TSize extends string = never>({
   storage,
   olderStorages = [],
   types = commonTypes,
   maxSize = 100 * MB,
   path = '/uploads',
-}: AssetsOptions) {
+  images,
+}: AssetsOptions<TSize>) {
   const storages = new Map(
     [storage, ...olderStorages].map((item) => [item.name, item]),
   );
+
+  const versions = createVersions(images?.resizer);
 
   function storageOf(name: string): AssetStorage {
     const found = storages.get(name);
@@ -72,15 +91,18 @@ export function createAssets({
     return found;
   }
 
-  function url({ storage: name, key }: AssetLocation): string {
+  /** Of a file, or of a smaller version if it's an image that has them. */
+  function url({ storage: name, key }: AssetLocation, size?: TSize): string {
     if (name === null) {
       return key;
     }
 
-    return (
-      storageOf(name).url?.(key) ??
-      `${path}/${key.split('/').map(encodeURIComponent).join('/')}`
-    );
+    const version = size && images && versionKey(key, images.sizes[size]);
+
+    // Only the app's endpoint can make it, if it isn't there yet
+    return version
+      ? `${path}/${encodedKey(version)}`
+      : (storageOf(name).url?.(key) ?? `${path}/${encodedKey(key)}`);
   }
 
   /** Checks a file and stores it. What it is, is told by its name and its content, not by the browser. */
@@ -153,10 +175,16 @@ export function createAssets({
 
   /** The file at the request's URL, for the app's endpoint at `path`. */
   async function respond(request: Request): Promise<Response> {
-    const key = keyOf(new URL(request.url).pathname, path);
+    const key = keyInPath(new URL(request.url).pathname, path);
 
     if (key === undefined) {
       return notFound();
+    }
+
+    const version = await respondWithVersion(request, key);
+
+    if (version) {
+      return version;
     }
 
     for (const candidate of storages.values()) {
@@ -173,11 +201,55 @@ export function createAssets({
     return notFound();
   }
 
+  /** A version of an image, which is made if it isn't there. */
+  async function respondWithVersion(
+    request: Request,
+    key: string,
+  ): Promise<Response | undefined> {
+    const version =
+      images && parseVersionKey(key, Object.values<ImageSize>(images.sizes));
+
+    for (const candidate of version ? storages.values() : []) {
+      const found = await versions.find(candidate, { key, ...version! });
+
+      if (found === 'failed') {
+        return redirect(
+          url({ storage: candidate.name, key: version!.original }),
+        );
+      }
+
+      if (found) {
+        const publicUrl = candidate.url?.(key);
+
+        return publicUrl === undefined
+          ? respondWith(
+              candidate,
+              { key, size: found.size, type: assetTypes.webp },
+              request,
+            )
+          : redirect(publicUrl, 'public, max-age=31536000, immutable');
+      }
+    }
+
+    return undefined;
+  }
+
+  /** With its versions, also in sizes that the app doesn't have anymore. */
   const deleteAssetFile = defineJob(
     async (
       _context,
       { storage: name, key }: { storage: string; key: string },
-    ) => storageOf(name).delete(key),
+    ) => {
+      const from = storageOf(name);
+      const [directory, file] = key.split('/');
+
+      // First, so that no version is made of it meanwhile
+      await from.delete(key);
+
+      for (const version of file ? await from.list(directory!) : []) {
+        await from.delete(version);
+      }
+    },
   );
 
   return {
@@ -206,28 +278,19 @@ export function createAssets({
   };
 }
 
-export type Assets = ReturnType<typeof createAssets>;
-
-/** `<uuid>/name.jpg`, or `<uuid>.jpg`. Nothing else in the storage can be read. */
-const KEY = /^[0-9a-f-]{36}(\/[\p{L}\p{M}\p{N}-]+)?\.[a-z0-9]+$/u;
-
-function keyOf(pathname: string, path: string): string | undefined {
-  if (!pathname.startsWith(`${path}/`)) {
-    return undefined;
-  }
-
-  try {
-    const key = decodeURIComponent(pathname.slice(path.length + 1));
-
-    return KEY.test(key) ? key : undefined;
-  } catch {
-    // Not an encoded URL
-    return undefined;
-  }
-}
+export type Assets<TSize extends string = never> = ReturnType<
+  typeof createAssets<TSize>
+>;
 
 function notFound(): Response {
   return new Response('Not found', { status: 404 });
+}
+
+function redirect(location: string, cacheControl = 'no-store'): Response {
+  return new Response(null, {
+    status: 302,
+    headers: { location, 'cache-control': cacheControl },
+  });
 }
 
 function formatSize(bytes: number): string {

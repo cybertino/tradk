@@ -75,6 +75,38 @@ The database has a file's storage and key, not its URL, which `assets.url(asset)
 gives. `createAsset({ url })` adds a file that's somewhere else: only its row is
 ever deleted.
 
+## Smaller images
+
+```ts
+createAssets({
+  storage,
+  images: {
+    resizer: useSharp(), // @tradk/assets-sharp
+    sizes: {
+      thumbnail: { width: 320, height: 320, crop: true },
+      large: { width: 1600 },
+    },
+  },
+});
+
+assets.url(asset); // the file as it was uploaded
+assets.url(asset, 'thumbnail'); // a WebP
+```
+
+A version is made when a browser first asks for it, and stored next to the original.
+Only the sizes that the app has can be asked for. If a size changes, its URLs do too, and
+the new versions are made in the same way. All of them are deleted with the original.
+
+Images are never made larger, and photos are turned the way they were taken. Versions
+don't have what cameras add, e.g. where a photo was taken, but the original does.
+
+`url()` gives the original's URL for files without versions: GIFs, which are mostly
+animated, those that aren't images, and those that are somewhere else. If an image turns
+out to be broken, the browser is sent to the original.
+
+URLs of versions always lead to the app, as only it can make them. If the storage has a
+public address, the browser is sent there, and remembers it.
+
 ## When they're deleted
 
 Several products can have the same file. It's deleted when nothing refers to it:
@@ -115,8 +147,8 @@ and `forcePathStyle: true` if it has no domain for each bucket.
 
 ## Other storages
 
-A storage is an `AssetStorage`: `write`, `size`, `read` (also a part), `delete`, and a
-`url` if browsers can get files from it directly. The local directory is for one
+A storage is an `AssetStorage`: `write`, `size`, `read` (also a part), `list`,
+`delete`, and a `url` if browsers can get files from it directly. The local directory is for one
 server, or several that share it.
 
 Each file's row has the name of its storage, so one can change without moving the
