@@ -89,6 +89,30 @@ added or released, as there's no schedule.
 
 If the process dies between storing a file and saving its row, the file stays.
 
+## In Amazon S3
+
+```ts
+// @tradk/assets-s3
+createAssets({
+  storage: useS3({ bucket: 'my-shop', region: 'ap-southeast-2' }),
+});
+```
+
+The rest are the options of the AWS client, which finds the credentials itself: in the
+environment, `~/.aws`, or the server's role. It has to be allowed `s3:PutObject`,
+`s3:GetObject`, `s3:DeleteObject` and `s3:AbortMultipartUpload` for the bucket's files,
+and `s3:ListBucket` for the bucket: without that, S3 says "forbidden" for a file that
+isn't there. For a service that works as S3 does (Cloudflare R2, MinIO), set `endpoint`,
+and `forcePathStyle: true` if it has no domain for each bucket.
+
+- **Serving**: the bucket can be private, and the app's server gives the files, as from
+  the directory. With `publicUrl`, e.g. of CloudFront in front of the bucket, browsers
+  get them from there.
+- **Uploading** goes through the app's server, in parts of 5 MB, which aren't kept in
+  memory. If one fails, S3 deletes the parts there are. After a crash they stay, unseen
+  but paid for: add a lifecycle rule to the bucket that aborts incomplete uploads.
+- A second bucket needs another `name`, as each file's row has it.
+
 ## Other storages
 
 A storage is an `AssetStorage`: `write`, `size`, `read` (also a part), `delete`, and a
@@ -100,7 +124,7 @@ files. The older ones are still found:
 
 ```ts
 createAssets({
-  storage: useS3({ ... }), // not there yet
+  storage: useS3({ ... }),
   olderStorages: [useLocalDirectory({ path: './uploads' })],
 });
 ```

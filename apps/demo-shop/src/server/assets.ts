@@ -1,10 +1,28 @@
 import path from 'node:path';
 
 import { createAssets, useLocalDirectory } from '@tradk/assets';
+import { useS3 } from '@tradk/assets-s3';
 
-/** The shop's files. The example keeps them next to itself. */
-export const assets = createAssets({
-  storage: useLocalDirectory({
-    path: process.env.UPLOADS_DIR ?? path.join(process.cwd(), 'uploads'),
-  }),
+const { S3_BUCKET, S3_REGION, S3_ENDPOINT, S3_PUBLIC_URL, UPLOADS_DIR } =
+  process.env;
+
+const local = useLocalDirectory({
+  path: UPLOADS_DIR ?? path.join(process.cwd(), 'uploads'),
 });
+
+/** The shop's files: next to itself, or in S3 if `.env` has a bucket. Those from before are still found. */
+export const assets = createAssets(
+  S3_BUCKET
+    ? { storage: s3(S3_BUCKET), olderStorages: [local] }
+    : { storage: local },
+);
+
+function s3(bucket: string) {
+  return useS3({
+    bucket,
+    region: S3_REGION,
+    publicUrl: S3_PUBLIC_URL,
+    // Services other than Amazon's rarely have a domain for each bucket
+    ...(S3_ENDPOINT && { endpoint: S3_ENDPOINT, forcePathStyle: true }),
+  });
+}

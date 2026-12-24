@@ -21,6 +21,7 @@
     "@tradk/admin-react": "workspace:*",
     "@tradk/api": "workspace:*",
     "@tradk/assets": "workspace:*",
+    "@tradk/assets-s3": "workspace:*",
     "@tradk/db": "workspace:*",
     "@tradk/email": "workspace:*",
     "@tradk/email-log": "workspace:*",
