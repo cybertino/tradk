@@ -9,15 +9,19 @@ import {
 } from '@tradk/admin-react/primitives';
 
 import { Section } from '../../../components/Section.js';
+import type { BaseQuote } from '../quote.types.js';
+import { totalOf } from '../utils/purchaseTexts.js';
 
-import type { BaseOrder } from '../order.types.js';
-import { totalOf } from '../utils/orderTexts.js';
+interface LineItemsProps {
+  purchase: Pick<BaseQuote, 'items' | 'total' | 'currency'>;
+}
 
-export function OrderItems({ order }: { order: BaseOrder }) {
+/** What's bought with a quote or an order, and the total. */
+export function LineItems({ purchase }: LineItemsProps) {
   return (
     <Section title="Items">
       <ItemGroup>
-        {order.items.map((item) => (
+        {purchase.items.map((item) => (
           <Item key={item.id}>
             <ItemContent>
               <ItemTitle>
@@ -40,7 +44,7 @@ export function OrderItems({ order }: { order: BaseOrder }) {
         ))}
       </ItemGroup>
 
-      <p className="font-semibold">Total: {totalOf(order)}</p>
+      <p className="font-semibold">Total: {totalOf(purchase)}</p>
     </Section>
   );
 }

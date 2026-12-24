@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ById, ListQuery } from '../../listing.routes.js';
 import { fieldsOf } from '../../utils/routes.js';
+import { purchaseDetails, purchaseFields } from '../quotes/quote.routes.js';
 
 const OrderStatus = z.enum(['open', 'completed', 'cancelled']);
 
@@ -14,39 +15,7 @@ const orderFields = {
   status: OrderStatus,
   /** When it was placed. */
   createdAt: dateTime(),
-  name: z.string().nullable(),
-  email: z.string().nullable(),
-  phone: z.string().nullable(),
-  /** Its ISO 4217 code, e.g. `EUR`. */
-  currency: z.string(),
-  /** In the currency's smallest unit, e.g. cents. */
-  total: z.int(),
-};
-
-/** As it was ordered: the catalog may have changed since. */
-const OrderItem = z.object({
-  id: z.uuid(),
-  kind: z.enum(['product', 'shipping', 'fee']),
-  name: z.string(),
-  variantName: z.string().nullable(),
-  sku: z.string().nullable(),
-  unitPrice: z.int(),
-  quantity: z.int(),
-  total: z.int(),
-});
-
-/** What only one order has, besides what the list has. */
-const orderDetails = {
-  /** Empty for a guest. */
-  customerId: z.uuid().nullable(),
-  country: z.string().nullable(),
-  region: z.string().nullable(),
-  city: z.string().nullable(),
-  address: z.string().nullable(),
-  postalCode: z.string().nullable(),
-  /** From the customer, e.g. for the delivery. */
-  note: z.string().nullable(),
-  items: z.array(OrderItem),
+  ...purchaseFields,
 };
 
 export interface OrderFields {
@@ -61,7 +30,7 @@ export function orderRoutes<F extends OrderFields>(fields: F) {
   });
   const FullOrder = z.object({
     ...orderFields,
-    ...orderDetails,
+    ...purchaseDetails,
     ...fieldsOf(fields, 'order'),
   });
 

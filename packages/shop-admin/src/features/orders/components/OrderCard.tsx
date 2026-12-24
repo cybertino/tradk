@@ -7,8 +7,9 @@ import {
   ItemTitle,
 } from '@tradk/admin-react/primitives';
 
+import { customerOf, totalOf } from '../../quotes/utils/purchaseTexts.js';
 import type { BaseListedOrder } from '../order.types.js';
-import { customerOf, placedAt, totalOf } from '../utils/orderTexts.js';
+import { placedAt } from '../utils/orderTexts.js';
 import { StatusBadge } from './StatusBadge.js';
 
 export function DefaultOrderCard({ order }: { order: BaseListedOrder }) {

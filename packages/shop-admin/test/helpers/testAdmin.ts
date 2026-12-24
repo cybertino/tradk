@@ -116,6 +116,9 @@ function handlersOf({ actions }: ShopTradk): Handlers<typeof routes> {
       await actions.reorderFacets(ids);
     },
 
+    listQuotes: ({ query }) => actions.listQuotes(query),
+    getQuote: ({ params: { id } }) => actions.getQuote(id),
+
     listOrders: ({ query }) => actions.listOrders(query),
     getOrder: ({ params: { id } }) => actions.getOrder(id),
 

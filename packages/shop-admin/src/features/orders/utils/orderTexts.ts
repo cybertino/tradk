@@ -1,4 +1,4 @@
-import { formatDateTime, formatMoney } from '@tradk/admin-react';
+import { formatDateTime } from '@tradk/admin-react';
 
 import type { BaseListedOrder } from '../order.types.js';
 
@@ -18,20 +18,4 @@ export function placedAt({
   createdAt,
 }: Pick<BaseListedOrder, 'createdAt'>): string {
   return formatDateTime(createdAt);
-}
-
-export function totalOf({
-  total,
-  currency,
-}: Pick<BaseListedOrder, 'total' | 'currency'>): string {
-  return `${formatMoney(total)} ${currency}`;
-}
-
-/** Who ordered: what there is of their details. */
-export function customerOf({
-  name,
-  email,
-  phone,
-}: Pick<BaseListedOrder, 'name' | 'email' | 'phone'>): string {
-  return name ?? email ?? phone ?? 'No name';
 }

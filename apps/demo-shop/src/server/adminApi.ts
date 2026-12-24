@@ -6,6 +6,7 @@ import { emailHandlers } from './admin/emails';
 import { smsHandlers } from './admin/sms';
 import { facetHandlers } from './admin/facets';
 import { orderHandlers } from './admin/orders';
+import { quoteHandlers } from './admin/quotes';
 import { productHandlers } from './admin/products';
 
 export const adminApi = createApi(
@@ -15,6 +16,7 @@ export const adminApi = createApi(
     ...productHandlers,
     ...facetHandlers,
     ...orderHandlers,
+    ...quoteHandlers,
     ...emailHandlers,
     ...smsHandlers,
   },

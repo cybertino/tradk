@@ -11,6 +11,7 @@ import {
   productRoutes,
   type ProductFields,
 } from './features/products/product.routes.js';
+import { quoteRoutes } from './features/quotes/quote.routes.js';
 
 /** Fields the app adds to the shop's, e.g. of its plugins, by what has them. */
 export type ShopAdminFields = CustomerFields & ProductFields & OrderFields;
@@ -36,6 +37,7 @@ export function shopAdminRoutes<const F extends ShopAdminFields = {}>(
     ...productRoutes(fields),
     ...facetRoutes(),
     ...orderRoutes(fields),
+    ...quoteRoutes(),
   };
 }
 

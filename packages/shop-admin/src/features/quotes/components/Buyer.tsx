@@ -1,21 +1,35 @@
 import { Link, SidePanelGroup } from '@tradk/admin-react';
 
-import type { BaseOrder } from '../order.types.js';
-import { customerOf } from '../utils/orderTexts.js';
+import type { BaseQuote } from '../quote.types.js';
+import { customerOf } from '../utils/purchaseTexts.js';
 
-/** Who ordered, and where it goes: as it was given with the order. */
-export function OrderCustomer({ order }: { order: BaseOrder }) {
-  const { customerId, email, phone, note } = order;
-  const address = addressLines(order);
+type Purchase = Pick<
+  BaseQuote,
+  | 'customerId'
+  | 'name'
+  | 'email'
+  | 'phone'
+  | 'address'
+  | 'postalCode'
+  | 'city'
+  | 'region'
+  | 'country'
+  | 'note'
+>;
+
+/** Who buys, and where it goes: as it was given with the quote. */
+export function Buyer({ purchase }: { purchase: Purchase }) {
+  const { customerId, email, phone, note } = purchase;
+  const address = addressLines(purchase);
 
   return (
     <SidePanelGroup title="Customer">
       <div className="wrap-anywhere">
         <div>
           {customerId ? (
-            <Link to={`/customers/${customerId}`}>{customerOf(order)}</Link>
+            <Link to={`/customers/${customerId}`}>{customerOf(purchase)}</Link>
           ) : (
-            customerOf(order)
+            customerOf(purchase)
           )}
         </div>
         {email && <div>{email}</div>}
@@ -39,7 +53,7 @@ function addressLines({
   city,
   region,
   country,
-}: BaseOrder): string[] {
+}: Purchase): string[] {
   const town = [postalCode, city].filter(Boolean).join(' ');
   const place = [town, region, country].filter(Boolean).join(', ');
 
